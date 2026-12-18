@@ -1,0 +1,3326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QED · 증명 공방 | 1~2장</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "NanumSquareRound", "Pretendard", "Malgun Gothic", system-ui, sans-serif; background: #efe9dc; color: #2b2a27; -webkit-user-select: none; user-select: none; }
+  body { overflow: hidden; }
+  /* 화면 틀: 위 띠(판 · 수 · 도구), 가운데는 판과 오른쪽 목표 자리, 아래는 가로로 긴 부품함. 흐름은 왼쪽에서 오른쪽으로. */
+  .app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 8px 14px; background: #2f3b37; color: #fff; z-index: 5; }
+  .lvl { justify-self: start; display: flex; align-items: center; gap: 10px; font: inherit; border: 0; background: #46554f; color: #fff; border-radius: 999px; padding: 7px 18px 8px 13px; cursor: pointer; box-shadow: 0 3px 0 #1d2623; }
+  .lvl:hover { background: #56665f; }
+  .lvl:active, .tool:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d2623; }
+  .lvl .ic { font-size: 15px; opacity: .75; }
+  .lvl b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .lvl span { font-size: 14px; font-weight: 700; opacity: .9; }
+  .score { display: flex; align-items: center; gap: 10px; padding: 5px 16px 6px; border-radius: 999px; background: #22302b; }
+  .score .now { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .score .now small { font-size: 12px; font-weight: 700; opacity: .65; margin-left: 2px; }
+  .score .par { font-size: 13px; font-weight: 800; color: #f0c64a; }
+  .tools { justify-self: end; display: flex; gap: 8px; }
+  .tool { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #46554f; color: #fff; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 #1d2623; }
+  .tool:hover { background: #5a6b64; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
+  .boardbox { position: relative; min-height: 0; }
+  #wrap { position: absolute; inset: 0; overflow: auto; }
+  .dock { position: relative; display: flex; min-width: 200px; max-width: 42vw; background: #dfe7ec; border-left: 2px solid #c9d5dc; }
+  .dock::before { content: ""; position: absolute; left: -2px; top: 50%; margin-top: -14px; border-left: 14px solid #c9d5dc; border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
+  /* 휴대폰처럼 좁거나 세로인 화면: 목표는 판 위의 띠, 부품함은 그대로 아래 */
+  @media (max-width: 760px), (orientation: portrait) and (max-width: 1000px) {
+    .top { grid-template-columns: auto 1fr auto; padding: 7px 10px; gap: 8px; }
+    .lvl span { display: none; }
+    .score { justify-self: center; }
+    .tool { width: 36px; height: 36px; font-size: 16px; }
+    .stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+    .dock { grid-row: 1; min-width: 0; max-width: none; border-left: 0; border-bottom: 2px solid #c9d5dc; }
+    .dock::before { display: none; }
+    .goal { flex-direction: row !important; padding: 8px 12px !important; }
+    .gpanel { min-height: 0 !important; min-width: 0 !important; padding: 8px 14px !important; }
+    .inv { max-height: 36vh; }
+  }
+
+  /* 부품함: 아래에 가로로 길게. 묶음마다 이름이 위에 붙고, 넘치면 옆으로 민다. */
+  .inv { display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; min-height: 0; max-height: 42vh; background: #dde6eb; border-top: 2px solid #c9d5dc; padding: 8px 4px 12px; scrollbar-width: thin; scrollbar-color: #b3c1ca transparent; }
+  .inv .empty { color: #8b98a2; font-size: 13px; padding: 14px 16px; line-height: 1.6; }
+  .inv.ok { box-shadow: inset 0 0 0 4px #3aa46a; } .inv.bad { box-shadow: inset 0 0 0 4px #d9573d; }
+  .grpbox { flex: 0 0 auto; display: flex; flex-direction: column; padding: 0 16px; border-right: 2px solid #ccd7de; }
+  .grpbox:last-child { border-right: 0; }
+  .ghead { display: flex; align-items: center; gap: 10px; height: 28px; }
+  .inv h2 { font-size: 12px; font-weight: 800; color: #6c7a85; margin: 0 2px; letter-spacing: .05em; white-space: nowrap; }
+  .irow { display: flex; flex-wrap: nowrap; gap: 16px; padding: 8px 0 2px; align-items: center; flex: 1 1 auto; }
+  .inv .blk { position:relative; }
+  .hole, .outp { white-space: nowrap; }
+  .tabs { display: flex; gap: 5px; }
+  .tab { font: inherit; font-size: 13px; font-weight: 800; padding: 5px 14px 6px; border-radius: 999px; border: 0; background: #fff; color: #5d646b; cursor: pointer; box-shadow: 0 2px 0 #b9c6ce; }
+  .tab.on { background: #2f3b37; color: #fff; box-shadow: 0 2px 0 #121a18; }
+  .blk.inhand { opacity: .6; }
+  .blk.floating { position: fixed; z-index: 70; pointer-events: none; }
+
+  #canvas{position:relative;min-height:100%;overflow:hidden}
+
+  /* --u로 글자, 홈, 맞물리는 돌기를 함께 조절한다. */
+  :root{--u:1;--face:"Bahnschrift",Arial,sans-serif;--amber:#ffc657;--alloy:#116760;--lip:#093e3b}
+  @media(max-width:1150px),(max-height:785px){:root{--u:.82}}
+  @media(max-width:930px),(max-height:655px){:root{--u:.71}}
+  @media(max-width:590px){:root{--u:.61}}
+  @media(max-width:410px){:root{--u:.56}}
+  @media(max-width:359px){:root{--u:.51}}
+  .blk{position:absolute;display:inline-flex;flex-direction:column;align-items:flex-start;
+    --size:calc(54px * var(--u));--well:calc(60px * var(--u));--peg:15;--d:calc(var(--peg) * 1px * var(--u));
+    font:650 calc(36px * var(--u))/1 var(--face);vertical-align:middle;
+    cursor:grab;touch-action:none;filter:drop-shadow(0 3px 1.5px #19362f13)}
+  .blk .tag,.blk.combined>.cap{display:none}
+  .blk .cap,.blk .new{font:800 13px/1.35 "NanumSquareRound","Malgun Gothic",sans-serif;white-space:nowrap}
+  .cap{margin:0 0 5px var(--d);color:#255650}
+  .blk .new{position:absolute;top:0;left:0;color:#915209;font-size:12px}
+  .blk:has(.new) .cap{margin-left:max(22px,var(--d))}
+  .blk.mach{--alloy:#166c61;--lip:#08473f}
+  .blk.mach>.row::before{box-shadow:inset 0 3px #ffffff24}
+  /* 실제로 넣을 수 있는 홈은 어둡게 파고, 글자를 받는 홈에는 네 귀만 표시한다. */
+  .blk{--socket:#073c39;--socket-ink:#f0fff9;--recess:inset 0 4px #042928,0 2px #ffffff38}
+  :where(.blk>.row)>.ins>.hole:where(:not(.full,.morphing,:has(>.contradiction,>.mkd>.contradiction))){
+    background:var(--socket);color:var(--socket-ink);box-shadow:var(--recess)}
+  .blk:not(.joinRight)>.row>.ins>.hole:not(.full)>.tok.ghost[data-l]:not(.contradiction)::after,
+  .blk:not(.joinRight)>.row>.ins>.hole:not(.full)>.mkd>.tok.ghost[data-l]:not(.contradiction)::after{
+    content:"";position:absolute;inset:calc(5px * var(--u));pointer-events:none;
+    border:2px solid currentColor;opacity:.85;
+    mask:linear-gradient(to right,#000 23%,transparent 23% 77%,#000 77%),
+         linear-gradient(to bottom,#000 23%,transparent 23% 77%,#000 77%);
+    mask-composite:intersect}
+  /* 채운 홈은 닫힌 선, 완성품은 위로 솟은 면으로 구분한다. */
+  .blk>.row>.ins>.hole.full>.tok:not(.any,.contradiction),
+  .blk>.row>.ins>.hole.full>.mkd>.tok:not(.any,.contradiction){
+    color:#ffdf89;background:var(--socket);box-shadow:var(--recess);
+    outline:2px solid #f4c45e;outline-offset:calc(-5px * var(--u))}
+  /* 공리도 일반 브릭이다. 이름표는 부품함에만 남겨 이동할 때 본체 높이가 바뀌지 않는다. */
+  .blk[data-axiom=K]{--alloy:#226384;--lip:#123c56}
+  .blk[data-axiom=S]{--alloy:#4c508c;--lip:#2b2d56}
+  .blk[data-axiom=X]{--alloy:#864968;--lip:#502542}
+  #inv .blk[data-axiom]{margin-top:23px}
+  #inv .blk[data-axiom]>.cap{position:absolute;bottom:100%;color:var(--lip)}
+  #inv .blk[data-axiom]>.new{top:-23px}
+  .floating[data-axiom]>:is(.cap,.new){display:none}
+  .blk .row{display:flex;align-items:center;position:relative;isolation:isolate;
+    padding:calc(15px * var(--u)) calc(var(--d) + 11px * var(--u));gap:calc(8px * var(--u));color:white;white-space:nowrap}
+  .row:before,.row:after{content:"";position:absolute;pointer-events:none;inset:0;z-index:-1;
+    background:var(--alloy);clip-path:var(--outline,var(--brick))}
+  .row:after{z-index:-2;clip-path:var(--backline,var(--outline));background:var(--lip);transform:translateY(4px)}
+  .ins{display:flex;flex-direction:column;align-items:flex-end;gap:calc(10px * var(--u))}
+  .hole,.outp,.tok,.chip,.grp,.mkd{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:none}
+  .hole{height:var(--well);min-width:var(--well);position:relative;color:#54716d;isolation:isolate}
+  .outp{min-width:var(--size)}
+  .tok,.chip{font:650 calc(36px * var(--u))/1 var(--face);padding-top:calc(4px * var(--u))}
+  .tok:not(.sm).solid,.tok:not(.sm).ghost:not(.blk *){
+    width:var(--size,max(42px,calc(54px * var(--u))));height:var(--size,max(42px,calc(54px * var(--u))))}
+  .solid.tok:not(.sm){background:#ffc34f;color:#312914;box-shadow:inset 0 3px #ffe19a,0 4px #b67014}
+  /* 모순은 슬롯의 기존 크기를 쓰고, 기호는 회전하지 않는다. */
+  :root{--ruby:#d33140;--ruby-edge:#911f30;--diamond:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .tok.contradiction,.mkd:has(>.contradiction){
+    background:none!important;box-shadow:none!important;outline:none!important;padding:0!important}
+  .tok.contradiction{width:var(--size,1em);height:var(--size,1em)}
+  .tok.contradiction.sm{width:1em;height:1em}
+  .contradiction svg{width:100%;height:100%;overflow:visible;pointer-events:none;fill:var(--ruby);
+    filter:drop-shadow(0 calc(3px * var(--u)) 0 var(--ruby-edge))}
+  .contradiction svg path{stroke:white;stroke-width:4.5;fill:none}
+  .contradiction.sm svg,.hole>.contradiction svg{filter:none}
+  :is(.gpanel,.want,.hole:not(.full))>.contradiction.ghost svg{
+    fill:#fff1ee;stroke:var(--ruby);stroke-width:2.6;stroke-dasharray:6 4;filter:none}
+  :is(.gpanel,.want,.hole:not(.full))>.contradiction.ghost svg path{stroke:var(--ruby-edge);stroke-dasharray:none}
+  .hole:not(.full)>.contradiction.ghost svg polygon{transform-origin:center;transform:scale(.92)}
+  #goal .gpanel:has(>.contradiction){background:none;box-shadow:none;outline:none}
+  :is(.hole.can,.hole.hint,.hole.receiving,.goal:is(.aim,.hint,.can) .gpanel)>.contradiction.ghost svg{
+    fill:#ffe1a3;stroke-dasharray:none}
+  .hole:has(>.contradiction,>.mkd>.contradiction),
+  .blk>.row>.outp.lit:has(>.contradiction,>.mkd>.contradiction)::before{clip-path:var(--diamond)}
+  .outp.lit>.contradiction svg,.outp.lit>.mkd>.contradiction svg{fill:#ec3749}
+  .blk.plain:has(>.contradiction,>.mkd>.contradiction)::before{
+    inset:-7px -7px -10px;border:0;background:currentColor;
+    clip-path:polygon(evenodd,50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 3px,3px 50%,50% calc(100% - 3px),calc(100% - 3px) 50%,50% 3px)}
+  .blk.plain{--size:max(42px,calc(54px * var(--u)))}
+  .blk.rule:has(.hole+.hole){--u:.68}
+  @media(max-width:760px){.blk.rule:has(.hole+.hole){--u:.55}}
+  :is(.hole,.hole>.mkd)>.tok:not(.sm){width:var(--well);height:var(--well);font-size:.92em;font-weight:540;box-shadow:none}
+  :is(.hole.full,.hole.full>.mkd)>.tok:not(.sm){font-size:1em;font-weight:650}
+  .tok.any{outline:2px dashed currentColor;outline-offset:-4px;position:relative;padding:0}
+  .tok.sm.any,.outp>.any,.mkd>.any,.blk.plain>.any{width:1em;height:1em;outline:0;
+    box-shadow:inset 0 0 0 max(1px,.06em) currentColor;background:#f8f9ee;color:#375951}
+  .blankIcon{display:inline-flex;width:1.24em;height:1.24em;vertical-align:-.28em;border:1px solid currentColor}
+  [data-blank]{justify-content:center;align-items:center;pointer-events:none}
+  [data-blank][data-match]{background:#c3efe1;color:#14534b}
+  [data-blank][data-match="2"]{background:#ffdfa0;color:#74461a}
+  [data-blank][data-match="3"]{background:#e1dbff;color:#493d77}
+  [data-blank][data-match="4"]{background:#ffddd8;color:#883f38}
+  [data-blank]>svg{width:76%;height:76%;stroke:currentColor;stroke-width:2.9;stroke-linecap:round;fill:none}
+  .blankIcon>svg,.tok.sm.any>svg,.outp>.any>svg{width:88%;height:88%}
+  /* 같은 빗금 색을 어두운 입력 면과 밝은 출력 면에 맞춘다. */
+  [data-blank]{--ink-in:#d2f5ed;--well-in:#15534e}
+  [data-match="2"]{--ink-in:#ffe1a5;--well-in:#664721}
+  [data-match="3"]{--ink-in:#e5dfff;--well-in:#494074}
+  [data-match="4"]{--ink-in:#ffded9;--well-in:#7f413f}
+  .blk>.row>.ins>.hole:not(.morphing)>.tok.any{background:var(--socket);color:var(--ink-in)}
+  .hole:is(.can,.hint,.ok):not(.morphing)>.tok.any{box-shadow:inset 0 0 0 3px #ffb020}
+  .tok.sm{font:inherit;padding:0}
+  .outp>.mkd,.outp>.mk,.outp.lit{color:var(--amber)}
+  /* 기계 안의 기계와 검사대에도 같은 홈과 돌기를 쓴다. .mw는 무늬를 맞출 때 쓰는 경계다. */
+  .row,.hole:has(>.chip),.chip,.chip .grp,.outp.lit:has(>.lawSample,>.chip)::before{
+    --cut:calc(7px * var(--u));--shoulder:calc(100% - var(--cut));
+    --brick:polygon(0 0,var(--shoulder) 0,var(--shoulder) 32%,100% 32%,100% 68%,var(--shoulder) 68%,
+      var(--shoulder) 100%,0 100%,0 68%,var(--cut) 68%,var(--cut) 32%,0 32%)}
+  .hole:has(>.chip),.chip:not(.blk *),.outp>.chip,.chip .grp{clip-path:var(--brick)}
+  .hole:has(>.chip){height:auto;min-height:var(--well)}
+  .chip,.chip .grp{gap:calc(5px * var(--u));padding:0 calc(12px * var(--u));font:650 calc(27px * var(--u))/1 var(--face)}
+  .hole>.chip,.chip:not(.blk *),.outp>.chip{min-height:var(--well,calc(60px * var(--u)))}
+  .chip:has(>.grp){padding-inline:calc(14px * var(--u));padding-block:calc(6px * var(--u))}
+  .chip .grp{min-height:calc(43px * var(--u));padding-block:calc(6px * var(--u));gap:calc(10px * var(--u));font-size:inherit;
+    background:#99e2cc;color:#154c45;box-shadow:inset 0 2px #ffffff50,inset 0 -3px #186d5e33}
+  .chip .grp .grp{background:#d5f6ec}
+  .chip .grp .grp .grp{background:#88d9c0}
+  .hole.full:has(>.chip){background:#54988f;color:white;box-shadow:inset 0 4px #073633,inset 0 -2px #0d4e46}
+  .chip.solid:not(.blk *){background:#4fa792;color:#fff;box-shadow:inset 0 3px #81c7b7,inset 0 -3px #328572}
+  .chip .tok.sm{min-width:1em;height:1em}
+  .chip .tok.sm[data-l]:not(.contradiction){padding-top:.08em}
+  :is(.chip,.grp)>:is(.tok.sm,.mkd):first-child:not(.any,.contradiction):not(:has(.any,.contradiction)){
+    background:#154e48;color:var(--socket-ink,#f0fff9);box-shadow:inset 0 2px #073c39}
+  :is(.chip,.grp)>:is(.tok.sm,.mkd):last-child:not(.any,.contradiction):not(:has(.any,.contradiction)){
+    background:#ffc957;color:#423217;box-shadow:inset 0 2px #ffe098}
+  .hole:not(.full)>.chip>:is(.tok.sm,.mkd):not(.any):not(:has(.any)){
+    background:transparent;box-shadow:none;color:inherit}
+  .hole:not(.full)>.chip>:is(.tok.sm[data-l],.mkd):last-child:not(.contradiction){color:#ffcf72}
+  .chip .tok.any.sm[data-match="2"]{background:#ffdfa5;color:#654815}
+  .hole:not(.full)>.chip>.tok.sm.any,.chip .tok.sm.any:first-child,.lawSample .row .ins>.hole>.tok.any{
+    color:var(--ink-in);background:var(--well-in);box-shadow:inset 0 0 0 1px #ffffff45}
+  .mw{display:none}
+  /* 외곽 기계의 세 표시등만 기존 제작 시간에 맞춰 왼쪽부터 채운다. */
+  .wire{display:inline-block;position:relative;flex:none;background:currentColor;
+    width:calc(20px * var(--u));height:calc(5px * var(--u));color:#aed8cd}
+  .blk>.row>.wire{
+    overflow:hidden;background:linear-gradient(90deg,#70ae9c,#e1f6ee);
+    mask-image:linear-gradient(90deg,black 25%,transparent 25% 37.5%,black 37.5% 62.5%,transparent 62.5% 75%,black 75%)}
+  /* 홈이 채워진 순간에 미리 깜박이지 않게 시작 전 색을 유지한다. */
+  .blk:not(.run)>.row>.ins:has(>.full):has(>.hole:not(.full))+.wire{background:var(--amber)}
+  .run:not(.usedFirst *)>.row>.wire::before{
+    content:"";position:absolute;inset:0 -7% 0 0;background:linear-gradient(90deg,#ffc34f 92%,#fff5b9 94%);
+    animation:passSignal var(--signal-time) linear both}
+  @keyframes passSignal{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+  /* 오른쪽 완성품을 실제 부품과 같은 모양으로 받침 위에 놓는다. */
+  .outp{position:relative}
+  .blk>.row>.outp>:is(.tok:not(.any),.mkd:has(>.tok:not(.any))){
+    width:var(--size);height:var(--size);background:#ffc34f;color:#352a14;
+    box-shadow:inset 0 3px #ffe19a,0 calc(4px * var(--u)) #b67014}
+  .blk>.row>.outp.lit>:is(.tok:not(.any),.mkd:has(>.tok:not(.any))){
+    color:#312914;background:#ffc34f;box-shadow:inset 0 3px #ffe19a,0 calc(4px * var(--u)) #b67014}
+  .blk>.row>.outp.lit::before{
+    content:"";position:absolute;inset:0;background:#073e3a;box-shadow:inset 0 3px #052f2a}
+  .outp.lit:has(>.lawSample,>.chip)::before{clip-path:var(--brick)}
+  .outp.lit>*{position:relative}
+  .run:not(.usedFirst *)>.row>.outp.lit>*{animation:readyPart var(--output-time) ease-out both}
+  /* 배출은 여기서 살짝 들린 실제 위치에서 이어진다. */
+  @keyframes readyPart{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+  .run>.row>.outp.ejected>*{visibility:hidden}
+  .usedFirst .outp.lit::before{display:none}
+  .blk.joinLeft>.row>.outp>.tok:not(.any){background:#ffdf95;color:#654113;box-shadow:0 3px #a46514}
+  .sequence.next .bay{z-index:1}
+  .sequence:has(.bm) .intermediate{opacity:.38}
+  .sequence .intermediate,.twoStep .taskText{transition:opacity .28s ease}
+  .sequence.next .handoff{animation:passDown var(--handoff-time) ease-in-out}
+  @keyframes passDown{50%{color:#a45508;translate:0 4px}}
+  .gbench .want.ok>.tok.ghost{background:#d4f4db;color:#075c41;outline:2px solid #158157}
+  .gbench .want.bad>.tok.ghost{background:#ffe0cc;color:#8f3218;outline:2px solid #b54624}
+  /* 나올 법칙은 실제 블록과 같은 모양이다. 안쪽 글자는 지금 넣는 자리가 아니다. */
+  .lawSample,.bm .outp>.chip{pointer-events:none;--alloy:#9de2c9;--lip:#073f3b}
+  .lawSample{--peg:7;--size:calc(27px * var(--u));--well:var(--size);--lip:#529e8a}
+  .lawSample>.row{padding:calc(8px * var(--u)) calc(12px * var(--u));gap:calc(5px * var(--u));color:#104d47}
+  .lawSample>.row>.wire{width:0;height:0}
+  .lawSample>.row:after{transform:translateY(2px)}
+  .lawSample>.row:before{box-shadow:inset 0 2px #ffffff50}
+  .lawSample .lawSample{--alloy:#d0f5e5;--lip:#69ad97}
+  .lawSample .lawSample .lawSample{--alloy:#8ad4bf}
+  .lawSample .lawSample .lawSample .lawSample{--alloy:#edfdf6}
+  .lawSample>.row>.ins>.hole{background:#154e48;color:var(--socket-ink);box-shadow:inset 0 2px #073c39}
+  .lawSample .row :is(.hole,.outp) :is(.tok,.mkd){font:650 var(--size)/1 var(--face)}
+  .lawSample .row .outp>:is(.tok,.mkd):not(.any,.contradiction):not(:has(.any,.contradiction)){
+    width:var(--size);height:var(--size);color:#423217;background:#ffc957;box-shadow:inset 0 2px #ffe098}
+  .lawSample .row .tok.any{outline:none;background:#fffdf5;color:#25554e;box-shadow:inset 0 0 0 .06em currentColor}
+  .lawSample .row .tok.any[data-match="2"]{background:#ffdfa5;color:#654815}
+  .lawSample>.row>.ins>.hole:has(>.chip){min-height:calc(43px * var(--u))}
+  .bm .outp>.chip{color:#104d47;background:var(--alloy)}
+  .outp.lit>.lawSample,.bm .outp.lit>.chip{--alloy:#ffda84}
+  .flyer.lawFlight>.blk{filter:drop-shadow(0 4px 3px #062b2940)}
+  .blk>.row>.outp>.lawSample{filter:drop-shadow(0 3px 0 var(--lip))}
+  .blk>.row>.outp>.tok.any,.blk.plain>.tok.any{width:var(--size);height:var(--size)}
+  .blk>.row>.outp>.tok.any{box-shadow:inset 0 2px #fff8,0 3px var(--lip)}
+  .hole.can,.hole.hint,.hole.ok{background:#144d45;color:#ffdf94;box-shadow:inset 0 0 0 2px #ffc657}
+  /* 원래 홈의 위치와 주변 블록을 유지한 채, 비어 있는 오른쪽 공간으로 펼친다. */
+  .blk .row>.ins>.hole.morphing{background:var(--alloy);overflow:visible;z-index:2}
+  .hole.morphing>.tok.any{
+    outline:0;box-shadow:none;background:none;color:var(--ink-in);position:relative;z-index:1;
+    transform:translateX(var(--shift,0%))}
+  .slotShape{position:absolute;inset:0 auto 0 0;height:100%;width:150%;overflow:visible;pointer-events:none}
+  .slotShape polygon:first-child{pointer-events:fill}
+  .slotShape polygon:last-child{fill:none;stroke:currentColor;stroke-width:2.5;stroke-dasharray:6 4}
+  .hole.retracting .slotShape polygon{pointer-events:none}
+  .blk>.row>.wire{transition:opacity .14s}
+  .blk>.row:has(>.ins>.morphing:not(.retracting))>.wire{opacity:0}
+  /* 손에 든 부품으로 정해지는 글자만 원래 칸 크기 안에서 바꾼다. */
+  .tok[data-fit]>svg{visibility:hidden}
+  .tok[data-fit]::after{content:attr(data-fit);position:absolute;inset:0;display:grid;place-items:center;
+    color:#30260e;background:#ffd06a;font-weight:750;line-height:1;padding-top:.06em}
+  .blk.floating.lift{transition:translate .18s var(--move),opacity .15s}
+  .blk.floating.lift.aboveSlot{translate:0 calc(-50% - 1.05em)}
+  .blk.floating.lift.belowSlot{translate:0 calc(50% + 1.05em)}
+  .hole.bad{background:#ffcfba;color:#8b2b16}
+  .goal :is(.gpanel,.want)>.ghost{color:#46716a;background:var(--paper)}
+  .goal :is(.gpanel,.want)>.tok.ghost{outline:2px dashed #60857c;outline-offset:-2px}
+  .goal .gpanel>.tok{--size:max(46px,calc(62px * var(--u)))}
+  .goal .gpanel>.chip,.goal .feed>.chip{min-height:36px}
+  /* 힌트는 글자·홈을 뺀 바깥 윤곽 하나만 표시한다. */
+  .blk:is(.hint,.could,.aim,.gold):not(.joinTarget,.joinLeft,.joinRight){opacity:1;--edge:#148577}
+  .blk.gold:not(.joinTarget,.joinLeft,.joinRight){--edge:transparent}
+  .blk.plain::before,.blk.mach>.row>.ins::before{
+    content:"";position:absolute;pointer-events:none;z-index:-3;color:var(--edge,transparent)}
+  .blk.plain::before{inset:-5px -5px -9px;border:2px solid}
+  .blk.mach>.row>.ins::before{inset:-5px -10px -9px;background:currentColor;clip-path:var(--rim)}
+  .blk.miss{filter:drop-shadow(0 0 4px #b43509)}
+  .blk.aim .hole.receiving:not(.morphing){background:#103730;color:#fff2c5;box-shadow:inset 0 0 0 3px var(--amber)}
+  .hole.full.removing{opacity:.36}
+  .hole.full.removing::after{content:"";position:absolute;inset:0;border:2px dashed var(--paper)}
+  .blk .hole>.chip{font-size:calc(27px * var(--u))}
+  .hole .grp{font-size:inherit}
+  .blk.inhand:is(.gold,.could,.hint){opacity:1}
+  .blk>.row,.blk .hole{user-select:none}
+
+  /* 부품의 흐름은 넓은 화면에서 아래로, 좁은 화면에서 오른쪽으로 읽는다. */
+  .dock:has(.machineGoal){width:clamp(222px,20vw,272px);background:#e6f0eb}
+  #goal.machineGoal{flex-direction:column;gap:22px;padding:16px 12px;text-align:center}
+  #goal.machineGoal .glab{display:grid;justify-items:center;gap:10px;max-width:100%;font-size:16px;
+    line-height:1.48;letter-spacing:-.04em;color:#183e3c}
+  .goalName{display:flex;gap:10px;align-items:baseline;justify-content:center;font-size:13px;color:#426b65}
+  .goalName .expr{font:650 17px/1.1 var(--face);color:#185f59;letter-spacing:.01em}
+  .taskText{margin:0;text-wrap:balance;word-break:keep-all}
+  .taskText strong{font:700 1.18em/1.1 var(--face);color:#006c61;white-space:nowrap;letter-spacing:0;vertical-align:-.03em}
+  .taskText .chunk{display:inline-block}
+  .gbench{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:2px 4px 6px}
+  .feeds{display:flex;gap:9px;align-items:center}
+  .feed,.want{display:inline-flex;transition:opacity .34s}
+  .feed.sending:not(.used){opacity:.12;transition-duration:.09s}
+  .feed.used{opacity:.38}
+  .gbench .tok:not(.sm){--size:52px;font-size:32px}
+  .gbench .want>.tok.ghost{color:#285b56;background:#f9fcf9;outline-color:#69978d}
+  .gbench .chip{--u:.85}
+  .gbench .chip.solid{background:var(--alloy)}
+  .bdown{position:relative;flex:none;display:block;width:23px;height:2px;margin:13px 0 10px;
+    background:currentColor;color:#4b8177;transform:rotate(90deg)}
+  .bdown:after{content:"";position:absolute;top:50%;right:0;width:9px;height:9px;
+    border-right:2px solid;border-top:2px solid;transform:translateY(-50%) rotate(45deg)}
+  .bay{display:flex;align-items:center;justify-content:center;position:relative;flex:none;
+    width:174px;height:60px;--plate:#f9fcf9;--line:#548d80;color:#285d54}
+  .baySlot{position:absolute;inset:0;display:grid;place-items:center;
+    pointer-events:none;font-size:15px;font-weight:900;letter-spacing:-.03em}
+  .baySlot svg{width:100%;height:100%;position:absolute;inset:0;overflow:visible}
+  .baySlot polygon{fill:var(--plate);stroke:var(--line);stroke-width:2;stroke-dasharray:6 4;
+    stroke-linejoin:round;transition:fill .16s,stroke .16s}
+  .baySlot span{position:relative}
+  .bay .blk.bm{position:relative;flex:none;cursor:default;pointer-events:none}
+  .goal:is(.hint,.can) .bay{--line:#066d60;--plate:#fff3cb;color:#245549}
+  .goal.aim .bay{--line:#ab6a10;--plate:#ffda80;color:#563708}
+  .goal:is(.aim,.won) .baySlot polygon{stroke-dasharray:none}
+  .goal.won .bay{--line:#116760;--plate:#116760;color:white}
+  .goal.won .baySlot{filter:drop-shadow(0 3px 0 #093e3b)}
+  .baySlot .pass{display:inline-flex;gap:10px;align-items:center}
+  .pass:before{content:"";width:13px;height:7px;border-left:3px solid;border-bottom:3px solid;
+    transform:translateY(-2px) rotate(-45deg)}
+  .goal.bad .bay,.want.bad{filter:drop-shadow(0 0 4px #be422e)}
+  .goal.ok .bay,.want.ok:not(.won *){filter:drop-shadow(0 0 4px #6cc492)}
+  @media(max-width:760px),(orientation:portrait) and (max-width:1000px){
+    .dock:has(.machineGoal){width:100%;max-width:100%}
+    #goal.machineGoal{flex-direction:column!important;gap:10px;padding:12px 10px 14px!important}
+    #goal.machineGoal .glab{font-size:15px;line-height:1.35}
+    .machineGoal .goalName{display:none}
+    #goal .gbench{flex-direction:row;gap:12px;padding:0 2px 3px}
+    .gbench .tok:not(.sm){--size:42px;font-size:26px}
+    .gbench .chip{--u:.68}
+    .gbench .feeds{gap:6px}
+    #goal .bdown{transform:none;margin:0}
+    .bay{width:148px;height:50px}
+    .baySlot{font-size:14px}
+  }
+  @media(max-height:450px) and (min-width:520px){
+    .dock:has(.machineGoal){width:186px}
+    #goal.machineGoal{gap:12px;padding:4px 6px!important}
+    #goal.machineGoal .glab{font-size:13px;line-height:1.3}
+    .machineGoal .goalName{display:none}
+    #goal .gbench{flex-direction:row;gap:5px;padding:0 0 4px}
+    #goal .bdown{transform:none;margin:0;width:13px}
+    .bdown:after{width:7px;height:7px}
+    .gbench .tok:not(.sm){--size:32px;font-size:21px}
+    .gbench .chip{--u:.58}
+    .bay{width:88px;height:34px}
+    .baySlot{font-size:13px}
+  }
+
+  /* 점선 자리는 한 곳. 첫 출력인 기계에 다음 입력이 들어간다. */
+  .dock:has(.twoStep){width:clamp(304px,26vw,366px)}
+  #goal.twoStep{gap:14px}
+  #goal.twoStep .taskText{margin:0;font-size:15px;line-height:1.4;letter-spacing:-.04em;
+    font-weight:800;color:#183e3c;text-wrap:balance}
+  #goal .sequence{display:grid;justify-items:center;align-items:center;
+    grid-template-columns:max-content 20px 136px 20px max-content;
+    grid-template-rows:48px 32px 48px;column-gap:9px;row-gap:0;padding:1px 0 4px}
+  #goal .sequence .bdown{margin:0;width:19px;transform:none}
+  #goal .sequence .bdown:after{height:8px;width:8px}
+  #goal .sequence .feed{grid-column:1}
+  .sequence .feed[data-i="0"],.sequence .firstIn{grid-row:1}
+  .sequence .feed[data-i="1"],.sequence .nextIn{grid-row:3}
+  .sequence .firstIn,.sequence .nextIn{grid-column:2}
+  .sequence .bay,.sequence .usedFirst{grid-area:1/3;width:136px;height:46px}
+  .sequence .baySlot{font-size:14px}
+  #goal .sequence .handoff{grid-area:2/3;transform:rotate(90deg)}
+  .sequence .intermediate,.sequence.next .bay{grid-area:3/3}
+  .sequence .lastOut{grid-area:3/4}
+  .sequence .want{grid-area:3/5}
+  .sequence .feed>.tok,.sequence .want>.tok{--size:38px;font-size:24px}
+  .sequence .feed>.chip{--u:.64}
+  .sequence .intermediate,.sequence .usedFirst{place-items:center;display:grid;width:136px;height:46px;pointer-events:none}
+  .sequence .intermediate{position:relative}
+  .baySlot.unknown{--plate:#508c790b;--line:#75a597}
+  .baySlot.unknown polygon{stroke-width:2.5;stroke-dasharray:none}
+  .sequence .intermediate .unknown{inset:2px 5px}
+  .sequence .bm>.row>:is(.ins,.outp)>.tok:not(.sm){font-size:36px}
+  .sequence .bm,.sequence .bm .chip{--u:1}
+  .sequence .bm .outp>.chip{background:var(--alloy);font-size:30px}
+  .sequence .bm .outp>.chip>:is(.tok,.mkd,.grp):first-child{
+    min-width:40px;min-height:40px;padding:2px;background:var(--paper);color:#46635f}
+  .sequence .usedFirst:empty,.sequence.next .intermediate{visibility:hidden}
+  .sequence .usedFirst .bm{position:relative;opacity:.68;cursor:default}
+  .sequence.next .handoff{color:#007968}
+  .twoStep:has(.sequence.next) .glab .taskText,.twoStep:has(.sequence .bm:not(.usedFirst *)):not(:has(.sequence.next))>.taskText{opacity:.62}
+  @media(max-width:760px),(orientation:portrait) and (max-width:1000px){
+    .dock:has(.twoStep){width:100%}
+    #goal.twoStep{gap:7px;padding:10px 9px!important}
+    #goal.twoStep .taskText{font-size:14px}
+    #goal .sequence{grid-template-rows:45px 28px 45px}
+  }
+  @media(max-height:450px) and (min-width:520px){
+    .dock:has(.twoStep){width:min(238px,35vw)}
+    #goal.twoStep{gap:4px;padding:4px 7px!important}
+    #goal.twoStep .taskText{font-size:12px;line-height:1.2}
+  }
+
+  .packHelp{flex:none;display:inline-flex;align-items:center;gap:9px;max-width:100%;line-height:1.35}
+  .packHelp button{cursor:pointer;border:1px solid #89b8aa;background:#fafffb;color:#075d56;
+    padding:6px 11px;border-radius:6px;white-space:nowrap;font:800 14px/1.3 "NanumSquareRound","Malgun Gothic",sans-serif}
+  .packHelp button:after{content:" ›";font-family:Arial}
+  .packHelp button:hover{background:#d8f4e7}
+  #tipbar:has(.packHelp) #tip{min-width:0}
+  .box:has(.packStory){width:min(510px,94vw);padding:21px 24px;background:var(--paper)}
+  .packStory,.packStory .packRule,.packStory .packFigure,.packStory .packPart{
+    display:grid;grid-template-columns:minmax(0,1fr);min-width:0;justify-items:center}
+  .packStory{gap:12px;text-align:left;justify-items:stretch}
+  .box .packStory h3{text-align:center;margin:0;font-size:21px;letter-spacing:-.04em}
+  .box .packStory p{margin:0;font-size:15px;color:#284946;line-height:1.54;text-wrap:pretty}
+  .packStory .blk{position:relative;cursor:default;pointer-events:none;max-width:none}
+  .packStory .packRule .blk{--u:.78}
+  .packStory .packFigure{gap:6px;padding:11px 4px;background:#e6f0eb;border-radius:10px;text-align:center}
+  .packStory .packLabel{font-size:14px;font-weight:800;color:#36615a}
+  .packStory .packPart{gap:5px;width:100%}
+  .packStory .packPart>.blk{--u:.74}
+  .packStory .packPart.before>.mach{--u:.57}
+  .packStory .packArrow{font-size:17px;line-height:1;color:#4b8177;margin-top:2px}
+  .packStory .packMatch{border-top:1px solid #c9d8d1;padding-top:9px}
+  .packStory .packMatch strong{font-size:15px;color:#075d56}
+  .box .packStory .packMatch p{margin-top:3px}
+  .packStory .btn{margin:0;min-width:110px;justify-self:center}
+  @media(max-width:760px){
+    .packHelp{gap:6px}.packHelp button{font-size:12px;padding:5px 8px}
+  }
+  @media(max-width:760px),(max-height:810px){
+    .box:has(.packStory){padding:15px 16px}
+    .packStory{gap:9px}
+    .box .packStory h3{font-size:19px}
+    .box .packStory p{font-size:14px}
+    .packStory .packLabel{font-size:13px}
+    .packStory .packFigure{gap:5px}
+    .packStory .packPart>.blk{--u:.66}
+  }
+  .opts { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 6px; z-index: 25; }
+  .opts button { font: inherit; font-size: 12px; font-weight: 800; padding: 5px 12px 6px; border-radius: 999px; border: 0; background: #fff; color: #8a96a0; box-shadow: 0 2px 0 #c3ced5; cursor: pointer; }
+  .opts button::before { content: "○ "; } .opts button.on { background: #3b7de0; color: #fff; box-shadow: 0 2px 0 #24539c; } .opts button.on::before { content: "● "; }
+  .boardhint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #b4aa94; font-size: 15px; pointer-events: none; }
+  .shake { animation: shake .35s; }
+  .flash { animation: flash 1.05s; }
+  @keyframes flash { 30% { filter: drop-shadow(0 0 6px #e0b23a) drop-shadow(0 0 3px #e0b23a); } }
+  .hint:not(.blk,.hole,.goal) { animation: hint 1.2s ease-in-out infinite; }
+  @keyframes hint { 50% { filter: drop-shadow(0 0 5px #e0b23a) drop-shadow(0 0 2px #e0b23a); } }
+  .flyer { position: fixed; pointer-events: none; z-index: 60; margin: 0; transform-origin: top left; }
+
+  /* 글자 */
+  i.a { font-style: normal; font-weight: 700; }
+  .aP { color: #2f6fc6; } .aQ { color: #d0731f; } .aR { color: #2f9a5b; } .aS { color: #8a4fc0; } .aT { color: #b3416a; }
+  b.v { display: inline-block; min-width: 1.35em; padding: 0 .2em; margin: 0 .05em; border: 1.5px dashed #9b927f; border-radius: 6px; font-weight: 600; color: #6e6655; line-height: 1.25; text-align: center; }
+  i.ff { font-style: normal; font-weight: 700; color: #c43d2a; }
+  .if { color: #8a806b; margin: 0 .28em; font-weight: 600; }
+  .if, i.ff { font-family: "Cambria Math", "Segoe UI Symbol", "Noto Sans Math", serif; }
+  .bx { white-space: nowrap; }
+  .bx::before { content: "("; color: #8a806b; } .bx::after { content: ")"; color: #8a806b; }
+  .fill { background: #ffe39a; border-radius: 5px; padding: 0 .1em; box-shadow: 0 0 0 1px #f0c95b inset; }
+
+  /* 보일 것 */
+  .goal { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px 20px; color: #2b2a27; }
+  .goal .glab { font-size: 13px; font-weight: 800; color: #6c7a85; letter-spacing: .12em; }
+  .gpanel { display: flex; align-items: center; justify-content: center; min-width: 124px; min-height: 116px; padding: 18px; border-radius: 26px; background: #eef3f6; box-shadow: inset 0 3px 0 rgba(0,0,0,.07); transition: background .2s; }
+  .goal.can .gpanel { background: #fff4d6; }
+  .goal.won .gpanel > * { box-shadow: 0 0 0 5px rgba(47,168,98,.5); }
+
+  /* 겹창 */
+  .veil { position: fixed; inset: 0; background: rgba(35,40,38,.45); display: flex; align-items: center; justify-content: center; z-index: 80; }
+  .box { background: #fffdf7; border-radius: 16px; padding: 22px 26px; max-width: 500px; box-shadow: 0 16px 40px rgba(0,0,0,.25); text-align: center; }
+  .box h3 { margin: 0 0 12px; font-size: 18px; }
+  .box h3.qed { font-size: 36px; font-weight: 800; letter-spacing: .1em; color: #2f3b37; margin-bottom: 4px; }
+  .box p { margin: 8px 0; font-size: 15px; line-height: 1.55; color: #4a463e; text-align: left; }
+  .box .show { display: flex; justify-content: center; margin: 18px 0 12px; }
+  .box .show .blk { position: relative; cursor: default; }
+  .box .small { color: #8a806b; font-size: 14px; margin: 4px 0 12px; }
+  .btn { font: inherit; font-size: 15px; font-weight: 800; border: 0; border-radius: 999px; padding: 9px 22px 10px; background: #2f3b37; color: #fff; cursor: pointer; margin: 4px; box-shadow: 0 3px 0 #121a18; }
+  .btn.light { background: #e5ddcb; color: #2b2a27; }
+  .box.wide { max-width: 760px; width: calc(100vw - 40px); max-height: calc(100vh - 40px); overflow: auto; text-align: left; }
+  .mch+.mch{margin-top:24px}
+  .mch h4{display:flex;align-items:baseline;gap:10px;margin:10px 0 9px;font-size:18px;color:#164a45}
+  .mch h4 span{margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums}
+  .levelRun{display:grid;grid-template-columns:134px minmax(0,1fr);align-items:center;gap:12px;border-top:1px solid #d5e0da;padding:11px 0}
+  .levelRun h5{margin:0;font-size:14px;line-height:1.4;word-break:keep-all;color:#34584f}
+  .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .tile { font: inherit; border: 2px solid #e1d8c4; background: #f7f2e6; border-radius: 12px; padding: 8px 6px 7px; cursor: pointer; text-align: center; color: #2b2a27; }
+  .tile b { display: block; font-size: 20px; }
+  .tile span { display: block; font-size: 11.5px; color: #7a7262; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile:hover { border-color: #b2a78f; }
+  .tile.done { background: #e3f1e6; border-color: #b9dcc2; }
+  .tile.now { border-color: #2f3b37; }
+
+  /* 맞춤홈 블록을 놓는 판과 부품함 */
+  :root{--ink:#172f32;--green:#116760;--paper:#f6f5ed;--move:cubic-bezier(.22,1,.36,1)}
+  body{background:var(--paper);color:var(--ink);word-break:keep-all}
+  .app{grid-template-rows:auto auto minmax(0,1fr) auto}
+  button{color:inherit;touch-action:manipulation;transition:background-color .14s,transform .13s var(--move)}
+  button:active{transform:scale(.96)}button:focus-visible{outline:3px solid #087b81;outline-offset:3px}
+  .top{background:#fcfcf7;border-bottom:1px solid #ccd7d2;color:var(--ink);padding:11px 18px;gap:10px}
+  .lvl,.lvl:hover{background:var(--green);box-shadow:0 3px #093e3b;color:white;max-width:100%;height:43px;border-radius:8px}
+  .lvl span:last-child{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lvl .ic{font-size:16px}.lvl b{font-size:17px;white-space:nowrap}
+  .score{color:#264d4f;background:transparent;gap:13px;padding:0}
+  .score .par{color:#85591b}.score .now{font-size:18px}.score .now small{font-size:13px}
+  .tools{gap:9px}.tool,.tool:hover{background:#fff;color:#16494a;box-shadow:0 2px #b6c8c2;border:1px solid #acc4bc;font-size:23px;line-height:1;border-radius:7px}
+  .tool#hint{background:#ffcc66;border-color:#e6a031;box-shadow:0 2px #b97a1a;color:#56421e;font-size:20px}
+  #tipbar{display:flex;align-items:center;justify-content:center;background:var(--paper);min-height:45px;border-bottom:1px solid #cfdbd5;gap:12px;padding:6px 15px;text-align:center}
+  #tip{font-weight:800;color:#2c534f;font-size:15px;line-height:1.45;overflow:hidden;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #tip[data-state=ok]{color:#00704d}#tip[data-state=bad]{color:#a54916}
+  #joinBadge{background:#ffdf86;color:#724516;white-space:nowrap;border:1px solid #c49444;border-radius:20px;font-size:13px;padding:4px 11px;font-weight:900}
+  .boardbox{min-width:0;isolation:isolate;background:var(--paper)}
+  #wrap{overscroll-behavior:contain;scrollbar-width:thin}
+  #canvas{background:none}
+  .boardhint{display:flex;flex-direction:column;gap:17px;padding:16px 30px;text-align:center;color:#13433e;font-weight:800;font-size:16px}
+  .boardhint b{font-size:clamp(19px,2.25vw,28px);font-weight:900;letter-spacing:-.05em}
+  .dock{background:#e6eeea;border-color:#c2d4cd;min-width:184px;overflow:auto}
+  .dock::before{display:none}
+  .goal{min-width:0;padding:15px 12px;gap:20px}
+  .goal .glab{font-size:16px;font-weight:900;letter-spacing:0;color:#254e4a;line-height:1.5}
+  .gpanel{border-radius:4px;background:var(--paper);box-shadow:inset 0 2px 3px #113e3422;min-width:96px;min-height:96px}
+  .opts{right:15px;bottom:14px}.opts button{font-size:12px;border:1px solid #99805b}
+  #inv{background: #e3ece7;border-top:2px solid #b7cdc4;box-shadow:inset 0 3px #fff;max-height:42dvh;padding:11px 12px 20px;justify-content:safe center;scrollbar-width:thin;scrollbar-color:#849d94 #e1ebe6;overscroll-behavior-x:contain}
+  .grpbox{border-color:#bdcfc6;padding:0 21px}.grpbox:last-child{border:0}
+  .grpbox:only-child .ghead{justify-content:center}
+  .grpbox:only-child .irow{gap:40px}
+  .ghead h2{font-size:14px;color:#4a594f;font-weight:900}
+  .irow{gap:19px;padding:12px 4px 9px;justify-content:safe center}
+  .grpbox:first-child .plain{order:-1}
+  .tab{min-height:30px;padding-inline:12px}.tab.on{background:#126456;color:white}
+  .goal.aim .gpanel,.goal.hint .gpanel{outline:4px solid #017568;outline-offset:6px}
+  .blk,.blk:not(.lift){transition:opacity .15s ease-out,transform .16s var(--move)}
+  .blk.lift{transform:scale(1.025);filter:drop-shadow(0 7px 6px #0f282733)!important;transition:none;cursor:grabbing;z-index:25}
+  .blk.floating{z-index:70}.blk.pop{animation:arrival .32s var(--move)}
+  .blk.land{animation:settle .38s ease-out}
+  @keyframes settle{0%,100%{transform:scale(1)}36%{transform:scale(1.035)}}
+  .blk.back{animation:return .28s ease-out}
+  .box{color:var(--ink);max-width:min(94vw,510px);max-height:93dvh;overflow:auto;padding:24px;border-radius:24px;animation:openSheet .3s var(--move);box-shadow:0 14px 48px #14393635}
+  .box .btn:not(.light){background:#086c60;color:#fff;box-shadow:0 3px #084f49}
+  .box .btn{min-height:42px}
+  .box p{word-break:keep-all;line-height:1.55;margin:10px 0}
+  .box .show{max-width:100%;padding:12px 4px}
+  .box .qed{color:#07685d}.tile.now{border-color:#067d70}
+  .tile.done b:after{content:' ✓';color:#067061}
+  .receipt{margin:14px auto 18px;font-size:16px;line-height:1.7;font-weight:800;color:#105748}
+  @keyframes arrival{from{transform:scale(.95);opacity:.68}to{transform:none;opacity:1}}
+  @keyframes return{from{opacity:.66}to{opacity:1}}
+  @keyframes openSheet{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes shake{25%{translate:-3px 0}65%{translate:3px 0}}
+  @media(max-width:760px),(orientation:portrait) and (max-width:1000px){
+    .top{padding:8px 9px;gap:5px}.lvl{padding-inline:9px;gap:6px;height:39px}
+    .lvl span:last-child{display:none}.lvl b{font-size:15px}
+    .score{gap:6px}.score .now{font-size:15px}.score .par{font-size:12px}
+    .tools{gap:6px}.tool{height:37px;width:37px;font-size:21px}
+    #tipbar{min-height:44px;gap:6px;padding:6px 9px}#tip{font-size:13px}
+    #joinBadge{padding:3px 8px;font-size:12px}
+    .stage{grid-template-columns:minmax(0,1fr)}
+    .boardhint{font-size:14px;gap:11px}.boardhint b{font-size:19px}
+
+    .dock{min-width:0;max-width:100%;background:#e6eeea}
+    #goal{gap:14px;padding:12px!important}
+    .goal .glab{font-size:14px}
+    #goal .gpanel{padding:7px!important}
+    #inv{padding:7px 8px 16px;max-height:37dvh;overflow-y:auto}
+    .grpbox{padding-inline:10px}
+    .ghead{height:27px}.ghead h2{font-size:13px}
+    .irow{gap:17px}.grpbox:only-child .irow{gap:clamp(21px,6vw,26px)}
+    .box{padding:18px 15px}
+    .tiles{grid-template-columns:repeat(auto-fit,minmax(73px,1fr))}
+  }
+  @media(max-width:359px){#inv .grpbox{padding-inline:3px}.tool{width:34px;height:34px}.top{padding-inline:6px}.score .par{display:none}}
+  @media(max-height:610px){.boardhint{gap:4px}.boardhint b{font-size:16px}#inv{padding-block:4px 13px}.irow{padding-block:6px}.top{padding-block:5px}#tipbar{min-height:32px}.boardhint>span{display:none}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+  .tray{position:relative;min-width:0;min-height:0;background:#e3ece7}
+  .tray.overflowing{padding-inline:35px}
+  .tray:not(.overflowing) .turn{display:none}
+  .turn{position:absolute;inset:0 auto 0 0;padding:0;width:35px;border:0;border-top:2px solid #b7cdc4;background:#dae7e1;cursor:pointer;font-size:29px;color:#0b6b64;font-weight:900}
+  #right{right:0;left:auto}
+  .turn:disabled{color:#a4b8ae;cursor:default}
+  .turn:not(:disabled):hover{background:#ffde8e}
+  .turn:active{transform:none}
+  #inv{max-height:min(42dvh,100%);height:100%;min-width:0}
+  .tray .grpbox .ghead{position:sticky;left:8px;width:max-content}
+  .tray .grpbox:only-child .ghead{align-self:center}
+  .tray .grpbox:first-child .irow{align-items:center}
+  #inv .blk:not(.plain) .row{cursor:grab}
+  .lvl .ic{display:inline}
+  .glab{text-align:center;overflow-wrap:anywhere}
+  .gbench,.gpanel{flex:none;width:max-content}
+  .dock .glab,.goal .glab{flex:none}
+  .goal .glab{max-width:100%}
+  /* 처음 쓰는 실제 기계의 홈과 출구를 가리킨다. 안내는 끌기와 제작을 가리지 않는다. */
+  .lessonPair>.blk>.row>.ins{position:relative}
+  .lessonPair>.blk>.row>.ins::after,.lessonPair>.blk>.row>.outp::after{
+    position:absolute;left:50%;transform:translateX(-50%);top:calc(50% + var(--well) / 2 + 18px);pointer-events:none;
+    font:800 clamp(12px,2vw,15px)/1.3 "NanumSquareRound","Malgun Gothic",sans-serif;letter-spacing:-.05em;
+    white-space:nowrap;padding-top:12px;background:linear-gradient(currentColor 0 0) top center / 2px 8px no-repeat}
+  .lessonPair>.blk>.row>.ins::after{content:"넣는 곳";color:#165e57}
+  .lessonPair>.blk>.row>.outp::after{content:"나오는 곳";color:#915009}
+  .goal.hint .gpanel{outline-style:dashed;outline-width:3px}
+  .box .btn{cursor:pointer}
+  /* 맞물리는 두 법칙과 놓기 전 결과 */
+  .blk.joinLeft,.blk.joinRight{
+    opacity:1;filter:drop-shadow(0 3px 1px #19362f18)!important;transition:none;z-index:12}
+  .blk.joinLeft>.row>.outp{color:#ffce6d}
+  .blk.joinRight{--alloy:#197973}
+  .blk.joinRight>.row>.ins>.hole:where(:not(.full,.bad,.morphing)){
+    color:#352a14;background:#ffc34f;box-shadow:inset 0 3px #ffe19a,inset 0 -3px #b67014}
+  /* 끌기, 맞물림 미리보기, 합성, 도움말이 한 이음새 모양을 공유한다. */
+  .joinMark,.joinView::before,.mergeSeam,.joinPair .joinLeft:after{
+    --half:calc(var(--stripe) / 2);--bar:calc(var(--stripe) + var(--half));
+    --end:calc(100% - var(--half));--inner:calc(100% - var(--bar));
+    clip-path:polygon(var(--half) 0,var(--bar) 0,var(--bar) calc(32% - var(--half)),
+      var(--end) calc(32% - var(--half)),var(--end) calc(68% + var(--half)),
+      var(--bar) calc(68% + var(--half)),var(--bar) 100%,var(--half) 100%,
+      var(--half) calc(68% - var(--half)),var(--inner) calc(68% - var(--half)),
+      var(--inner) calc(32% + var(--half)),var(--half) calc(32% + var(--half)))}
+  .joinView{position:absolute;z-index:14;pointer-events:none;display:flex;justify-content:center}
+  .joinView::before{position:absolute;z-index:2;content:"";top:var(--joint-y);left:var(--joint-x);
+    width:calc(var(--depth) + 2 * var(--stripe));height:var(--joint-height);background:var(--amber)}
+  #canvas:has(.joinCarrier.run) .joinView.locked::before{animation:joinSignal var(--signal-time) ease-in-out}
+  @keyframes joinSignal{0%,100%{opacity:1}48%{background:#fff7c6;scale:1.15 1.06}}
+  .joinView>.blk{position:relative;opacity:.54;cursor:default}
+  .joinView .jointPart{position:absolute;opacity:1;z-index:1;pointer-events:none}
+  .joinMark{position:absolute;pointer-events:none;top:0;bottom:0;--stripe:2px;width:calc(var(--d) + 2 * var(--stripe));background:var(--amber)}
+  .joinMark.left{left:calc(-1 * var(--stripe))}.joinMark.right{right:calc(-1 * var(--stripe))}
+  .joinTarget .joinMark{display:none}
+  .edgePad{display:none;position:absolute;pointer-events:none}
+  #canvas .gold>.edgePad{display:block;pointer-events:auto}
+  .blk.joinTarget>:is(.row,.cap){transform-origin:0 0;transform:translate(var(--shift-x),var(--shift-y)) scale(var(--fit))}
+  .blk.joinTarget .row{pointer-events:none}
+  .blk.joinTarget>.row>.ins>.hole{pointer-events:auto}
+  .joinView span.joinNote{position:absolute;bottom:calc(100% + 5px);background:var(--paper);padding-inline:5px;
+    color:#315b56;white-space:nowrap;font-size:13px;font-weight:800}
+  .joinView.locked>.blk:not(.jointPart),.joinView.locked .joinNote{visibility:hidden}
+  #canvas:has(.edgePad) .joinView.locked{display:none}
+  body:has(.joinView:not(.locked)) .inv .blk.gold{--edge:transparent}
+  body:has(.joinView:not(.locked)) .inv .blk.inhand{opacity:.6}
+  .joinView.above .joinNote{top:calc(100% + 7px);bottom:auto}
+  .blk.joinSource{opacity:0!important;transition:none}
+  .joinPair{width:max-content;display:flex;align-items:flex-end;justify-content:center;position:relative;padding:10px 0}
+  .joinPair>.blk{position:relative;cursor:default}
+  .joinPair .joinRight{margin-left:calc(-1 * var(--d))}
+  .joinPair .joinLeft:after{content:"";position:absolute;height:100%;width:calc(var(--d) + 4px);
+    right:-2px;top:0;z-index:1;background:var(--amber);--stripe:2px}
+  .joinPair .joinLeft{z-index:13}
+  .joinPair .joinRight{z-index:12}
+  .joinPair{--u:.66}
+  @media(max-width:520px){.joinPair{--u:.47}}
+  .joinExample{width:100%;gap:6px;margin:10px auto;display:flex;align-items:center;flex-direction:column;pointer-events:none}
+  .joinExample .blk{position:relative;cursor:default}
+  .joinExample>.blk{--u:.66}
+  .joinExample strong{color:#116760;font-size:14px;margin:8px auto 4px}
+  .blk.joinCarrier{pointer-events:none;opacity:0}
+  .joinCarrier .row{padding:0;gap:0;width:100%;height:100%}
+  .joinCarrier .ins{gap:0;position:absolute;inset:0;flex-direction:row}
+  .joinCarrier .hole{width:50%;min-width:0;height:50%}
+  .joinCarrier .outp{width:50%;height:52%;position:absolute;left:25%;top:0}
+  .joinCarrier .chip{display:none}
+  body:has(.joinCarrier) .flyer:not(:has(.combined)){filter:opacity(.22)}
+  /* 잇기: 이음새가 빛난 뒤 가운데의 같은 부분이 사라지고 한 대로 붙는다. (Claude, 6.2절 예외) */
+  .mergeFlight{position:absolute;left:0;top:0;width:0;height:0;z-index:16;pointer-events:none}
+  .mergeFlight>.blk{position:absolute;margin:0;cursor:default}
+  .mergeFlight>.blk.joinLeft{z-index:1}
+  .mergeFlight>.blk.joinRight{z-index:2}
+  .mergeFlight>.blk.mergeResult{z-index:4;opacity:0}
+  @media (prefers-reduced-motion: reduce){.mergeFlight>.blk.mergeResult{opacity:1}.mergeFlight>.blk:is(.joinLeft,.joinRight),.mergeSeam{opacity:0}}
+  .mergeSeam{position:absolute;z-index:3;background:var(--amber)}
+  .boardhint{pointer-events:none}
+  .boardhint .findPart{padding:9px 14px;border:1px solid #569f85;background:#eaffed;color:#195549;font-size:14px;font-weight:bold;border-radius:18px;pointer-events:auto;cursor:pointer}
+  #joinBadge{cursor:pointer}
+  #tipbar{height:54px}
+  .goal .glab .expr{display:block}
+  .tool:disabled{opacity:.5;cursor:default}
+  @media(max-width:760px),(orientation:portrait) and (max-width:1000px){
+    #tipbar{height:52px}
+    .goal .glab{max-width:31%;font-size:13px}
+    .tray.overflowing{padding-inline:31px}
+    .turn{width:31px}
+    #inv{padding-inline:4px;max-height:min(37dvh,100%)}
+    #inv .grpbox{padding-inline:7px}
+    .tray.overflowing #inv .irow{gap:17px}
+
+    .tiles{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+  }
+  @media(max-height:610px){
+    #tipbar{height:42px;font-size:13px;padding-block:1px}
+
+    .boardhint{gap:4px}
+    .boardhint .findPart{padding:6px 12px}
+  }
+  @media(max-height:450px) and (min-width:520px){
+    .stage{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
+    .dock{grid-row:auto;width:156px;max-width:31vw}
+    #goal{flex-direction:column!important;gap:5px}
+    #goal .glab{max-width:100%}
+    #goal .glab .expr{display:inline;margin-left:6px}
+
+    .top{padding-block:3px}
+    #tipbar{height:35px}
+    #inv{padding-block:2px 9px;max-height:39dvh}
+    .ghead{height:21px}
+  }
+  .blk.lift{position:fixed;pointer-events:none}
+  .blk.shake,.shake{animation:shake .42s ease-in-out}
+  .blk.floating,.blk.floating *{pointer-events:none!important}
+  .box .btn.light{box-shadow:0 3px #bcae91}
+  .tile.done b::after{font-size:13px}
+  .levelMap .tile{padding:8px 3px;min-width:0;border:1px solid #cddbd5;background:#fafaf4;border-radius:8px;color:#2c514d}
+  .levelMap .tile span{display:block;font-size:12px;line-height:1.28;white-space:normal;color:inherit;word-break:keep-all}
+  .levelMap .tile b{font-size:16px;line-height:1.35;margin-bottom:4px}
+  .levelMap .tile:hover{background:#fff2d6;border-color:#c5902d}
+  .levelMap .tile.done{background:#e3f1e9;color:#0d6153}
+  .levelMap .tile.now{background:#fff0bf;box-shadow:inset 0 0 0 1px #a8741e;border-color:#a8741e;color:#61440b}
+  .levelMap .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .levelMap h3{position:sticky;top:-24px;z-index:1;background:#fffdf7;display:flex;align-items:center;justify-content:space-between;padding:6px 0 10px}
+  .levelMap .btn{font-size:14px;min-height:34px;padding:6px 16px;margin:0}
+  @media(max-width:670px){
+    .box.wide.levelMap{padding:12px 14px;width:calc(100vw - 20px)}
+    .levelMap h3{top:-12px}
+    .levelRun{grid-template-columns:1fr;gap:7px}
+    .levelRun h5{font-size:13px}
+    .levelMap .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  @media(max-width:700px) and (min-height:570px){
+    #inv.firstAssembly{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:max-content;
+      align-content:start;column-gap:12px;max-height:37dvh;padding:5px 8px 11px}
+    #inv.firstAssembly .grpbox{border:0;padding:0}
+    #inv.firstAssembly .grpbox:nth-child(2){grid-row:2}
+    #inv.firstAssembly .grpbox:nth-child(3){grid-column:2;grid-row:1 / 3}
+    #inv.firstAssembly .ghead{height:19px}
+    #inv.firstAssembly .grpbox:nth-child(2) .ghead{display:none}
+    #inv.firstAssembly .irow{justify-content:flex-start;gap:12px;padding:4px 6px}
+    #inv.machineShelf .grpbox:first-child .irow{flex-direction:column;gap:10px;padding:4px}
+    #inv.machineShelf .grpbox:first-child .ghead{display:none}
+  }
+  .opts button.on{background:#0c726a;color:white;box-shadow:0 2px #094f49;border-color:#186158}
+/* 자연 연역. 같은 블록을 쓰며 보라색 번호는 아직 필요한 임시 입력이다. */
+.logic .app{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.logic #tray{grid-row:5}
+.logic #tray[hidden],.logic #ndInputs[hidden]{display:none}
+.logic #ndInputs{grid-row:4;display:flex;background:#efedf7;border-top:1px solid #c4badc;align-items:center;gap:18px;padding:9px 18px;justify-content:safe center;min-width:0}
+.ndHeading{font-size:15px;color:#48376d;font-weight:900;white-space:nowrap}
+.ndHeading small{display:block;margin-top:5px;font-size:12px;color:#5a5472}
+#ndRow{display:flex;align-items:center;gap:12px;max-width:100%;overflow:auto;scrollbar-width:thin;padding:5px 3px}
+.ndPair{display:flex;align-items:center;justify-content:center;gap:10px;flex:none;padding:7px 10px;background:#fffef9;border:1px solid #c3b8dc;border-radius:9px}
+.ndPair .blk{position:relative;cursor:grab;flex:none}
+.ndPair .ndSource{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
+#ndRow.stacked{display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));width:100%;gap:5px;overflow:visible}
+.stacked .ndPair{flex-direction:column;align-self:stretch;justify-content:space-between;padding:5px 2px;gap:5px;min-width:0}
+.stacked .ndSource{flex:1;gap:3px}
+.stacked .ndLink{display:none}
+.stacked .binder{width:95%;min-width:0;min-height:37px;padding:4px;font-size:12px}
+.ndPair .seq,.ndLink{color:#645384;font-size:16px;font-weight:900}
+.ndLink{font-size:22px}
+.binder{display:flex;align-items:center;justify-content:center;min-height:48px;min-width:91px;background:#efebf9;color:#483b69;border:2px dashed #8c7ab5;border-radius:5px;padding:6px 9px;font-size:14px;white-space:nowrap;font-weight:800}
+.binder:is(.aim,.hint,.folding){background:#ffdf91;color:#382d19;border-color:#b96d16;outline:2px solid #f2bf4c;outline-offset:1px}
+.logic .blk.loan{--alloy:#675288;--lip:#433061}
+.logic .blk.loan.plain>.tok:not(.contradiction){background:repeating-linear-gradient(-55deg,#e1d9f9 0 7px,#f5f1ff 7px 12px);box-shadow:inset 0 3px #fff,0 4px #6a5791;color:#3c2a60}
+.logic .blk.special{--alloy:#236381;--lip:#134055}
+.logic #canvas>.blk[data-needs]::after{content:'임시 ' attr(data-needs);position:absolute;bottom:calc(100% + 3px);left:0;z-index:5;padding:2px 7px;border-radius:4px;font:800 12px/1.3 "Malgun Gothic",sans-serif;background:#5d4384;color:white;white-space:nowrap;pointer-events:none}
+.logic #canvas>.blk.labelRight[data-needs]::after{left:auto;right:0}
+.logic .blk>.cap{font-size:13px}
+.logic .blk[data-b]>.cap,.logic .floating>.cap{display:none}
+.logic .ndPhase{font-size:13px;font-weight:800;white-space:nowrap;background:#deeee6;color:#195b4e;padding:4px 10px;border-radius:5px}
+.logic .ndPhase.boss{background:#ffdc88;color:#6f4212}
+.logic .boardhint{color:#607b72;gap:10px}
+.logic .boardhint b{font-size:clamp(18px,2vw,25px)}
+.logic :is(.blk,#goal) .tok[data-l]:not([data-l="P"],[data-l="Q"],[data-l="R"],[data-l="S"],[data-l="F"]){
+ width:max-content;min-width:var(--size,1em);letter-spacing:-.035em;padding-inline:.17em}
+.logic #goal :is(.feed,.want,.gpanel)>.tok[data-l]:not([data-l="P"],[data-l="Q"],[data-l="R"],[data-l="S"],[data-l="F"]){
+ font-size:clamp(18px,2vw,24px);padding-inline:.34em}
+.logic .blk.plain>.tok[data-l]:not([data-l="P"],[data-l="Q"],[data-l="R"],[data-l="S"],[data-l="F"]){font-size:calc(26px * var(--u))}
+.logic .blk .hole:has(>.tok[data-l]:not([data-l="P"],[data-l="Q"],[data-l="R"],[data-l="S"],[data-l="F"])){width:max-content}
+.logic .goal.machineGoal{max-width:min(38vw,460px)}
+.logic .goal .taskText{overflow-wrap:anywhere}
+.logic .goal .gbench:not(.sequence){flex-wrap:nowrap}
+.logic .levelMap.ndBook{max-width:930px;width:min(96vw,930px);text-align:left}
+.ndBook h3 small{font-size:13px;font-weight:600;color:#50716c}
+.ndMap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;margin:8px 0}
+.ndTabs{display:flex;flex-direction:column;gap:4px;border-right:1px solid #d2ded7;padding-right:13px}
+.ndTab,.ndTile{font-family:inherit;text-align:left;background:transparent;border:1px solid transparent;border-radius:7px;display:flex;gap:9px;align-items:center;padding:10px;min-height:43px;font-size:14px;font-weight:750}
+.ndTab b,.ndTile b{color:#137362;font-weight:900;white-space:nowrap}
+.ndTab small,.ndTile small{font-size:12px;margin-left:auto;white-space:nowrap;font-weight:600;color:#456860}
+.ndTab[aria-pressed=true]{background:#155e53;color:#fff}
+.ndTab[aria-pressed=true] :is(b,small){color:#e8fff7}
+.ndBook #ndList h4{font-size:22px;color:#124e49;margin:0}
+.ndBook #ndList p,.ndBook .ndFoot{margin:8px 0 15px;font-size:14px;color:#4a6862;line-height:1.55;text-align:left}
+.ndGroup{display:grid;grid-template-columns:58px 1fr;border-top:1px solid #d9e0db;padding:12px 0;align-items:start;gap:7px}
+.ndGroup>b{padding-top:9px;font-size:14px;color:#5b665f}
+.ndGroup>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ndTile{padding:8px;background:#fcfbf6;border-color:#d6e0d9;gap:7px}
+.ndTile.done{background:#e3f1e8}
+.ndTile.boss{grid-column:1/-1;background:#ffefc4;border-color:#e5bc62}
+.ndTile.now{border-color:#176052;box-shadow:inset 0 0 0 1px #176052}
+.ndTile:hover,.ndTab:hover{border-color:#267e6d}
+.ndBook .ndFoot{margin:10px 0 0;border-top:1px solid #c9d6d1;padding-top:9px}
+.ndButtons{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.ndButtons .btn{margin:0}
+.logic .box .ndWon{font-weight:800;color:#345953}
+.logic .box .receipt{font-size:16px;line-height:1.6}
+.logic #ndInputs .blk.hint{outline:3px solid #d79010;outline-offset:3px}
+@media(max-width:850px),(orientation:portrait) and (max-width:1000px){
+ .logic .goal.machineGoal{max-width:100%}
+ .logic #ndInputs{padding:5px 7px;gap:5px}
+ .ndHeading{display:none}
+ .ndPair{padding:6px;gap:6px}
+ .ndPair .seq{font-size:13px}
+ .binder{min-height:41px;min-width:66px;font-size:12px;padding:6px}
+ #ndRow{gap:6px;padding:3px}
+ .ndMap{grid-template-columns:1fr;gap:16px}
+ .ndTabs{flex-direction:row;overflow-x:auto;border-right:none;padding:2px 0 7px;scrollbar-width:thin}
+ .ndTab{flex:none;font-size:13px;padding:7px;min-height:38px}
+ .ndGroup{grid-template-columns:1fr;gap:7px}
+ .ndGroup>b{padding-top:0}
+ .ndGroup>div{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+ .ndBook #ndList h4{font-size:18px}
+ .ndBook #ndList p{font-size:13px;margin-bottom:7px}
+ .ndBook .ndTile{min-height:39px;font-size:13px}
+ .ndBook h3{font-size:16px}
+ .ndBook h3 small{font-size:11px}
+ .logic .ndPhase{font-size:12px;padding:3px 6px}
+ .logic .score{gap:5px}
+ .logic .score .now{font-size:15px}
+ .logic #inv{padding-block:5px 11px}
+ .logic .irow{padding-block:5px}
+}
+@media(max-width:374px){.logic .score .now{display:none}}
+@media(max-height:640px){
+ .logic .top{padding-block:3px}
+ .logic #ndInputs{padding:2px 6px}
+ .ndHeading{display:none}
+ .ndPair{padding-block:4px}
+ .logic .binder{min-height:36px}
+ .logic #inv{max-height:27dvh;padding-block:2px 7px}
+ .logic .ghead{height:19px}
+ .logic .irow{padding-block:3px}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="lvl" id="lvl" title="판 고르기"></button>
+    <div class="score" id="score"></div>
+    <div class="tools">
+      <button class="tool" id="undo" title="되돌리기">↶</button>
+      <button class="tool" id="reset" title="처음부터">⟲</button>
+      <button class="tool" id="hint" title="힌트">?</button>
+    </div>
+  </header>
+  <div id="tipbar"><button id="joinBadge" hidden>법칙 합성</button><div id="tip" role="status"></div></div>
+  <div class="stage">
+    <div class="boardbox">
+      <div id="wrap"><div id="canvas"></div></div>
+      <div class="opts" id="opts"><button data-opt="bench" title="검사대와 식 보기 전환">검사대</button></div>
+    </div>
+    <aside class="dock"><div class="goal" id="goal" data-drop="goal"></div></aside>
+  </div>
+  <aside id="ndInputs" aria-label="기계 만들기" hidden></aside>
+  <div class="tray" id="tray">
+    <button class="turn" id="left" aria-label="왼쪽 부품 보기">‹</button>
+    <aside class="inv" id="inv" data-drop="inv"></aside>
+    <button class="turn" id="right" aria-label="오른쪽 부품 보기">›</button>
+  </div>
+</div>
+<script>// ===== 공리 체계: 화면과 상관없는 순수한 함수들. =====
+// 식: {k:'v', n:'A'} 바뀌는 글자(공리와 정리의 자리), {k:'a', n:'P'} 고정된 글자(전제와 보일 것), {k:'f'} 모순, {k:'i', a, b} a이면 b.
+// ‘a가 아니다’는 ‘a이면 모순’의 줄임말이라 따로 두지 않는다.
+// 규칙은 하나다: ‘X이면 Y’ 카드의 앞부분 X에 카드 Z를 놓으면, 게임이 X와 Z가 같아지도록 바뀌는 글자를 채우고 Y를 내준다.
+const H = (() => {
+  const F = { k: 'f' };
+  /** A~H는 바뀌는 글자, P~W는 고정된 글자, #은 모순, ~는 아니다, >는 이면(오른쪽부터 묶음). */
+  function parse(src) {
+    const s = src.replace(/\s+/g, '');
+    let i = 0;
+    const unit = () => {
+      const c = s[i++];
+      if (c === '(') { const f = imp(); i++; return f; }
+      if (c === '~') return { k: 'i', a: unit(), b: F };
+      if (c === '#') return F;
+      return c >= 'A' && c <= 'H' ? { k: 'v', n: c } : { k: 'a', n: c };
+    };
+    const imp = () => { const a = unit(); if (s[i] === '>') { i++; return { k: 'i', a, b: imp() }; } return a; };
+    return imp();
+  }
+  const key = f => (f.k === 'v' ? '?' + f.n : f.k === 'a' ? f.n : f.k === 'f' ? '#' : f.k === 'm' ? key(f.t) : '(' + key(f.a) + '>' + key(f.b) + ')');
+  const size = f => (f.k === 'i' ? 1 + size(f.a) + size(f.b) : 1);
+  const vars = (f, out = []) => { if (f.k === 'v') { if (!out.includes(f.n)) out.push(f.n); } else if (f.k === 'i') { vars(f.a, out); vars(f.b, out); } else if (f.k === 'm') vars(f.t, out); return out; };
+  const atoms = (f, out = []) => { if (f.k === 'a') { if (!out.includes(f.n)) out.push(f.n); } else if (f.k === 'i') { atoms(f.a, out); atoms(f.b, out); } return out; };
+  const rename = (f, tag) => (f.k === 'v' ? { k: 'v', n: f.n + tag } : f.k === 'i' ? { k: 'i', a: rename(f.a, tag), b: rename(f.b, tag) } : f);
+  const strip = f => (f.k === 'm' ? strip(f.t) : f.k === 'i' ? { k: 'i', a: strip(f.a), b: strip(f.b) } : f);
+
+  function walk(f, s) { while (f.k === 'v' && s[f.n]) f = s[f.n]; return f; }
+  function occurs(n, f, s) { f = walk(f, s); return f.k === 'v' ? f.n === n : f.k === 'i' && (occurs(n, f.a, s) || occurs(n, f.b, s)); }
+  /** 두 식을 같게 만드는 글자 채우기. 안 되면 null. */
+  function unify(x, y, s) {
+    if (!s) return null;
+    x = walk(x, s); y = walk(y, s);
+    if (x.k === 'v' && y.k === 'v' && x.n === y.n) return s;
+    if (x.k === 'v') return occurs(x.n, y, s) ? null : { ...s, [x.n]: y };
+    if (y.k === 'v') return occurs(y.n, x, s) ? null : { ...s, [y.n]: x };
+    if (x.k !== y.k) return null;
+    if (x.k === 'a') return x.n === y.n ? s : null;
+    if (x.k === 'f') return s;
+    return unify(x.b, y.b, unify(x.a, y.a, s));
+  }
+  /** 채운 글자를 넣는다. mark면 채워진 자리를 {k:'m'}으로 감싸서 화면이 색을 칠할 수 있게 한다. */
+  function subst(f, s, mark) {
+    if (f.k === 'v') { if (!s[f.n]) return f; const t = subst(s[f.n], s, false); return mark ? { k: 'm', t } : t; }
+    if (f.k === 'i') return { k: 'i', a: subst(f.a, s, mark), b: subst(f.b, s, mark) };
+    return f;
+  }
+  const NAMES = 'ABCDEFGH';
+  /** 바뀌는 글자를 처음 나온 차례대로 A, B, C…로 다시 붙인다. */
+  function canon(f) {
+    const map = {};
+    vars(f).forEach((n, i) => (map[n] = NAMES[i] || 'Z' + i));
+    const go = g => (g.k === 'v' ? { k: 'v', n: map[g.n] } : g.k === 'i' ? { k: 'i', a: go(g.a), b: go(g.b) } : g.k === 'm' ? { k: 'm', t: go(g.t) } : g);
+    return go(f);
+  }
+
+  /** 규칙: ‘X이면 Y’의 앞부분에 Z를 놓는다. 되면 {f: 새 카드, shown: 채운 자리를 표시한 새 카드, fills: [[글자, 채운 식]]}. */
+  function detach(major, minor) {
+    const M = rename(major, '1'), N = rename(minor, '2');
+    if (M.k !== 'i') return null;
+    const s = unify(M.a, N, {});
+    if (!s) return null;
+    const shown = canon(subst(M.b, s, true));
+    const whole = canon(subst(M, s, true));
+    const fills = vars(major).map(n => [n, canon(subst({ k: 'v', n: n + '1' }, s))]).filter(([n, t]) => !(t.k === 'v'));
+    return { f: strip(shown), shown, whole, fills };
+  }
+  /** 규칙 카드(앞 판의 결과): 칸마다 카드를 하나씩 넣으면 결과가 나온다. 앞 칸까지만 넣었을 때도 맞는지 볼 수 있다. */
+  function useRule(rule, cards) {
+    let s = {};
+    for (let i = 0; i < cards.length; i++) { s = unify(rename(rule.ins[i], 'r'), rename(cards[i], 'c' + i), s); if (!s) return null; }
+    if (cards.length < rule.ins.length) return { partial: true };
+    const shown = canon(subst(rename(rule.out, 'r'), s, true));
+    return { f: strip(shown), shown };
+  }
+  /** 보일 것이 이 카드의 한 경우인가. 보일 것에는 바뀌는 글자가 없다. */
+  const fits = (card, goal) => !!unify(rename(card, '1'), goal, {});
+  /** 판의 결과를 다음 판 카드로: 고정된 글자를 바뀌는 글자로 바꾼다. */
+  function generalize(fs) {
+    const map = {};
+    fs.forEach(f => atoms(f).forEach(n => { if (!(n in map)) map[n] = NAMES[Object.keys(map).length]; }));
+    const go = g => (g.k === 'a' ? { k: 'v', n: map[g.n] } : g.k === 'i' ? { k: 'i', a: go(g.a), b: go(g.b) } : g);
+    return fs.map(go);
+  }
+
+  /**
+   * 풀이 찾기. 놓인 카드에서 시작해 한 수씩 넓혀 간다.
+   * base: 쓸 수 있는 카드 식들(전제, 공리, 정리, 이미 만든 카드), rules: 규칙 카드들.
+   * 찾으면 수 목록을 준다: {type:'detach', major, minor, f} 또는 {type:'rule', rule, ins, f}, 마지막은 {type:'goal', card}.
+   * 수가 가장 적은 풀이를 준다. 같은 카드를 더 적은 수로 만드는 길이 나오면 그 길로 바꾸고,
+   * 목표를 찾은 뒤에도 더 적은 수의 풀이가 있을 수 있는 세대까지는 마저 본다.
+   * opt.noBend: 점선 글자가 든 카드가 꽂히면서 모양이 바뀌는 수(3.2절에서 거절한 꽂기)를 쓰지 않는다.
+   */
+  function solve(base, rules, goal, opt = {}) {
+    const cap = opt.cap ?? Math.max(13, size(goal) + 8), gens = opt.gens ?? 5, limit = opt.limit ?? 4000;
+    const nodes = [], seen = new Map(), hits = [];
+    const done = n => fits(n.f, goal);
+    const add = (f, from, gen, cost) => { const k = key(f); const n = { f, k, from, gen, cost }; seen.set(k, n); nodes.push(n); if (done(n)) hits.push(n); return n; };
+    base.forEach(f => { if (!seen.has(key(f))) add(f, null, 0, 0); });
+    // 풀이에 드는 수: 겹쳐 쓰는 카드는 한 번만 센다.
+    const count = n => { const put = new Set(); const go = m => { if (!m.from || put.has(m.k)) return; put.add(m.k); (m.from.type === 'detach' ? [m.from.major, m.from.minor] : m.from.ins).forEach(go); }; go(n); return put.size; };
+    const best = () => hits.reduce((b, n) => Math.min(b, count(n)), Infinity);
+    const bentBy = (s, f) => vars(f).some(n => walk({ k: 'v', n }, s).k !== 'v');
+    const step = (major, minor) => {
+      if (!opt.noBend) return detach(major, minor);
+      const N = rename(minor, '2'), s = major.k === 'i' && unify(rename(major, '1').a, N, {});
+      return s && !bentBy(s, N) ? detach(major, minor) : null;
+    };
+    const apply = (rule, cards) => {
+      if (!opt.noBend || cards.length < rule.ins.length) return useRule(rule, cards);
+      let s = {}; const Cs = cards.map((c, i) => rename(c, 'c' + i));
+      for (let i = 0; i < cards.length && s; i++) s = unify(rename(rule.ins[i], 'r'), Cs[i], s);
+      return s && !Cs.some(c => bentBy(s, c)) ? useRule(rule, cards) : null;
+    };
+    for (let g = 1; g <= gens && g < best(); g++) {
+      const now = nodes.slice();
+      const full = () => nodes.length > limit;
+      const tryAdd = (f, from) => {
+        if (size(f) > cap || full()) return;
+        const k = key(f), cost = 1 + (from.type === 'detach' ? from.major.cost + from.minor.cost : from.ins.reduce((t, c) => t + c.cost, 0));
+        const old = seen.get(k);
+        if (!old) add(f, from, g, cost);
+        else if (old.from && cost < old.cost) { old.from = from; old.cost = cost; }
+      };
+      for (const x of now) for (const y of now) {
+        if (full()) break;
+        if (x.gen !== g - 1 && y.gen !== g - 1) continue;
+        if (x.f.k !== 'i' || (opt.noSelf && x === y)) continue;
+        const r = step(x.f, y.f);
+        if (r) tryAdd(r.f, { type: 'detach', major: x, minor: y });
+      }
+      for (const rule of rules) {
+        const pick = (i, chosen) => {
+          if (full()) return;
+          if (i === rule.ins.length) { if (!chosen.some(c => c.gen === g - 1)) return; const r = apply(rule, chosen.map(c => c.f)); if (r && r.f) tryAdd(r.f, { type: 'rule', rule, ins: chosen }); return; }
+          for (const c of now) { const p = apply(rule, [...chosen, c].map(z => z.f)); if (p) pick(i + 1, [...chosen, c]); }
+        };
+        pick(0, []);
+      }
+    }
+    if (!hits.length) return null;
+    const hit = hits.reduce((b, n) => (count(n) < count(b) ? n : b));
+    // 만든 차례대로 수를 늘어놓는다.
+    const order = [], put = new Set();
+    const visit = n => {
+      if (!n.from || put.has(n.k)) return;
+      if (n.from.type === 'detach') { visit(n.from.major); visit(n.from.minor); } else n.from.ins.forEach(visit);
+      put.add(n.k);
+      order.push(n.from.type === 'detach' ? { type: 'detach', major: n.from.major.f, minor: n.from.minor.f, f: n.f } : { type: 'rule', rule: n.from.rule, ins: n.from.ins.map(c => c.f), f: n.f });
+    };
+    visit(hit);
+    order.push({ type: 'goal', card: hit.f });
+    return order;
+  }
+
+  return { parse, key, size, vars, atoms, rename, unify, subst, canon, strip, detach, useRule, fits, generalize, solve, F };
+})();
+// node
+if (typeof module !== 'undefined') module.exports = H;
+</script>
+<script>
+const newCourse=location.protocol!=='file:'||location.hash!=='#classic';
+const classic=(()=>{// 공리는 처음 쓸 때 작업대에 올려 둔다. ready는 이미 받은 기계를 다시 꺼내 두는 연습판이다.
+const AXIOMS = {
+  K: {
+    name: '포장', f: 'A>(B>A)',
+    why: [
+      '나중에 꺼내고 싶은 부품을 포장에 넣어요.',
+      '새 기계는 왼쪽에 뭘 넣어도 처음에 담은 부품을 꺼내 줘요.',
+    ],
+  },
+  S: {
+    name: '합치기', f: '(A>(B>C))>((A>B)>(A>C))',
+  },
+  X: {
+    name: '와일드카드', f: '#>A',
+  },
+};
+const NOTES = {
+  not: { name: '아니다', f: '~P', tip: '빨간 마름모 ⊥는 ‘모순’이에요. 이 기계에 P를 넣어 보세요.' },
+};
+// keep: 이 판의 결과를 다음 판부터 카드로 준다. 규칙 하나와 같거나 너무 뻔한 결과는 넣지 않는다.
+// 판마다 가장 짧은 풀이가 3.2절에서 거절한 꽂기(점선 글자가 든 부품을 고정 글자 자리에 꽂아 모양을 바꾸기)를 쓰지 않는다.
+// 자기 자신(A → A)은 그 꽂기로만 쓰이므로 획득 부품으로 주지 않는다. 판 이름은 GPT 구역이라 바꿔도 된다.
+// 같은 조작을 먼저 손으로 해 보고, 그 다음에는 시작 부품 하나를 빼거나 검사대에서 다시 쓴다.
+// origin은 순서가 바뀌기 전의 판 번호다. 저장 키의 나머지 부분(시작 부품과 목표)은 그대로 검사한다.
+const LEVELS = [
+  { at:'1-1', name:'그대로', facts:['P'], goal:'P', guide:true, group:'부품을 옮기고 다시 쓰기' },
+  { at:'1-2', name:'첫 기계', facts:['P>Q','P'], goal:'Q', guide:true, ready:'p:0' },
+  { at:'1-3', name:'한 번 더', facts:['P>Q','Q>R','P'], goal:'R' },
+  { at:'1-4', name:'기계가 나와요', facts:['P>Q>R','P','Q'], goal:'R' },
+
+  { at:'1-5', name:'포장', facts:['Q'], goal:'P>Q', axiom:'K', group:'부품을 담아 기계 만들기' },
+  { at:'1-6', name:'기계째 담기', facts:['P>Q'], goal:'R>P>Q' },
+  { at:'1-7', name:'하나로 두 번', facts:['P>Q>R','P>Q','P'], goal:'R', group:'두 기계에 같은 부품 넣기' },
+  { at:'1-8', name:'합치기', facts:['P>Q>R','P>Q'], goal:'P>R', axiom:'S' },
+  { at:'1-9', name:'빈자리 만들기', facts:['Q>R'], goal:'(P>Q)>(P>R)', keep:true, ready:'a:K' },
+  { at:'1-10', name:'이어 붙이기', facts:['P>Q','Q>R'], goal:'P>R', keep:true, group:'완성한 기계 이어 쓰기' },
+  { at:'1-11', name:'세 대 잇기', facts:['P>Q','Q>R','R>S'], goal:'P>S' },
+  { at:'1-12', origin:'1-7', name:'두 겹 포장', facts:['P'], goal:'Q>R>P', group:'포장한 기계 다시 쓰기' },
+
+  // 첫 번째를 돌려주는 포장을 검사한 뒤, 기계 두 대 → 한 대 → 기계를 내놓는 한 대 → 기본 부품만.
+  { at:'1-13', name:'먼저 넣은 것', facts:[], goal:'P>Q>P', ready:'a:K' },
+  { at:'1-14', name:'다시 처음으로', facts:['P>Q>P','P>Q'], goal:'P>P', ready:'a:S', group:'기계도 재료로 쓰기' },
+  { at:'1-15', origin:'1-12', name:'한 대만 남기고', facts:['P>Q'], goal:'P>P', ready:'a:S' },
+  { at:'1-16', name:'다른 한 대', facts:['P>Q>P'], goal:'P>P', ready:'a:S' },
+  { at:'1-17', origin:'1-13', name:'자기 자신', facts:[], goal:'P>P' },
+
+  { at:'1-18', name:'두 번 넣기', facts:['P>P>Q','P>P'], goal:'P>Q', group:'직접 만든 부품으로 바꾸기' },
+  { at:'1-19', origin:'1-14', name:'두 번 쓰는 조건', facts:['P>P>Q'], goal:'P>Q', keep:true },
+  { at:'1-20', origin:'1-15', name:'두 길의 끝', facts:['P>Q','P>R','Q>R>S'], goal:'P>S' },
+
+  { at:'2-1', name:'빨간 마름모', facts:['P','~P'], goal:'#', note:'not', ready:'p:1', group:'마름모를 만드는 두 방법' },
+  { at:'2-2', name:'한 번 더', facts:['P>Q','P','~Q'], goal:'#' },
+  { at:'2-3', name:'기계로 잇기', facts:['P>Q','~Q'], goal:'~P' },
+  { at:'2-4', name:'길게 잇기', facts:['P>Q','Q>R','~R'], goal:'~P' },
+  { at:'2-5', name:'와일드카드', facts:['#'], goal:'P', axiom:'X', group:'마름모를 다른 부품으로' },
+  { at:'2-6', name:'다른 글자로', facts:['P','~P'], goal:'Q', keep:true },
+  { at:'2-7', name:'다시 만난 길', facts:['P>Q','P','~Q'], goal:'R' },
+  { at:'2-8', origin:'2-7', name:'빠진 한 조각', facts:['P>Q','~Q'], goal:'P>R' },
+
+  { at:'2-9', name:'두 갈래', facts:['P>Q','P>~Q','P'], goal:'#', group:'두 갈래를 한 대로' },
+  { at:'2-10', origin:'2-8', name:'같은 출발', facts:['P>Q','P>~Q'], goal:'~P' },
+  { at:'2-11', name:'마름모 너머', facts:['P>Q','P>~Q'], goal:'P>R' },
+  { at:'2-12', origin:'2-9', name:'돌아오는 길', facts:['P>Q','Q>~P'], goal:'~P' },
+  { at:'2-13', origin:'2-10', name:'두 길의 끝', facts:['P>Q','P>R','Q>~R'], goal:'~P' },
+];
+// node
+if (typeof module !== 'undefined') module.exports = { AXIOMS, NOTES, LEVELS };
+
+return {LEVELS,NOTES,AXIOMS}})();
+// 판별 공식과 목표는 한 파일에서 읽는다. 마지막 열은 힌트용 증명이며 통과 조건으로 쓰지 않는다.
+const curriculum = (() => {
+  const operations=`pq|묶기|P→Q→P∧Q|And.intro
+qp|묶기|Q→P→Q∧P|And.intro
+rs|묶기|R→S→R∧S|And.intro
+lp|왼쪽 꺼내기|P∧Q→P|And.left
+rq|오른쪽 꺼내기|P∧Q→Q|And.right
+lor|왼쪽 담기|P→P∨Q|Or.inl
+ror|오른쪽 담기|Q→P∨Q|Or.inr
+rv|오른쪽 담기|P→Q∨P|Or.inr
+lv|왼쪽 담기|Q→Q∨P|Or.inl
+case|두 경우|P∨Q→(P→R)→(Q→R)→R|Or.elim
+swap|두 경우|P∨Q→(P→Q∨P)→(Q→Q∨P)→Q∨P|Or.elim
+merge|두 경우|P∨P→(P→P)→(P→P)→P|Or.elim
+orS|두 경우|P∨Q→(P→S)→(Q→S)→S|Or.elim
+contra|마주 대기|P→¬P→⊥|fun p n => n p
+contraQ|마주 대기|Q→¬Q→⊥|fun q n => n q
+ex|모순에서 꺼내기|⊥→Q|False.elim
+casesQ|두 경우|P∨Q→(P→Q)→(Q→Q)→Q|Or.elim
+casesF|두 경우|P∨Q→(P→⊥)→(Q→⊥)→⊥|Or.elim
+negP|반대 증명|(P→⊥)→¬P|fun n => n
+anti|반대 증명|(P∨Q→⊥)→¬(P∨Q)|fun n => n
+useK|포장|Q→P→Q|fun y _ => y|3-6
+useS|합치기|(P→Q→P∧Q)→(P→Q)→P→P∧Q|fun f g p => f p (g p)|5-6
+useI|그대로|P→P|fun x => x|2-1
+idQ|그대로|Q→Q|fun x => x|2-1`.split('\n').map(row=>row.split('|'));
+  const tools=Object.fromEntries(operations.map(([id,label,type,lean,source])=>[id,{label,type,lean,source}]));
+  const chapters=`각 부품의 쓰임|넣고, 꺼내고, 다시 쓰기|손에 든 부품을 다른 기계에 넣어 본다. 같은 부품은 다시 꺼낼 수 있다.|첫 판에서는 납품 자리 하나만 비워 둔다. 두 번째 판부터 입력 홈이 있는 기계를 보인다.|이미 만든 부품을 버리거나 새로 만들려고 한다면 원본이 그대로 남아 있는 모습을 확인하게 한다.|한 재료로 두 갈래의 결과를 만들 수 있다.
++첫 납품|P|P|가진 P를 주문 칸으로 옮긴다.|P와 점선 P의 모양을 비교한다.|fun p => p
++첫 가공|P;P→Q|Q|P를 받아 Q를 내는 기계가 한 대 있다.|꺼낸 Q를 직접 옮긴다. 기계와 결과는 따로 남는다.|fun p f => f p
++받아서 한 번 더|P;P→Q;Q→R|R|방금 얻은 것도 다음 기계의 재료로 쓴다.|P를 받는 기계부터 찾는다.|fun p f g => g (f p)
++두 번째 손님|P;Q;P→Q→R|R|첫 가공에서 작은 기계가 나오면 거기에 다시 넣는다.|첫 기계의 출구에 그려진 작은 기계를 본다.|fun p q f => f p q
+=다시 쓰는 P|P;P→P→Q|Q|P가 한 장뿐인데 두 번 요구된다.|한 번 쓴 뒤 원래 P가 어디에 남아 있는지 본다.|fun p f => f p p
+=순서가 바뀐 상자|P;P→Q;Q→P→R|R|중간에 얻은 것과 처음 부품을 차례로 쓴다.|Q가 나온 뒤에도 P가 남아 있다.|fun p f g => g (f p) p
+!두 갈래의 납품|P;P→Q;P→R;Q→R→S|S|한 장에서 두 부품을 만들어 마지막 기계에 순서대로 건넨다.|마지막 기계가 기다리는 Q와 R을 각각 만든다.|fun p f g h => h (f p) (g p)
+*갈림길의 지름길|P;P→Q;P→R;R→Q|Q|두 길 모두 Q로 간다. 짧은 길과 긴 길 중 한쪽을 고른다.|사용하지 않은 기계가 있어도 된다.|fun p f _ _ => f p
+*되돌아오는 재료|P;P→Q;Q→P;Q→Q→R|R|원점으로 돌아올 수도 있는 기계 사이에서 R을 만든다.|Q를 두 번 만들 필요는 없다. 이미 만든 Q를 다시 쓴다.|fun p f _ h => h (f p) (f p)
+
+입력과 약속|한 대로 만들기|지금 낼 수 있는 부품과 누군가 넣어 줘야 나오는 부품을 구분한다.|주문은 계속 같은 자리에 둔다. 손으로 꺼낸 임시 입력에만 빗금을 두고 그 입력에 기대는 결과에도 같은 표시를 남긴다.|임시 입력이 남은 결과는 바로 납품할 수 없다. 그 입력과 결과를 짝지어 한 대의 기계로 만든다.|고정된 여러 기계를 하나의 입력으로 묶을 수 있다.
++그대로 돌려주기||P→P|시작 부품이 없다. 받기로 한 P를 그대로 결과로 지정한다.|임시 P와 반환할 P가 같은 물건이어도 된다.|fun p => p
++맡겨 둔 Q|Q|P→Q|이미 가진 Q를 언제나 주는 기계를 만든다.|P를 받는다는 약속에 P를 소비한다는 조건은 없다.|fun q _ => q
++조립을 기억하기|P→Q;Q→R|P→R|처음에는 P가 없다. 손님이 줄 P를 기준으로 두 단계를 기록한다.|처음 받은 P에 딸린 빗금은 R까지 따라간다.|fun f g p => g (f p)
++한 입력을 두 번|P→P→Q|P→Q|첫 장에서 두 번 집었던 P를 임시 입력 하나로 바꾼다.|같은 손님이 준 P를 두 번 가리킨다.|fun f p => f p p
+=나중에 필요한 P|Q;Q→P→R;R→S|P→S|고정 부품을 먼저 쓰고 손님의 P는 중간에 쓴다.|먼저 Q를 넣어도 기계의 입력을 P로 정할 수 있다.|fun q f g p => g (f q p)
+!한 번만 받겠습니다|P→Q;P→R;Q→R→S|P→S|앞 장의 보스와 같은 공장이다. 이번에는 S 대신 주문을 처리할 기계 한 대를 낸다.|양쪽 결과에 붙은 빗금이 같은 P를 가리켜야 한다.|fun f g h p => h (f p) (g p)
+*남는 입력|P;P→Q|R→Q|먼저 Q를 만든 뒤 R을 받을 수 있게 만든다.|R을 무시해도 Q를 만들 근거가 남는다.|fun p f _ => f p
+*다른 쪽의 지름길|P→Q;P→R;R→Q;Q→S|P→S|같은 주문을 처리하는 두 방법 중 하나를 찾는다.|우회해 R을 거쳐도 좋고 Q를 바로 만들어도 좋다.|fun f _ _ g p => g (f p)
+
+순서와 보관|두 번 받는 기계|첫 입력을 기억하는 작은 기계를 직접 만든다.|처음에는 진짜 P를 주고, 다음 판에는 두 입력을 직접 정한다. 안쪽 기계가 나온 순간 플레이어가 직접 옮긴다.|서로 다른 입력에는 서로 다른 빗금을 남긴다. 작은 기계를 완성한 뒤에도 바깥 입력의 표시가 남아 있는지 보여 준다.|포장을 스스로 증명하고 이후에 다시 쓸 수 있다.
++첫 입력 뒤에|P;P→Q→R|Q→R|이미 있는 기계에 P를 넣고 작은 기계 자체를 낸다.|두 번째 입력까지 직접 넣을 필요는 없다.|fun p f => f p
++두 번째가 주인공||P→Q→Q|첫째를 받으면 둘째를 그대로 돌려주는 기계를 낸다.|P 한 겹 안에 Q를 돌려주는 작은 기계를 둔다.|fun _ q => q
++앞쪽만 바꾸기|P→R|P→Q→R|첫째 P로 R을 만들고 둘째 Q는 받기만 한다.|R이 첫째를 가리키는 동안 둘째의 기계를 완성한다.|fun f p _ => f p
+=둘 다 쓰기|P→Q→R;R→S|P→Q→S|두 입력으로 얻은 R을 한 번 더 가공한다.|안쪽의 Q 입력을 먼저 정리한다.|fun f g p q => g (f p q)
+=순서 뒤집기|P→Q→R|Q→P→R|받는 순서와 쓰는 순서를 다르게 설계한다.|먼저 받은 Q를 보관했다가 P를 쓴 뒤에 꺼낸다.|fun f q p => f p q
+!포장의 발명||P→Q→P|아무 부품도 주어지지 않는다. 둘째를 받은 뒤 첫째가 돌아오게 한다.|앞쪽만 바꾸기에서 가공 단계를 빼면 남는 것은 첫 입력이다.|fun p _ => p
+*가운데만 남기기||P→Q→R→Q|세 번 받은 뒤 가운데 것을 꺼낸다.|R을 받는 기계가 Q에 의존한다.|fun _ q _ => q
+*세 자리 회전|P→Q→R→S|R→P→Q→S|마지막 재료부터 받아 보관한다.|받는 순서와 기계의 홈 순서를 따로 본다.|fun f r p q => f p q r
+
+기계를 입력으로|기계도 부품이다|같은 모양을 가진 기계 한 대를 재료로 취급한다. 두 기계를 차례로 받는 법칙을 만든다.|첫 판에는 실제 기계와 딱 맞는 기계 홈을 함께 둔다. 두 번째 판에서만 실제 기계를 한 대 뺀다.|기계의 입력, 기계 전체, 기계의 결과 중 지금 어느 것을 들고 있는지 강조한다.|합성 법칙을 증명한 다음부터 맞물려 한 번에 조립한다.
++통째로 넣는 홈|P→Q;(P→Q)→R|R|한 글자짜리 재료가 없다. 기계 전체를 한 번 넣는다.|받는 쪽의 홈 안에서 P와 Q를 찾는다.|fun f h => h f
++새 기계가 필요한 홈|Q;(P→Q)→R;@useK|R|앞 판의 첫 기계가 빠졌다. 보관해 둔 Q로 맞는 기계를 만든다.|앞 장에서 얻은 포장에 Q를 넣는다. 직접 만들어도 된다.|fun q h k => h (k q)
++손님이 들고 온 기계|P|(P→Q)→Q|손님이 기계를 들고 온다. 갖고 있던 P를 그 기계에 넣는다.|임시 입력이 기계일 때도 홈을 쓸 수 있다.|fun p f => f p
+=뒤에 한 대 더|Q→R|(P→Q)→P→R|첫 번째 기계와 P를 차례로 받아 R을 돌려준다.|먼저 입력받은 기계에 P를 넣어 Q를 만든다.|fun g f p => g (f p)
+=서로 다른 두 손님|P|(P→Q)→(Q→R)→R|손님이 두 기계를, 공장이 P를 제공한다.|두 기계를 모두 받는 동안 P는 그대로 남아 있다.|fun p f g => g (f p)
+!이어 붙이기의 발명||(P→Q)→(Q→R)→P→R|기계 두 대와 재료까지 모두 손님이 준다. 어떤 두 기계든 중간 종류가 맞으면 이어 쓸 수 있음을 보인다.|앞 판에서 P를 받는 시점만 바꾼다. 완성한 뒤에만 맞물림을 얻는다.|fun f g p => g (f p)
+*되돌아오는 기계||(P→Q)→(Q→P)→P→P|한 바퀴를 도는 조립과 그대로 돌려주는 조립을 비교한다.|두 기계를 꼭 쓰라는 조건은 없다. 두 방법이 같은 약속을 지킨다.|fun _ _ p => p
+*세 겹의 손님|((P→Q)→Q)→R;P|R|기계를 받는 기계를 만들어 더 큰 홈에 넣는다.|P와 손님이 준 기계로 Q를 만드는 조립법이 통째로 필요하다.|fun h p => h (fun f => f p)
+
+같은 입력을 나누기|합치기의 발견|재료를 받는 시점을 한 번에 하나씩 뒤로 미룬다. 맞물림과 합치기가 하는 일을 구별한다.|첫 두 판은 같은 공장을 쓴다. 다음 판마다 손님이 가져올 부품 하나만 부품함에서 뺀다.|같은 종류의 입력이 두 번 필요할 때 손님을 두 명 불렀는지 한 명의 근거를 두 번 썼는지 비교한다.|두 기계가 같은 입력을 받는 합치기 법칙을 증명한다.
++맞물림 첫 사용|R→Q;Q→P|R→P|앞 장에서 얻은 이어 붙이기로 두 기계를 잇는다.|먼저 한 대를 꺼낸 뒤 양끝을 맞춘다. 직접 조립도 가능하다.|fun f g r => g (f r)
++어긋난 두 끝|P→Q;P→R;Q→R→S|P→R→S|앞 기계와 뒤 기계를 맞물리면 결과로 기계를 내놓을 수 있다.|Q에서 만나게 한다. R은 나중에 받을 입력이다.|fun f _ h p => h (f p)
+=비어 있는 Q|P;P→Q→R;P→Q|R|비어 있는 Q 자리를 다른 기계로 채운다.|Q를 얻을 때 첫 P를 다시 쓴다.|fun p f g => f p (g p)
+=재료를 나중에|P→Q→R;P→Q|P→R|실제 P 하나만 뺐다. 같은 절차를 한 대로 만든다.|손님의 P를 한 번 받아 두 곳에서 참조한다.|fun f g p => f p (g p)
+=작은 쪽을 나중에|P→Q→R|(P→Q)→P→R|이제 작은 기계도 손님이 준다.|손님의 기계와 공장의 기계가 같은 P를 쓴다.|fun f g p => f p (g p)
+!합치기의 발명||(P→Q→R)→(P→Q)→P→R|두 기계 모두 손님이 준다. 각 기계에 같은 재료를 한 번씩 쓴다.|마지막으로 받은 P를 두 군데 쓴 뒤 P와 두 기계의 입력을 차례로 정리한다.|fun f g p => f p (g p)
+*먼저 받는 쪽 바꾸기||(P→Q)→(P→Q→R)→P→R|작은 기계를 먼저 받는 합치기를 만든다.|두 기계가 맡는 역할은 그대로다.|fun g f p => f p (g p)
+*입력 하나 더|P→Q→R→S;P→Q;P→R|P→S|한 P로 세 군데를 채워 보자.|첫 기계 뒤에 Q와 R을 차례로 채운다.|fun f g h p => f p (g p) (h p)
+
+그리고|두 부품을 묶기|둘을 함께 요구하는 납품을 처음 만난다. 기계 하나의 두 입력과 두 부품을 갖춘 묶음의 차이를 느낀다.|묶기와 양쪽 꺼내기를 각각 사용해 본 뒤, 기계의 입력 자체를 묶음으로 준다.|두 글자가 함께 있는 결과는 둘을 전부 가지고 있다. 어느 쪽을 꺼내도 원래 묶음이 남는다.|서로 다른 두 입력을 한꺼번에 바꾸는 기계를 만든다.
++같이 납품|P;Q;@pq|P∧Q|P와 Q를 한 묶음으로 낸다.|첫 홈에 P를 넣고 나온 기계에 Q를 넣는다.|fun p q pair => pair p q
++왼쪽만|P∧Q;@lp|P|묶음에서 P만 꺼낸다.|하나씩 놓인 글자와 묶음의 왼쪽을 비교한다.|fun h l => l h
++오른쪽을 써서|P∧Q;Q→R;@rq|R|다른 쪽을 꺼내서 가공한다.|필요한 중간 부품은 Q다.|fun h f r => f (r h)
+=자리 바꾸기|P∧Q;@lp;@rq;@qp|Q∧P|꺼낸 두 부품의 자리를 바꾼다.|원래 묶음을 꺼내기 두 대에 각각 쓴다.|fun h l r b => b (r h) (l h)
+=공통 입력을 묶음으로|P→Q;@pq;@useS|P→P∧Q|같은 P와 그 결과를 한 묶음으로 낸다.|합치기가 받던 첫 기계 자리에 묶기를 넣어도 된다.|fun f b s => s b f
+!두 부품 모두 교환|P→R;Q→S;@lp;@rq;@rs|P∧Q→R∧S|받은 묶음의 두 쪽을 서로 다른 방식으로 가공한다.|R과 S의 출처가 같은 묶음인지 살핀다.|fun f g l r b h => b (f (l h)) (g (r h))
+*두 홈을 한 홈으로|P→Q→R;@lp;@rq|P∧Q→R|묶음을 받아 두 입력을 채운다.|두 부품을 꺼내 차례로 넣는다.|fun f l r h => f (l h) (r h)
+*한 홈을 두 홈으로|P∧Q→R;@pq|P→Q→R|따로 받은 두 부품으로 한 묶음을 만든다.|묶음을 만들고 R로 바꾼 뒤 두 입력을 정리한다.|fun f b p q => f (b p q)
+
+또는|어느 쪽이 와도|둘 중 하나를 가지고 있지만 어느 쪽일지 모른다면 양쪽의 처리법이 모두 필요하다.|두 경우를 받는 기계에는 봉투, 왼쪽 처리법, 오른쪽 처리법을 차례로 끼운다.|봉투에서 마음대로 한쪽을 꺼내는 동작은 없다. 양쪽 처리법의 마지막 결과가 같아야 한다.|서로 다른 두 경로가 한 결과에 닿게 한다.
++왼쪽이 확실해|P;@lor|P∨Q|P가 있으므로 둘 중 적어도 하나가 있다.|왼쪽 담기에 P를 넣는다.|fun p i => i p
++오른쪽이 확실해|R;R→Q;@ror|P∨Q|Q를 만든 다음 오른쪽을 채운다.|P가 없어도 된다.|fun r f i => i (f r)
++어느 쪽이 와도|P∨Q;P→R;Q→R;@case|R|봉투와 처리 기계 두 대를 모두 내야 한다.|두 경우에 봉투부터 넣고, 양쪽에서 R을 만드는 기계를 준다.|fun h f g c => c h f g
+=한쪽을 직접|P∨Q;P→R;Q→S;S→R;@case|R|오른쪽 처리는 두 단계를 거친다.|Q에서 R까지 기계를 한 대로 만든다.|fun h f g k c => c h f (fun q => k (g q))
+=같은 글자 둘|P∨P;@merge;@useI|P|어느 쪽이든 같은 P가 있다.|P를 그대로 돌려주는 기계 한 대를 양쪽에 쓴다.|fun h c i => c h i i
+=봉투 뒤집기|P∨Q;@rv;@lv;@swap|Q∨P|왼쪽과 오른쪽이 들어갈 위치를 바꾼다.|두 담기 기계도 처리법으로 쓸 수 있다.|fun h a b c => c h a b
+!두 길이 만나는 곳|P→R;Q→R;R→S;@orS|P∨Q→S|각 길에는 공통 가공이 한 번 더 필요하다.|R을 S로 바꾸는 기계 한 대를 양쪽 처리법에 모두 쓴다.|fun f g k c h => c h (fun p => k (f p)) (fun q => k (g q))
+*미리 맡긴 R|R;@case|P∨Q→R|어느 쪽이 와도 이미 가진 R을 내도 된다.|R을 두 번 보관할 수도, 봉투를 받는 즉시 돌려줄 수도 있다.|fun r _ _ => r
+*봉투를 만드는 손님|S→P∨Q;P→R;Q→R;@case|S→R|봉투가 처음부터 있지 않다.|손님의 S로 봉투를 얻는다.|fun a f g c s => c (a s) f g
+
+모순과 부정|두 사실이 충돌할 때|빨간 마름모가 언제 생기고, 이것이 왜 가정을 반박하는지 익힌다.|¬P는 P가 들어오면 모순을 보이는 증거다. P와 만났을 때만 마름모가 나온다.|가진 모순과 임시 입력에 기대는 모순은 다르다. 입력을 정리하고 나서 부정으로 접는다.|결과가 불가능할 때 그 원인도 불가능하다는 대우를 증명한다.
++부딪치기|P;¬P;@contra|⊥|P와 P가 아니라는 근거를 함께 놓는다.|P와 ¬P를 마주 대기에 순서대로 넣는다.|fun p n c => c p n
++막힌 입력|P→⊥;@negP|¬P|P를 받으면 반드시 충돌한다는 사실을 반대로 접는다.|기계 전체를 반대 증명 홈에 넣는다.|fun f n => n f
++모순의 출구|P;¬P;@contra;@ex|Q|동시에 성립할 수 없는 출발점에서는 어떤 결론이든 따라온다.|모순부터 실제로 만들어야 마름모를 쓸 수 있다.|fun p n c e => e (c p n)
+=스스로 막히는 P|P→¬P;@contra;@negP|¬P|P를 가정하면 자기 반대가 나온다.|임시 P로 ¬P를 만들고 같은 P와 충돌시킨다.|fun f c n => n (fun p => c p (f p))
+=남은 쪽|P∨Q;¬P;@contra;@ex;@casesQ;@idQ|Q|한쪽 경우는 불가능하고 다른 쪽은 그대로 쓴다.|P를 받을 때만 충돌로 Q를 만들면 된다.|fun h n c e b i => b h (fun p => e (c p n)) i
+=결과가 막힌 길|P→Q;¬Q;@contraQ;@negP|¬P|Q가 불가능하면 P도 불가능함을 보인다.|임시 P를 이용해 마름모를 낸 뒤 P를 받는 기계로 정리한다.|fun f n c z => z (fun p => c (f p) n)
+!대우의 발견|P→Q;@contraQ;@negP|¬Q→¬P|앞 판의 ¬Q를 시작 부품에서 빼고 기계를 만든다.|P와 ¬Q 중 P부터 정리한다. 그 뒤 ¬Q 입력이 남는다.|fun f c z n => z (fun p => c (f p) n)
+*묶음 속의 모순|P∧Q;¬Q;@rq;@contraQ|⊥|묶음 일부와 충돌한다.|Q만 꺼내도 충분하다.|fun h n r c => c (r h) n
+*어느 쪽도 안 돼|¬P;¬Q;@contra;@contraQ;@casesF;@anti|¬(P∨Q)|양쪽에서 모두 충돌하면 봉투가 있을 수 없다.|두 처리 기계의 결과를 마름모로 맞춘다.|fun n m c d b a => a (fun h => b h (fun p => c p n) (fun q => d q m))`.split('\n\n').map((s,i)=>{
+    const [head,...lines]=s.split('\n');
+    const [topic,title,concept,setup,feedback,reward]=head.split('|');
+    let main=0,bonus=0;
+    const levels=lines.map(row=>{
+      const [name,parts,goal,aim,hint,sample]=row.slice(1).split('|');
+      const phase={'+':'학습','=':'응용','!':'보스','*':'보너스'}[row[0]];
+      const at=(i+1)+'-'+(row[0]==='*'?'B'+(++bonus):++main);
+      const items=parts?parts.split(';').map(id=>id[0]==='@'?{op:id.slice(1),...tools[id.slice(1)]}:{type:id}):[];
+      return {name,at,ch:i+1,phase,goal,aim,hint,sample,items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
+    });
+    return {ch:i+1,topic,title,concept,setup,feedback,reward,levels};
+  });
+  return {chapters,tools,levels:chapters.flatMap(c=>c.levels)};
+})();
+if(typeof module!=='undefined')module.exports=curriculum;
+
+// 고정된 명제와 가정 번호를 사용한다. 해답의 순서와 무관하게 실제 증명 나무를 검사한다.
+function natural(H){
+  const arrow=(a,b)=>({k:'i',a,b});
+  function read(raw){
+    const s=raw.replace(/\s/g,'');
+    let depth=0;
+    for(let i=0;i<s.length;i++){
+      if(s[i]==='(')depth++;
+      if(s[i]===')')depth--;
+      if(!depth&&s[i]==='→')return arrow(read(s.slice(0,i)),read(s.slice(i+1)));
+    }
+    if(s[0]==='('&&s.endsWith(')'))return read(s.slice(1,-1));
+    if(!s||depth!==0)throw Error('잘못된 식 '+s);
+    return s==='⊥'?H.F:{k:'a',n:s};
+  }
+  const eq=(a,b)=>H.key(a)===H.key(b);
+  function rules(level){
+    const facts=level.items.map(t=>read(t.type)),goal=read(level.goal);
+    const inputs=[],nodes=new WeakMap();
+    const typeOf=(t,open=[])=>({f:t,open,signature:H.key(t)+'@'+open.join('.')});
+    // 각 부품의 출처와 아직 닫지 않은 입력을 재귀적으로 계산한다.
+    function check(term){
+      if(!term||typeof term!=='object')return null;
+      if(nodes.has(term))return nodes.get(term);
+      const {op,i,a,b}=term;
+      let r=null;
+      if(op==='fact'&&facts[i])r=typeOf(facts[i]);
+      if(op==='var'&&inputs[i])r=typeOf(inputs[i],[i]);
+      if(op==='lam'&&inputs[i]){
+        const x=check(a);
+        if(x)r=typeOf(arrow(inputs[i],x.f),x.open.filter(j=>j!==i));
+      }
+      if(op==='app'||op==='join'){
+        const x=check(a),y=check(b);
+        if(x&&y){
+          const open=[...new Set([...x.open,...y.open])].sort((a,b)=>a-b);
+          if(op==='app'&&x.f.k==='i'&&eq(x.f.a,y.f))r=typeOf(x.f.b,open);
+          if(op==='join'&&x.f.k==='i'&&y.f.k==='i'&&eq(x.f.b,y.f.a))r=typeOf(arrow(x.f.a,y.f.b),open);
+        }
+      }
+      Object.freeze(term);nodes.set(term,r);
+      return r;
+    }
+    const fact=i=>({op:'fact',i}), variable=i=>({op:'var',i}),close=(i,a)=>({op:'lam',i,a});
+    const apply=(a,b)=>({op:'app',a,b}),join=(a,b)=>({op:'join',a,b});
+    function accepts(term){
+      const r=check(term);return !!r&&!r.open.length&&eq(r.f,goal);
+    }
+    // 힌트는 한 가지 제작법만 저장한다. 괄호 안의 추가 가정도 별도의 입력이 된다.
+    const tokens=level.sample.match(/=>|[a-zA-Z_]+|[()]/g);
+    let at=0;
+    const take=()=>tokens[at++];
+    const expect=k=>{if(take()!==k)throw Error('예상한 기호 '+k+' / '+level.at)};
+    function parse(env,target){
+      if(tokens[at]==='fun'){
+        take();const bind=[];let inner={...env};
+        while(tokens[at]!=='=>'){
+          if(!target||target.k!=='i')throw Error('입력과 식의 불일치 '+level.at);
+          const i=inputs.push(target.a)-1;
+          inner[take()]=variable(i);bind.push(i);target=target.b;
+        }
+        expect('=>');
+        return bind.reverse().reduce((t,j)=>close(j,t),parse(inner,target));
+      }
+      let body=null;
+      while(at<tokens.length&&tokens[at]!==')'){
+        const name=take();
+        let part;
+        if(name==='('){
+          part=parse(env,body?check(body).f.a:target);expect(')');
+        }else part=env[name];
+        body=body?apply(body,part):part;
+        if(!check(body))throw Error('조립 불일치 '+level.at+' '+name);
+      }
+      return body;
+    }
+    const env={};
+    if(facts.length){
+      expect('fun');
+      facts.forEach((_,i)=>{env[take()]=fact(i)});
+      if(tokens[at]==='=>')take();else tokens.splice(at,0,'fun');
+    }
+    const example=parse(env,goal);
+    if(at!==tokens.length||!accepts(example))throw Error('참고 풀이 불일치 '+level.at);
+    // 목표와 주어진 기계의 필요한 홈에서도 실제로 사용 가능한 입력을 고른다.
+    const add=f=>{if(!inputs.some(x=>eq(x,f)))inputs.push(f)};
+    if(level.ch>=2&&goal.k==='i')add(goal.a);
+    if(level.at==='4-2')add(read('P'));
+    const steps=[];
+    function list(t){if(t.a)list(t.a);if(t.b)list(t.b);if(t.a)steps.push(t)}
+    list(example);
+    return {facts,goal,inputs,fact,variable,apply,join,close,check,accepts,example,steps};
+  }
+  return {read,eq,rules};
+}
+if(typeof module!=='undefined')module.exports=natural;
+
+const ND=natural(H), LEVELS=newCourse?curriculum.levels:classic.LEVELS;
+const {NOTES,AXIOMS}=classic;
+let nd=null, trial=false;
+document.documentElement.classList.toggle('logic',newCourse);
+</script>
+<script>// ===== 저장 (Claude) =====
+// 진행만 저장한다: 푼 판과 마지막으로 연 판. 이 브라우저의 localStorage에 둔다.
+// 옮긴 판은 기존 번호로 읽고 쓴다. 시작 부품이나 목표가 달라진 연습판에는 기록을 넘기지 않는다.
+// 논리 편은 1-1부터 시작한다. 예전 33판을 로컬에서 열 때만 1-10까지 기본 완료다.
+const progress = (() => {
+  const KEY = newCourse ? 'qed-natural-progress-v1' : 'qed-axiom-progress', VERSION = 1;
+  const idOf = l => (l.origin || l.at) + '|' + l.facts.join(',') + '|' + l.goal;
+  const ids = LEVELS.map(idOf);
+  const seedEnd = newCourse ? -1 : LEVELS.findIndex(l => l.at === '1-10');
+  function read() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      return d && d.v === VERSION ? d : null;
+    } catch (e) { return null; }
+  }
+  const kept = read();
+  const solved = kept
+    ? (kept.solved || []).map(id => ids.indexOf(id)).filter(i => i >= 0)
+    : LEVELS.map((_, i) => i).filter(i => i <= seedEnd);
+  return {
+    /** 처음 불러온 푼 판 번호들 */
+    solved: () => solved.slice(),
+    /** 시작할 판: 마지막으로 연 판, 없으면 처음으로 안 푼 판 */
+    resume() {
+      const last = kept ? ids.indexOf(kept.at) : -1;
+      if (last >= 0) return last;
+      const open = LEVELS.findIndex((_, i) => !solved.includes(i));
+      return open >= 0 ? open : 0;
+    },
+    save(done, now) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ v: VERSION, solved: [...done].sort((a, b) => a - b).map(i => ids[i]), at: ids[now] }));
+      } catch (e) { /* 저장할 수 없는 브라우저에서는 저장 없이 한다 */ }
+    },
+    /** 현재 모드의 기록만 지운다. */
+    reset() { try { localStorage.removeItem(KEY); } catch (e) {} },
+  };
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const P = s => newCourse?ND.read(s.replaceAll('>','→')):H.parse(s);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ===== 글자 그리기 =====
+// 이름은 판정에만 쓴다. 오른쪽(원래 기계)부터 무늬를 정하면 앞에 칸이 늘어도 안쪽이 그대로 남는다.
+const blankNames=/\b([A-H]|Z\d+)\b/g;
+function blankLabel(f){return formula(f).replace(blankNames,'빈칸');}
+function markBlanks(scope){
+  const names=new Map();
+  const slots=Array.from(scope.querySelectorAll('[data-blank]')).reverse();
+  // 출력이 입력의 반복이면 원래 입력에서 정한 무늬를 따른다.
+  if(slots.length>1&&slots.slice(1).some(s=>s.dataset.blank===slots[0].dataset.blank))slots.push(slots.shift());
+  for(const slot of slots){
+    const key=slot.dataset.blank;
+    if(!names.has(key))names.set(key,names.size+1);
+    const index=names.get(key);
+    if(slot.dataset.match===String(index))continue;
+    slot.dataset.match=index;
+    const count=(index-1)%4+1,flip=index>4;
+    const path=Array.from({length:count},(_,i)=>'M'+(10+(i-(count-1)/2)*5)+' 5l-4 14').join('');
+    slot.innerHTML=`<svg aria-hidden="true" viewBox="-4 0 24 24"><path d="${path}"${flip?' transform="translate(16 0) scale(-1 1)"':''}/></svg>`;
+    slot.setAttribute('aria-label',(flip?'왼쪽':'오른쪽')+' 빗금 '+count+'개 빈칸');
+  }
+}
+/** 기존 메시지의 수식만 블록과 같은 무늬로 표시한다. */
+function markText(node){
+  if(node?.nodeType!==Node.TEXT_NODE)return;
+  const text=node.data;
+  const parts=text.split(blankNames);
+  if(parts.length===1)return;
+  const line=document.createDocumentFragment();
+  parts.forEach((part,i)=>{
+    if(i%2===0){line.append(part);return;}
+    const mark=document.createElement('span');
+    mark.className='blankIcon';mark.dataset.blank=part;mark.setAttribute('role','img');
+    line.append(mark);
+  });
+  markBlanks(line);
+  node.replaceWith(line);
+}
+// 안내, 끌기 미리보기와 결과 메시지는 모두 #tip의 텍스트 노드를 새로 만든다.
+new MutationObserver(()=>{
+  const tip=$('tip');
+  if(tip.childNodes.length!==1)return;
+  const node=tip.firstChild;
+  if(node.nodeType!==Node.TEXT_NODE)return;
+  const text=node.data.replace('점선 글자는 넣는 부품에 맞춰져요.','점선 빈칸에는 무엇이든 들어가요.')
+    .replace('글자와 화살표를 확인해요.','홈과 결과물을 확인해요.')
+    .replace(/(?:파란|둥근) P를/g,'노란 P를')
+    .replace('노란 P를 P → Q의 점선 P에 겹쳐요.','노란 P를 기계 왼쪽의 P 홈에 끌어 넣어요.')
+    .replace('화살표 왼쪽의 점선 P에 놓아요.','기계 왼쪽의 P 홈에 끌어 넣어요.')
+    .replace('부품을 끌어 놓거나 두 부품을 차례로 눌러요.',joinOpen()?'홈에 넣으면 입력, 양끝을 맞물리면 합성이에요.':'부품을 끌어 기계의 홈에 넣어 보세요.')
+    .replace('화살표가 있는 두 법칙을 겹쳐 봐요.','두 기계의 양끝을 맞물려요.')
+    .replace('두 법칙을 겹쳐도 돼요.','기계의 양끝을 맞물려요.')
+    .replace('두 법칙을 겹쳐 보세요.','두 기계의 양끝을 맞물려요.')
+    .replace('표시한 홈을 눌러 먼저 비워 보세요.','표시한 홈에서 부품을 밖으로 끌어내요.');
+  if(node.data!==text)node.data=text;
+  markText(node);
+}).observe($('tip'),{childList:true});
+function inl(f, top) {
+  if (f.k === 'v') return `<b class="v" aria-label="빈칸">□</b>`;
+  if (f.k === 'a') return `<i class="a a${f.n}">${f.n}</i>`;
+  if (f.k === 'f') return `<i class="ff">⊥</i>`;
+  if (f.k === 'm') return `<span class="fill">${inl(f.t, top)}</span>`;
+  const s = `${inl(f.a, false)}<span class="if">→</span>${inl(f.b, false)}`;
+  return top ? s : `<span class="bx">${s}</span>`;
+}
+/** 여러 식을 한 번에 이름 붙여서 글자가 서로 맞게 한다. */
+function canonMany(list) {
+  let chain = list[list.length - 1];
+  for (let j = list.length - 2; j >= 0; j--) chain = { k: 'i', a: list[j], b: chain };
+  chain = H.canon(chain);
+  const out = [];
+  for (let j = 0; j < list.length - 1; j++) { out.push(chain.a); chain = chain.b; }
+  out.push(chain);
+  return out;
+}
+
+// ===== 판 상태 =====
+// blocks: 판 위의 블록. inv: 인벤토리의 공리와 정리(꺼내면 판에 블록이 하나 생긴다).
+// 넣는 칸(fill)에는 {bid, f}가 들어간다. 인벤토리에서 바로 넣으면 bid가 없다.
+let L = 0, blocks = [], inv = [], picks = [], tab = 0, seq = 0, sel = null, won = false, best = 0, history = [], busy = false, tok = 0;
+const solved = new Set(progress.solved());
+const chOf = at => +LEVELS[at].at.split('-')[0];
+const joinAt = LEVELS.findIndex(level => level.at === (newCourse?'4-6':'1-10'));
+const joinOpen = () => newCourse ? LEVELS[L].ch>4&&(solved.has(joinAt)||trial) : L > joinAt && solved.has(joinAt);
+const joinRule = () => joinOpen() && (newCourse?ndCompose:invOf('t:' + joinAt));
+const simplifyMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const pause = ms => simplifyMotion.matches ? Promise.resolve() : wait(ms);
+let hintTimer, announcement = '', lastResult = null;
+function formula(f, nested = false) {
+  if (f.k === 'm') return formula(f.t, nested);
+  if (f.k === 'f') return '⊥';
+  if (f.k !== 'i') return f.n;
+  const text = formula(f.a, true) + ' → ' + formula(f.b);
+  return nested ? '(' + text + ')' : text;
+}
+function instruction() {
+  if(newCourse)return ndInstruction();
+  if(won)return '완성했어요!';
+  const l=LEVELS[L];
+  if(lastResult&&H.fits(lastResult,goalF()))return opt.bench&&goalF().k==='i'?'검사대에 놓아 보세요.':'목표에 놓아 보세요.';
+  if(L===0)return '노란 P를 목표의 점선 P에 끌어 놓아요.';
+  if(L===1||L===2) {
+    if(blocks.some(b=>b.f&&H.key(b.f)==='Q'))return L===1?'만든 Q를 목표에 놓아요.':'방금 만든 Q를 다음 기계의 Q 홈에 넣어요.';
+    return '노란 P를 기계 왼쪽의 P 홈에 끌어 넣어요.';
+  }
+  if(L===3)return '처음 나온 기계에도 부품을 넣을 수 있어요.';
+  if(l.axiom==='K')return '포장할 부품을 파란 기계의 홈에 끌어 놓아요.';
+  if(l.at==='1-7')return '같은 부품을 여러 번 꺼내도 돼요.';
+  if(l.axiom==='S')return '이번에는 P가 없어요. 두 기계를 한 대로 만들어 보세요.';
+  if(L===joinAt)return '앞에서 만든 부품으로 두 기계를 이어 보세요.';
+  if(joinOpen()&&l.at==='2-2')return 'P부터 넣거나 두 기계의 양끝을 맞물려요.';
+  if(joinOpen()&&L===joinAt+1)return '앞 기계의 결과와 다음 기계의 홈이 같으면 맞물려요.';
+  if(l.at==='1-9')return '기계를 통째로 담았던 판을 떠올려 보세요.';
+  if(l.at==='1-13')return opt.bench?'이미 있는 기계를 검사해 보세요.':'이미 있는 기계를 목표에 놓아 보세요.';
+  if(l.at==='1-14')return '두 기계가 모두 P를 받아요.';
+  if(l.at==='1-15')return '빠진 기계 대신 어떤 부품을 쓸 수 있을까요?';
+  if(l.at==='1-16')return '이번엔 남은 기계가 달라졌어요.';
+  if(l.at==='1-17')return '이번엔 시작 부품 없이 만들어 보세요.';
+  if(l.note)return NOTES[l.note].tip;
+  if(l.axiom==='X')return '빨간 마름모를 쓸 수 있는 홈을 찾아보세요.';
+  return joinOpen()?'홈에 넣으면 입력, 양끝을 맞물리면 합성이에요.':'부품을 끌어 기계의 홈에 넣어 보세요.';
+}
+function say(text = '', state = '') {
+  announcement = text;
+  $('tip').textContent = text || instruction();
+  $('tip').dataset.state = state;
+}
+function overlapsBlock(x,y,w,h,pad){
+  // 임시 번호를 단 작은 부품도 위쪽 배지와 함께 한 자리로 취급한다.
+  const d=newCourse?32:pad;
+  const span=n=>newCourse?Math.max(n,86):n;
+  return blocks.some(b=>x<b.x+span(b.w)+pad&&x+span(w)+pad>b.x&&y<b.y+b.h+d&&y+h+d>b.y);
+}
+function homeNear(w, h, near) {
+  const c = $('canvas'), top = $('wrap').scrollTop, bottom = top + $('wrap').clientHeight;
+  const usual = spot(w,h,near);
+  const edge=Math.min(45,Math.max(10,(c.clientWidth-w)/2));
+  if(usual.x>=edge && usual.x+w<=c.clientWidth-edge && usual.y>=top+24 && usual.y+h<bottom-36)return usual;
+  let best, dist = Infinity;
+  for (let y=top+30; y+h<bottom-34; y+=14) {
+    for (let x=edge; x+w<=c.clientWidth-edge; x+=14) {
+      if (overlapsBlock(x,y,w,h,12)) continue;
+      const d=Math.hypot(x-near.x-near.w-14,y-near.y);
+      if(d<dist){best={x,y};dist=d;}
+    }
+  }
+  return best || usual;
+}
+function ensureVisible(b) {
+  const wrap=$('wrap');
+  if (b.y < wrap.scrollTop+(newCourse?24:0) || b.y + b.h + 12 > wrap.scrollTop + wrap.clientHeight) {
+    wrap.scrollTop = Math.max(0,b.y - (wrap.clientHeight-b.h)/2);
+  }
+}
+function admit(src) {
+  if(src[0]==='b')return srcOf(src);
+  const rect=srcEl(src).getBoundingClientRect(), W=$('canvas').clientWidth;
+  const near={x:Math.max(14,(W-rect.width)*.40-23),w:0,y:$('wrap').scrollTop+Math.max(20,($('wrap').clientHeight-rect.height)*.35)};
+  const p=homeNear(rect.width+20,rect.height+12,near);
+  takeOut(src.slice(2),p.x,p.y);
+  const b=blocks.at(-1);ensureVisible(b);return b;
+}
+
+function library(i) {
+  if(newCourse)return ndLibrary(i);
+  const pr = LEVELS[i].facts.map((s, n) => ({ id: 'p:' + n, f: P(s), area: 'facts' })), ax = [], th = [];
+  for (let j = 0; j <= i; j++) if (LEVELS[j].axiom) ax.push({ id: 'a:' + LEVELS[j].axiom, f: P(AXIOMS[LEVELS[j].axiom].f), area: 'axioms', tag: AXIOMS[LEVELS[j].axiom].name, fresh: j === i });
+  for (let j = 0; j < i; j++) {
+    const l = LEVELS[j];
+    if (!l.keep || (j === joinAt && !solved.has(joinAt))) continue;
+    const g = H.generalize([...l.facts.map(P), P(l.goal)]), tag = l.at + ' ' + l.name, base = { id: 't:' + j, tag, fresh: j === i - 1, ch: chOf(j), at: j };
+    th.push(l.facts.length ? { ...base, ins: g.slice(0, -1), out: g[g.length - 1], area: 'rule' } : { ...base, f: H.canon(g[g.length - 1]), area: 'thms' });
+  }
+  return [...pr, ...ax, ...th];
+}
+function newBlock(o) {
+  const b = { bid: 'b' + seq++, x: 0, y: 0, w: 0, h: 0, ...o };
+  const m = machine(b);
+  b.fill = m ? m.ins.map(() => null) : [];
+  return b;
+}
+function calm() { tok++; busy = false; document.querySelectorAll('.flyer, .floating').forEach(e => e.remove()); }
+function clearTurn() {
+  clearTimeout(hintTimer);lastResult=null;announcement='';
+  $('wrap').scrollTop=$('inv').scrollLeft=0;
+  if(drag)clearDrag(drag);
+}
+function start(i) {
+  clearTurn();
+  calm(); L = i; seq = 0; sel = null; won = false; history = [];
+  if(newCourse){nd=ND.rules(LEVELS[L]);trial=!ndUnlocked(L);}
+  if(!trial)progress.save(solved, L);
+  const l = LEVELS[i];
+  inv = library(i);
+  blocks = [];
+  const sol = newCourse?null:solveNow();
+  best = sol ? sol.length - 1 : 0;
+  picks = newCourse?[]:recommend(sol);
+  const chs = shelves();
+  tab = picks.length ? 0 : chs[chs.length - 1] || 0;
+  beginBoard();
+}
+const goalF = () => P(LEVELS[L].goal);
+const byId = bid => blocks.find(b => b.bid === bid);
+const invOf = id => inv.find(t => t.id === id);
+const isF = b => !!b.f;
+/** 풀이 찾기: 판 위의 식과 인벤토리의 공리·정리를 모두 쓸 수 있다고 본다. */
+function solveNow() {
+  const fs = [...blocks.filter(isF), ...inv.filter(isF)];
+  const base = [], seen = new Set();
+  fs.forEach(b => { const k = H.key(b.f); if (!seen.has(k)) { seen.add(k); base.push(b.f); } });
+  const rules = [];
+  [...blocks, ...inv].filter(b => !isF(b)).forEach(b => { if (!rules.some(r => r.b.id && r.b.id === b.id)) rules.push({ ins: b.ins, out: b.out, b }); });
+  // 힌트와 ★는 3.2절에서 거절한 꽂기를 쓰지 않는 풀이를 먼저 찾는다. 없을 때만 그 꽂기를 쓴다.
+  const o = { gens: 6, limit: 6000, noSelf: true };
+  return H.solve(base, rules, goalF(), { ...o, noBend: true }) || H.solve(base, rules, goalF(), o);
+}
+/**
+ * 추천: 이 판을 푸는 데 쓰는 정리와, 어딘가에 들어맞지만 판을 한 번에 끝내지는 않는 정리를 섞어 2~4장.
+ * 쓰는 정리가 없는 판에는 추천이 없다. (Unity 판의 추천과 같은 규칙)
+ */
+function recommend(sol) {
+  const ths = inv.filter(t => t.id[0] === 't');
+  if (!sol || !ths.length) return [];
+  const used = new Set();
+  const byKey = f => ths.find(t => isF(t) && H.key(t.f) === H.key(f));
+  sol.forEach(m => {
+    if (m.type === 'goal') { const t = byKey(m.card); if (t) used.add(t.id); }
+    else if (m.type === 'detach') [m.major, m.minor].forEach(f => { const t = byKey(f); if (t) used.add(t.id); });
+    else { if (m.rule.b.id) used.add(m.rule.b.id); m.ins.forEach(f => { const t = byKey(f); if (t) used.add(t.id); }); }
+  });
+  if (!used.size) return [];
+  const prem = LEVELS[L].facts.map(P), goal = goalF();
+  const fitsSomewhere = t => (isF(t) ? t.f.k === 'i' && prem.some(p => H.detach(t.f, p)) : prem.some(p => H.useRule(t, [p])));
+  const ends = t => {
+    if (isF(t)) return H.fits(t.f, goal) || prem.some(p => { const r = H.detach(t.f, p); return r && H.fits(r.f, goal); });
+    const pick = (i, ch) => { if (i === t.ins.length) { const r = H.useRule(t, ch); return !!(r && r.f && H.fits(r.f, goal)); } return prem.some(p => H.useRule(t, [...ch, p]) && pick(i + 1, [...ch, p])); };
+    return pick(0, []);
+  };
+  const want = Math.min(4, Math.max(2, used.size + 1));
+  const others = ths.filter(t => !used.has(t.id) && !ends(t)).reverse();
+  const extra = [...others.filter(fitsSomewhere), ...others.filter(t => !fitsSomewhere(t))].slice(0, Math.max(0, want - used.size));
+  const ids = new Set([...used, ...extra.map(t => t.id)]);
+  return ths.filter(t => ids.has(t.id)).map(t => t.id);
+}
+const shelves = () => [...new Set(inv.filter(t => t.ch).map(t => t.ch))].sort((a, b) => a - b);
+/** 넣는 칸이 있는 블록이면 ‘넣는 칸들 → 나오는 것’. 없으면 null. */
+function machine(b) {
+  if (!isF(b)) return { ins: b.ins, out: b.out };
+  return b.f.k === 'i' ? { ins: [b.f.a], out: b.f.b } : null;
+}
+function unifyFill(m, fl) {
+  let s = {};
+  for (let k = 0; k < fl.length && s; k++) if (fl[k]) s = H.unify(H.rename(m.ins[k], 'r'), H.rename(fl[k].f, 's' + k), s);
+  return s;
+}
+function machView(b) {
+  const m = machine(b), s = unifyFill(m, b.fill) || {};
+  const parts = canonMany([...m.ins, m.out].map(p => H.subst(H.rename(p, 'r'), s, true)));
+  return { ins: parts.slice(0, -1), out: parts[parts.length - 1] };
+}
+
+// ===== 그리기 =====
+// 판정용 식은 그대로 두고, 실제로 사용한 부품의 외형만 식 객체와 함께 기억한다.
+// 같은 모양의 식을 독립적으로 증명하거나 합성해도 공리로 바꾸지 않는다.
+const axiomArt=new WeakMap();
+function blockArt(b){
+  if(!b.f)return null;
+  if(axiomArt.has(b.f))return axiomArt.get(b.f);
+  const id=b.area==='axioms'&&(b.src||b.id);
+  let art=id?{key:id.slice(2)}:null;
+  if(!art&&b.from&&!b.combined){
+    const maker=byId(b.maker);
+    if(maker)art=outputArt(maker,b.from,b.f);
+  }
+  if(art)axiomArt.set(b.f,art);
+  return art;
+}
+function outputArt(maker,fill,out){
+  const source=axiomArt.get(maker.f);
+  const input=axiomArt.get(fill[0]?.f);
+  if(source?.key==='K')return input?{inside:input}:null;
+  if(source?.inside)return source.inside;
+  // 입력을 통째로 돌려주는 경우만 원래 모습을 잇는다.
+  for(const item of fill){
+    if(item&&axiomArt.has(item.f)&&H.key(item.f)===H.key(H.canon(H.strip(out))))
+      return axiomArt.get(item.f);
+  }
+  return null;
+}
+/** where: 'board'(판 위), 'inv'(인벤토리), 'show'(겹창). 판 위의 블록만 칸에 넣을 수 있다. */
+function blockHtml(b, where = 'board', style = '') {
+  const m = machine(b);
+  const kind = m ? 'mach' : 'plain';
+  const head = `${b.tag ? `<span class="tag">${b.tag}</span>` : ''}${b.fresh ? '<span class="new">새</span>' : ''}`;
+  const attr = (newCourse?ndMark(b,where):'')+(where==='board'?`data-b="${b.bid}"`:where==='inv'?`data-inv="${b.id}"`:'');
+  const cls = `blk ${kind} ${b.area}${b.combined ? ' combined' : ''}${where === 'inv' && blocks.some(x => x.src === b.id) ? ' inhand' : ''}`;
+  if (!m) return `<div class="${cls}" ${attr} style="${style}">${head}${slot(b.shown || b.f, 'solid')}</div>`;
+  const v = where === 'board' ? machView(b) : { ins: canonMany([...m.ins, m.out]).slice(0, -1), out: canonMany([...m.ins, m.out]).pop() };
+  const art=blockArt(b),axiom=art?.key;
+  const name=axiom?AXIOMS[axiom].name:b.tag;
+  const fresh=b.fresh?'<span class="new">새</span>':'';
+  const label=axiom&&where!=='inv'?'':fresh+(name?`<div class="cap">${name}</div>`:'');
+  const color=axiom?` data-axiom="${axiom}" aria-label="${name}"`:'';
+  return `<div class="${cls}" ${attr}${color} style="${style}">${label}${lawRow(v,where==='board'?b:null)}</div>`;
+}
+/** 결과가 기계이면 같은 방식으로 안쪽까지 그린다. 실제 입력 홈은 가장 바깥에만 둔다. */
+function lawRow(v,boardBlock) {
+  const holes=v.ins.map((p,j)=>{
+    const full=boardBlock?.fill[j];
+    const drop=boardBlock?` data-drop="hole:${boardBlock.bid}:${j}"`:'';
+    const content=slot(p,full?'solid':'ghost');
+    return `<div class="hole${full?' full':''}"${drop}>${content}</div>`;
+  }).join('');
+  const f=v.out.k==='m'?v.out.t:v.out;
+  const next=machine({f});
+  const output=next
+    ? `<div class="lawSample" role="img" aria-label="나올 법칙 ${blankLabel(f)}">${lawRow(next,null)}</div>`
+    : slot(v.out,'ghost');
+  return `<div class="row"><div class="ins" role="group" aria-label="입력">${holes}</div><div class="wire to"></div><div class="outp" role="group" aria-label="출력">${output}</div></div>`;
+}
+/** 글자와 모순은 입력, 결과, 부품함에서 같은 도형을 쓴다. */
+function atom(u, mode, sm) {
+  const c = sm ? ' sm' : '';
+  if (u.k === 'v') return `<span class="tok ghost any${c}" data-blank="${u.n}" role="img" aria-label="빈칸"></span>`;
+  if (u.k === 'f') return `<span class="tok ${mode}${c} contradiction" data-l="F" role="img" aria-label="모순 ⊥">
+    <svg aria-hidden="true" viewBox="0 0 60 60"><title>⊥</title>
+      <polygon points="30,0 60,30 30,60 0,30"/><path d="M30 17V40M17 40H43"/>
+    </svg></span>`;
+  return `<span class="tok ${mode}${c}" data-l="${u.n}">${u.n}</span>`;
+}
+/** 좁은 입력 홈과 검사대에서도 안쪽 법칙을 작은 브릭으로 감싼다. */
+function chain(f, mode) {
+  return [f.a,f.b].map(q => {
+    const mk = q.k === 'm', u = mk ? q.t : q;
+    if (u.k === 'i') return `<span class="grp${mk ? ' mk' : ''}">${chain(u, mode)}</span>`;
+    return mk ? `<span class="mkd">${atom(u, mode, true)}</span>` : atom(u, mode, true);
+  }).join('<i class="mw"></i>');
+}
+/** 물건 하나. mode: solid(실제 물건) 또는 ghost(들어갈 자리). */
+function slot(f, mode) {
+  const mk = f.k === 'm', g = mk ? f.t : f;
+  if (g.k === 'i') return `<span class="chip ${mode}${mk ? ' mk' : ''}">${chain(g, mode)}</span>`;
+  return mk ? `<span class="mkd">${atom(g, mode, false)}</span>` : atom(g, mode, false);
+}
+const pos = b => `left:${b.x}px;top:${b.y}px`;
+function renderInv() {
+  if(newCourse)return ndShelf();
+  const pr = inv.filter(t => t.id[0] === 'p'), ax = inv.filter(t => t.id[0] === 'a'), chs = shelves();
+  if (!inv.length) { $('inv').innerHTML = '<div class="empty">부품이 생기면 여기에 모여요.</div>'; return; }
+  const first=LEVELS[L].axiom;
+  $('inv').classList.toggle('firstAssembly',!!first&&ax.length>1);
+  $('inv').classList.toggle('machineShelf',!pr.length&&ax.length===2);
+  if(first)ax.sort((a,b)=>Number(b.fresh)-Number(a.fresh));
+  const list = inv.filter(t => t.id[0] === 't' && (tab === 0 ? picks.includes(t.id) : t.ch === tab));
+  const tabs = [...(picks.length ? [0] : []), ...chs].map(n => `<button class="tab${n === tab ? ' on' : ''}" data-tab="${n}">${n === 0 ? '추천' : n + '장'}</button>`).join('');
+  const box = (name, items, extra = '') => `<div class="grpbox"><div class="ghead"><h2>${name}</h2>${extra}</div><div class="irow">${items.map(t => blockHtml(t, 'inv')).join('')}</div></div>`;
+  $('inv').innerHTML = (pr.length ? box('시작 부품', pr) : '') + (ax.length ? box('기본 부품', ax) : '')
+    + (chs.length ? box('획득 부품', list, `<div class="tabs">${tabs}</div>`) : '');
+}
+/** 1-6처럼 첫 번째 결과가 기계인 경우, 검사대의 실제 입력을 두 문장으로 읽는다. */
+function taskLines({feeds,want},complete=false,example=null){
+  const icon=f=>f?.k==='v'?`<span class="blankIcon" data-blank="${f.n}" role="img"></span>`:'빈칸';
+  const part=f=>'<strong>'+formula(f)+'</strong>'+(f.k==='i'?' 블록':f.k==='f'?'(모순)':'');
+  const final=f=>f.k==='i'||f.k==='f'||f.n==='R';
+  const object=f=>part(f)+(final(f)?'을':'를');
+  const result=part(want)+(final(want)?'이':'가');
+  if(feeds.length===2){
+    const first=object(feeds[0]),second=object(feeds[1]);
+    return complete
+      ? [first+' 넣으니 새 기계가 나왔어요.', '그 기계에 '+second+' 넣으니 '+result+' 나왔어요.']
+      : [first+' 넣으면 새 기계가 나와야 해요.', '그 기계에 '+second+' 넣으면 '+result+' 나와요.'];
+  }
+  const input=feeds.map(object).join(' 넣고 ');
+  if(example)return [icon(example.a)+'에 '+input+' 넣으면 '+result+' 나와요.'];
+  return [`<span>${input} 넣으면</span> <span class="chunk">${result} 나오는</span> <span class="chunk">기계를 ${complete?'완성했어요!':'만드세요.'}</span>`];
+}
+function machineTask(test,complete=false){
+  return taskLines(test,complete).join('<br>');
+}
+function benchSlot(complete,unknown=false){
+  const points=face(170,56,17).map(([x,y])=>(x+2)+','+(y+2)).join(' ');
+  const label=unknown?'':complete?'<span class="pass">통과</span>':'<span>기계 놓기</span>';
+  return `<div class="baySlot${unknown?' unknown':''}"><svg aria-hidden="true" viewBox="0 0 174 60" preserveAspectRatio="none"><polygon points="${points}"/></svg>${label}</div>`;
+}
+/** 포장 설명은 방금 넣은 것과 실제로 나온 기계를 그대로 사용한다. */
+function lastPack(){
+  const made=byId(history.at(-1));
+  if(!made?.from?.length||axiomArt.get(byId(made.maker)?.f)?.key!=='K')return null;
+  return {input:made.from[0].f,result:made.f};
+}
+function packHelp(pack){
+  $('packHelp')?.remove();
+  if(won||!pack)return;
+  const el=document.createElement('div');
+  el.className='packHelp';el.id='packHelp';
+  const button=document.createElement('button');
+  button.type='button';button.textContent='포장 결과';
+  button.onclick=()=>{if(!busy&&!drag&&!$('veil'))showPacking(pack);};
+  el.appendChild(button);
+  $('tipbar').appendChild(el);
+}
+function packFigure(f,caption,kind){
+  return `<div class="packPart ${kind}"><span class="packLabel">${caption}</span>${showBlock({f,area:'facts'})}</div>`;
+}
+// 동작을 읽는 시간(ms). 부품을 잡고 움직이는 동안에는 이 시간을 적용하지 않는다.
+const pace={
+  input:210, signal:620, output:350, benchReady:270, handoff:540,
+  correct:510, incorrect:880, complete:450
+};
+document.documentElement.style.setProperty('--signal-time',pace.signal+'ms');
+document.documentElement.style.setProperty('--output-time',pace.output+'ms');
+document.documentElement.style.setProperty('--handoff-time',pace.handoff+'ms');
+const travelEase='cubic-bezier(.34,.04,.24,1)';
+async function movePart(el,frames,duration){
+  if(simplifyMotion.matches)return;
+  const animation=el.animate(frames,{duration});
+  const stop=()=>animation.cancel();
+  simplifyMotion.addEventListener('change',stop);
+  try{await animation.finished.catch(()=>{});}
+  finally{simplifyMotion.removeEventListener('change',stop);}
+}
+/** 첫 검사에서 실제로 나온 기계의 자리에서 다음 검사를 시작한다. */
+async function showBenchStep(bay,index){
+  if(simplifyMotion.matches)return;
+  const source=index===1&&bay.closest('.sequence.next')?.querySelector('.usedFirst .outp > *');
+  const next=bay.querySelector('.bm');
+  if(source&&next){
+    const from=source.getBoundingClientRect(), to=next.getBoundingClientRect();
+    if(from.width&&to.width){
+      const zoom=next.offsetWidth/to.width;
+      const x=(from.left+from.width/2-to.left-to.width/2)*zoom;
+      const y=(from.top+from.height/2-to.top-to.height/2)*zoom;
+      const scale=Math.min(1,from.width/to.width,from.height/to.height);
+      await movePart(next,[
+        {transform:`translate3d(${x}px,${y}px,0) scale(${scale})`,easing:travelEase},
+        {transform:'none'}
+      ],pace.handoff);
+    }
+  }
+  await pause(pace.benchReady);
+  // 이동하는 부품만 선명하게 남기고, 도착한 뒤에는 사용한 자리로 표시한다.
+  bay.closest('.gbench')?.querySelector(`.feed[data-i="${index}"]`)?.classList.add('sending');
+}
+function showPacking(pack){
+  const k=AXIOMS.K,law=P(k.f),goal=goalF();
+  const {input,result}=pack;
+  const machine=input.k==='i';
+  const title=machine?'기계를 포장하면 어떻게 될까요?':'포장은 어떻게 작동할까요?';
+  const template='<div class="packRule">'+showBlock({f:law,area:'axioms',id:'a:K'})+'</div>';
+  const before=packFigure(input,machine?'포장에 넣은 기계':'포장에 넣은 부품','before');
+  const after=packFigure(result,'포장해서 만든 기계','after');
+  const figure=before+'<div class="packArrow" aria-hidden="true">↓</div>'+after;
+  const why=machine
+    ?'새 빈칸에 뭘 넣어도 안쪽 기계가 통째로 나와요.'
+    :k.why[1];
+  // 두 단계 검사에서 중간 기계가 무엇인지는 검사 전에 알려 주지 않는다.
+  let detail='';
+  if(goal.k==='i'&&goal.b.k!=='i'&&H.fits(result,goal)){
+    const example=taskLines(benchOf(goal),false,result);
+    detail='<div class="packMatch"><strong>이 판에서 어떻게 작동할까요?</strong><p>'+example.join('<br>')+'</p></div>';
+  }
+  const v=veil(`<div class="packStory"><h3>${title}</h3>${template}<p>${machine?'원래 기계는 그대로 두고, 앞에 새 빈칸을 하나 붙여요.':k.why[0]}</p>
+    <p>같은 무늬는 같은 부품으로 채워져요. 무늬가 달라도 같은 부품을 넣을 수 있어요.</p>
+    <div class="packFigure">${figure}</div><p>${why}</p>${detail}
+    <button class="btn" id="go">돌아가기</button></div>`);
+  const close=()=>{v.remove();$('packHelp')?.querySelector('button')?.focus();};
+  v.querySelector('#go').onclick=close;
+  v.onclick=e=>{if(e.target===v)close();};
+  v.onkeydown=e=>{if(e.key==='Escape')close();};
+  v.querySelector('#go').focus({preventScroll:true});
+}
+function fitPacking(){
+  const story=$('veil')?.querySelector('.packStory');
+  if(!story)return;
+  const fig=story.querySelector('.packFigure');
+  drawBlocks(story);
+  const example=story.querySelector('.packMatch');
+  if(example)markBlanks(example);
+  fitInside(story.querySelector('.packRule>.blk'),fig.clientWidth-12);
+  for(const el of fig.querySelectorAll('.packPart>.blk'))fitInside(el,fig.clientWidth-20);
+}
+
+function renderGoal(g){
+  const goal=$('goal'),test=g.k==='i'?benchOf(g):null;
+  const sequence=opt.bench&&test?.feeds.length===2;
+  goal.className='goal'+(won?' won':'')+(test?' machineGoal':'')+(sequence?' twoStep':'');
+  const lines=test?taskLines(test,won):[];
+  const name=test&&!opt.bench?`<span class="goalName">목표 <span class="expr">${formula(g)}</span></span>`:'';
+  const heading=newCourse&&test&&test.feeds.length>2?'<div class="glab"><p class="taskText">차례로 받아 '+formula(test.want)+'을 내는 기계</p></div>':test
+    ? `<div class="glab">${name}<p class="taskText">${sequence?lines[0]:lines.join('<br>')}</p></div>`
+    : '<div class="glab">목표</div>';
+  if(!test||!opt.bench){
+    goal.innerHTML=heading+`<div class="gpanel">${slot(g,won?'solid':'ghost')}</div>`;
+    return;
+  }
+  const {feeds,want}=test;
+  const pieces=feeds.map((f,i)=>`<span class="feed" data-i="${i}">${slot(f,'solid')}</span>`);
+  const bay=`<div class="bay">${benchSlot(won)}</div>`;
+  const output=`<div class="want${won?' ok':''}">${slot(want,won?'solid':'ghost')}</div>`;
+  if(sequence){
+    goal.innerHTML=heading+`<div class="gbench sequence" role="group" aria-label="두 단계 검사대">
+      ${pieces[0]}<i class="bdown firstIn"></i>${bay}<div class="usedFirst"></div>
+      <i class="bdown handoff"></i>
+      ${pieces[1]}<i class="bdown nextIn"></i>
+      <div class="intermediate" role="img" aria-label="첫 검사에서 나올 기계 자리">${benchSlot(false,true)}</div>
+      <i class="bdown lastOut"></i>${output}</div><p class="taskText">${lines[1]}</p>`;
+    return;
+  }
+  goal.innerHTML=heading+`<div class="gbench" role="group" aria-label="목표 ${formula(g)}">
+    <div class="feeds">${pieces.join('')}</div><i class="bdown"></i>
+    ${bay}<i class="bdown"></i>${output}</div>`;
+}
+function render() {
+  const pack=newCourse?null:lastPack(), l=LEVELS[L];
+  packHelp(pack);
+  $('canvas').classList.toggle('lessonPair',!busy&&!won&&blocks.length===1&&
+    (newCourse?ndFirst()===blocks[0].src:(l.axiom||l.note||l.guide)&&blocks[0].src===(l.ready||'a:'+l.axiom)));
+  renderGoal(goalF());
+  $('canvas').innerHTML = blocks.map(b => blockHtml(b, 'board', pos(b))).join('') + (blocks.length ? '' : '<div class="boardhint">'+boardIntro()+'</div>');
+  measure();
+  $('canvas').style.height = Math.max($('wrap').clientHeight, ...blocks.map(b => b.y + b.h + 90)) + 'px';
+  renderInv();
+  $('lvl').innerHTML = `<span class="ic">☰</span><b>${l.at}</b><span>${l.name}</span>`;
+  if(newCourse)ndHeader(l);
+  else $('score').innerHTML = `<span class="now">${madeCount()}<small>수</small></span>${best||L===0?'<span class="par">★ '+best+'수</span>':''}`;
+  renderOpts();fitShelf();
+  $('joinBadge').hidden=!joinOpen();$('undo').disabled=!history.length;say();
+}
+function boardIntro() {
+  if(newCourse)return ndEmpty();
+  const d=LEVELS[L];
+  if(L===0)return '<b>같은 글자를 찾아요</b><span>P는 부품의 이름이에요.</span>';
+  if(L===2)return '<b>나온 Q를 다음 기계에 넣어요</b>';
+  if(L===joinAt)return `<b>두 법칙을 이어 볼까요?</b><button class="findPart" data-find="t:${joinAt-1}">${LEVELS[joinAt-1].at} 부품 찾기</button>`;
+  if(joinOpen()&&d.at==='2-2')return '<b>두 가지 방법이 있어요</b><span>P부터 넣거나 두 법칙을 먼저 합쳐요.</span>';
+  return '<b>'+d.name+'</b>';
+}
+$('canvas').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-find]');if(!btn||busy)return;
+  sel=null;render();glowInv(invOf(btn.dataset.find));
+  say('표시한 부품을 조립판에 꺼내 보세요.');
+});
+
+/** 몸체와 홈, 검사대와 강조선 모두 같은 네모 돌기를 쓴다. */
+function face(w,h,depth,gap=0,lip=0){
+  const l=-gap,r=w+gap,top=-gap,bottom=h+lip+gap;
+  const a=h*.32,b=h*.68+lip;
+  return [[l,top],[r-depth,top],[r-depth,a-gap],[r,a-gap],[r,b+gap],[r-depth,b+gap],
+    [r-depth,bottom],[l,bottom],[l,b-gap],[l+depth,b-gap],[l+depth,a+gap],[l,a+gap]];
+}
+function brickDepth(row){
+  const css=getComputedStyle(row);
+  return Number(css.getPropertyValue('--peg'))*Number(css.getPropertyValue('--u'));
+}
+function drawBlocks(root){
+  for(const row of root.querySelectorAll('.blk>.row,.blk.plain:has([data-blank])'))markBlanks(row);
+  for(const row of root.querySelectorAll('.row')){
+    const w=row.offsetWidth,h=row.offsetHeight;
+    if(!w||!h||row.closest('.joinCarrier'))continue;
+    const d=brickDepth(row);
+    // 불투명한 홈 밑을 중복해서 자르면 축소할 때 흰 틈이 생긴다. 투명한 마름모만 뚫는다.
+    const openings=Array.from(row.querySelectorAll(':scope > .ins > .hole:has(>.contradiction,>.mkd>.contradiction)'),hole=>{
+      const a=hole.offsetWidth,b=hole.offsetHeight;
+      const inner=[[a/2,0],[a,b/2],[a/2,b],[0,b/2]];
+      // 안내 글씨가 붙은 예시에서는 .ins가 좌표의 기준이 된다. 몸체 기준으로 환산한다.
+      const ins=hole.parentElement, relative=hole.offsetParent===ins;
+      const x=hole.offsetLeft+(relative?ins.offsetLeft:0),y=hole.offsetTop+(relative?ins.offsetTop:0);
+      return inner.map(([u,v])=>[u+x,v+y]);
+    });
+    const polygon=points=>'polygon(evenodd,'+points.map(([x,y])=>x+'px '+y+'px').join(',')+')';
+    const outline=face(w,h,d);
+    function path(back){
+      const dy=back?4:0;
+      const points=[...outline,outline[0]];
+      for(const inner of openings){
+        const pts=inner.map(([x,y])=>[x,y-dy]).reverse();
+        points.push(...pts,pts[0],outline[0]);
+      }
+      return polygon(points);
+    }
+    // 바닥의 두께까지 감싸서 돌기 안쪽과 바깥쪽의 강조선 간격을 맞춘다.
+    const rim=gap=>face(w,h,d,gap,4).map(([x,y])=>[10+x,5+y]);
+    const outer=rim(5),inner=rim(3);
+    row.style.setProperty('--rim',polygon([...outer,outer[0],...inner,inner[0]]));
+    row.style.setProperty('--outline',path(false));
+    row.style.setProperty('--backline',path(true));
+  }
+}
+/** 맞물릴 때는 본체의 높이와 돌기를 기준으로 맞춘다. 이름표는 그 위로 올라간다. */
+function lawSize(el){
+  const row=el.querySelector('.row');
+  return {w:row.offsetWidth,h:row.offsetHeight,cap:row.offsetTop,
+    d:brickDepth(row)};
+}
+function jointPlan(left,right,still){
+  const a=lawSize(left),b=lawSize(right),canvas=$('canvas'),wrap=$('wrap');
+  const W=canvas.clientWidth,top=wrap.scrollTop,H=wrap.clientHeight;
+  const z=Math.min(1,(W-20)/(a.w+b.w-a.d));
+  const d=a.d*z,h=Math.min(a.h,b.h)*z;
+  const leftWidth=a.w*z,rightWidth=b.w*z;
+  const fixedOnLeft=left===elOf(still.bid);
+  const edge=still.x+(fixedOnLeft?leftWidth-d:0);
+  const x=Math.max(8,Math.min(edge-leftWidth+d,W-leftWidth-rightWidth+d-8));
+  // 높이가 다른 두 기계도 돌기와 홈의 중심을 일치시킨다.
+  const offset=m=>(m.cap+m.h/2)*z-h/2;
+  const y=Math.max(top+Math.max(offset(a),offset(b))+6,Math.min(still.y+offset(fixedOnLeft?a:b),top+H-h-10));
+  return {left:{x,y:y-offset(a)},right:{x:x+leftWidth-d,y:y-offset(b)},
+    center:x+leftWidth-d/2,y,d,h,z};
+}
+function jointView(action,plan){
+  const view=document.createElement('div');
+  view.className='joinView';
+  view.setAttribute('aria-hidden','true');
+  view.innerHTML='<span class="joinNote">놓으면 생기는 법칙</span>'+showBlock({f:action.f,area:'made'});
+  const canvas=$('canvas'),wrap=$('wrap'),max=canvas.clientWidth;
+  canvas.appendChild(view);
+  const result=view.querySelector('.blk');
+  drawBlocks(view);
+  fitInside(result,max-22);
+  const {width:w,height:h}=result.getBoundingClientRect();
+  const {center,d,y:lineY,h:lineH}=plan;
+  const above=lineY+lineH+h+56>wrap.scrollTop+wrap.clientHeight && lineY-wrap.scrollTop>=h+48;
+  view.classList.toggle('above',above);
+  let x=Math.max(8,Math.min(center-w/2,max-w-8));
+  const firstY=above?lineY-h-40:lineY+lineH+40;
+  const left=plan.left.bid,right=plan.right.bid;
+  const overlaps=(x,y)=>blocks.some(b=>b.bid!==left&&b.bid!==right&&
+    x<b.x+b.w+10 && x+w+10>b.x && y<b.y+b.h+10 && y+h+10>b.y);
+  let y=firstY;
+  if(overlaps(x,y)){
+    // 1순위는 이음새 바로 아래, 다음은 위, 그 밖에는 기존 빈자리 탐색을 쓴다.
+    const other=above?lineY+lineH+40:lineY-h-40;
+    if(other>=wrap.scrollTop+5&&other+h<wrap.scrollTop+wrap.clientHeight-5&&!overlaps(x,other)){
+      y=other;view.classList.toggle('above',!above);
+    }else{
+      const alternative=spot(w,h,{x,y:lineY+lineH+40,w:0,h:0});
+      x=alternative.x;y=alternative.y;view.classList.remove('above');
+    }
+  }
+  const stripe=Math.max(1.5,Math.round(2.5*plan.z));
+  const line={stripe,'joint-y':lineY-y,'joint-x':center-d/2-x-stripe,depth:d,'joint-height':lineH};
+  for(const [key,val] of Object.entries(line))view.style.setProperty('--'+key,val+'px');
+  Object.assign(view.style,{left:x+'px',top:y+'px'});
+  return {view,x,y,w,h};
+}
+function showJointPart(el,place,side,scale){
+  el.classList.add(side==='left'?'joinLeft':'joinRight');
+  el.style.zoom=scale;
+  el.style.left=place.x/scale+'px';
+  el.style.top=place.y/scale+'px';
+}
+// 한쪽 끝마다 그 방향의 합성만 연결한다. 입력 홈은 이 영역에 포함하지 않는다.
+let ports=[],joint=null;
+function drawPorts(){
+  if(!drag?.src||!joinOpen()||srcOf(drag.src)?.f?.k!=='i')return;
+  const from=drag.el,rect=from.getBoundingClientRect();
+  for(const fixed of blocks){
+    const dest='b:'+fixed.bid;
+    if(dest===drag.src||fixed.f?.k!=='i')continue;
+    const target=elOf(fixed.bid),z=Number(target.style.zoom)||1;
+    for(const action of joinActions(drag.src,dest)){
+      const side=action.left===drag.src?'left':'right';
+      const plan=jointPlan(srcEl(action.left),srcEl(action.right),fixed);
+      plan.left.bid=srcOf(action.left).bid;
+      plan.right.bid=srcOf(action.right).bid;
+      const sx=(drag.x-rect.left)/rect.width,sy=(drag.y-rect.top)/rect.height;
+      const size=lawSize(target),edge=side==='left'?0:size.w*z;
+      // 잡은 위치에서 맞물릴 곳까지의 거리. 좁은 판에서 미리보기가 밀려도 판정은 원래 양끝에 둔다.
+      const reach=(side==='left'?1-sx:sx)*rect.width-size.d*z;
+      const margin=Math.max(20,Math.min(38,plan.h*.46));
+      const inner=Math.min(size.d*z+4,size.w*z*.18);
+      const outer=Math.max(margin,reach+margin);
+      const y=size.cap*z+(sy-.5)*Math.max(0,rect.height-size.h*z);
+      const pad=document.createElement('i');
+      pad.className='edgePad';pad.setAttribute('aria-hidden','true');
+      Object.assign(pad.style,{left:(edge-(side==='left'?outer:inner))/z+'px',
+        top:(y-5)/z+'px',width:(outer+inner)/z+'px',height:(size.h+10/z)+'px'});
+      target.classList.add('gold');
+      target.appendChild(pad);
+      const mark=document.createElement('i');
+      mark.className='joinMark '+side;
+      mark.setAttribute('aria-hidden','true');
+      target.querySelector('.row').appendChild(mark);
+      ports.push({pad,mark,plan,action,side,target,from});
+    }
+  }
+}
+function hideJoint(){
+  if(!joint)return;
+  const {from,target,view,baseStyle}=joint;
+  view.remove();
+  from.classList.remove('joinSource');
+  target.classList.remove('joinLeft','joinRight','joinTarget');
+  target.style.cssText=baseStyle;
+  if(drag?.float){
+    drag.float.style.visibility='';
+  }
+  joint=null;
+}
+function paintJoint(port){
+  if(joint?.pad!==port?.pad)hideJoint();
+  if(!port||joint)return;
+  const {action,side,plan,target,from}=port;
+  const baseStyle=target.style.cssText;
+  const {view,x,y,w,h}=jointView(action,plan);
+  joint={...port,baseStyle,view,x,y,w,h};
+  if(from.dataset.b)from.classList.add('joinSource');
+  drag.float.style.visibility='hidden';
+  const moving=drag.float.cloneNode(true);
+  moving.classList.remove('floating','lift');
+  moving.classList.add('jointPart');
+  moving.style.cssText='';
+  view.appendChild(moving);
+  showJointPart(moving,{x:plan[side].x-x,y:plan[side].y-y},side,plan.z);
+  const fixed=side==='left'?'right':'left';
+  target.classList.add('joinTarget',fixed==='left'?'joinLeft':'joinRight');
+  const b=srcOf(action[fixed]);
+  const scale=Number(target.style.zoom)||1;
+  target.style.setProperty('--shift-x',(plan[fixed].x-b.x)/scale+'px');
+  target.style.setProperty('--shift-y',(plan[fixed].y-b.y)/scale+'px');
+  target.style.setProperty('--fit',plan.z/scale);
+}
+/** 홈의 원래 위치를 유지하며 끌어온 기계의 실제 외곽으로 펼친다. */
+const slotShapes=new WeakMap();
+let hoveredSlot=null;
+function reshapeSlot(hole,open){
+  let s=slotShapes.get(hole);
+  if(!s){
+    if(!open)return;
+    const mark=hole.querySelector(':scope > .tok.any');
+    if(!mark)return;
+    const {color,backgroundColor}=getComputedStyle(mark);
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 90 60');
+    svg.setAttribute('aria-hidden','true');
+    svg.classList.add('slotShape');
+    svg.innerHTML='<polygon/><polygon/>';
+    svg.style.fill=backgroundColor;
+    svg.style.color=color;
+    hole.appendChild(svg);
+    hole.classList.add('morphing');
+    s={svg,frame:0,fraction:0};
+    slotShapes.set(hole,s);
+  }
+  cancelAnimationFrame(s.frame);
+  hole.classList.toggle('retracting',!open);
+  const start=performance.now(),initial=s.fraction,target=open?1:0;
+  const duration=open?260:195;
+  function draw(now){
+    const t=simplifyMotion.matches||!hole.isConnected?1:Math.min(1,(now-start)/duration);
+    const f=s.fraction=initial+(target-initial)*(1-(1-t)**3);
+    const w=60+30*f;
+    const points=gap=>face(w,60,10*f,-gap).map(p=>p.join(',')).join(' ');
+    s.svg.firstElementChild.setAttribute('points',points(0));
+    s.svg.lastElementChild.setAttribute('points',points(4));
+    hole.style.setProperty('--shift',(w-60)/120*100+'%');
+    if(t<1)s.frame=requestAnimationFrame(draw);
+    else if(!open||!hole.isConnected){
+      s.svg.remove();slotShapes.delete(hole);
+      hole.classList.remove('morphing','retracting');
+      hole.style.removeProperty('--shift');
+    }
+  }
+  draw(start);
+}
+function hoverSlot(hole){
+  if(hoveredSlot===hole)return;
+  if(hoveredSlot)reshapeSlot(hoveredSlot,false);
+  hoveredSlot=hole;
+  const ghost=drag?.float;
+  ghost?.classList.remove('aboveSlot','belowSlot');
+  if(!hole)return;
+  if(hole.querySelector(':scope > .tok.any'))reshapeSlot(hole,true);
+  if(ghost){
+    const r=hole.getBoundingClientRect();
+    ghost.classList.add(r.top>ghost.getBoundingClientRect().height+50?'aboveSlot':'belowSlot');
+  }
+}
+function clearPorts(){
+  hideJoint();
+  for(const {pad,mark} of ports){pad.remove();mark.remove();}
+  ports=[];
+}
+// 기존 합성 연출의 임시 기계를 미리보기 자리에 배치한다.
+// 놓인 부품은 각각 독립적이며 다음으로 움직일 때 서로 따라가지 않는다.
+let placed=null;
+function jointPlacement(){
+  const temp=blocks.find(b=>b.temp),canvas=$('canvas');
+  if(temp&&joint&&temp.fill.every((f,i)=>f.f===srcOf(i?joint.action.right:joint.action.left)?.f)){
+    const {x,y,w,h,plan,view}=joint;
+    placed={temp,plan,x,y,w,h,view,width:canvas.clientWidth,result:joint.action.f};
+    for(const part of [plan.left,plan.right]){
+      const b=byId(part.bid);
+      if(b){b.x=part.x;b.y=part.y;}
+    }
+    view.classList.add('locked');
+    if(plan.left.bid&&plan.right.bid)view.querySelector('.jointPart')?.remove();
+    joint=null;
+  }
+  if(!placed)return;
+  const {plan,view,width}=placed;
+  const pair=[plan.left,plan.right];
+  const moved=pair.some(p=>p.bid&&(byId(p.bid)?.x!==p.x||byId(p.bid)?.y!==p.y));
+  const outputPresent=blocks.some(b=>b.f&&H.key(b.f)===H.key(placed.result));
+  if(moved||width!==canvas.clientWidth||(!temp&&(!outputPresent||pair.some(p=>!p.bid)))){
+    placed=null;return;
+  }
+  canvas.appendChild(view);
+  for(const side of ['left','right']){
+    const p=plan[side];
+    if(p.bid)showJointPart(elOf(p.bid),p,side,plan.z);
+  }
+}
+function measure(){
+  jointPlacement();
+  drawBlocks($('canvas'));
+  const limit=Math.max(110,$('canvas').clientWidth-22);
+  for(const b of blocks){
+    const el=elOf(b.bid);if(!el)continue;
+    if(b===placed?.temp){
+      const {x,y,w,h}=placed;
+      el.classList.add('joinCarrier');
+      Object.assign(el.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px'});
+      Object.assign(b,{x,y,w,h});
+      continue;
+    }
+    const onJoint=placed&&[placed.plan.left.bid,placed.plan.right.bid].includes(b.bid);
+    if(!onJoint)fitInside(el,limit);
+    b.w=el.getBoundingClientRect().width;b.h=el.getBoundingClientRect().height;
+    b.x=Math.max(5,Math.min(b.x,limit+12-b.w));
+    if(el.dataset.needs){
+      b.y=Math.max(25,b.y);
+      el.classList.toggle('labelRight',b.x+96>$('canvas').clientWidth);
+    }
+    const scale=Number(el.style.zoom)||1;
+    el.style.left=b.x/scale+'px';el.style.top=b.y/scale+'px';
+  }
+}
+function fitInside(el,limit){
+  if(!el)return;
+  el.style.zoom='';
+  const factor=Math.min(1,limit/Math.max(1,el.offsetWidth));
+  if(factor<.998)el.style.zoom=factor.toFixed(3);
+}
+/** 검사대가 다음 기계로 바뀔 때 방금 시험한 실물을 윗줄에 남긴다. */
+function fitSequence(area,bay){
+  const block=bay.querySelector('.bm');
+  if(!block)return;
+  const count=area.querySelectorAll('.feed.used').length;
+  const index=count-(block.querySelector('.hole.full')?1:0);
+  if(index===0)area.firstBench=block;
+  if(index===1&&area.firstBench&&!area.firstBench.isConnected){
+    area.querySelector('.usedFirst').replaceChildren(area.firstBench);
+    area.classList.add('next');
+  }
+}
+function fitGoal(){
+  drawBlocks($('goal'));
+  const goal=$('goal'), area=goal.querySelector('.gbench,.gpanel');
+  if(!area)return;
+  const bay=area.querySelector('.bay');
+  if(bay)fitInside(bay.querySelector('.bm'),bay.clientWidth-4);
+  const sequential=area.classList.contains('sequence');
+  if(sequential)fitSequence(area,bay);
+  const style=getComputedStyle(goal);
+  const row=style.flexDirection==='row';
+  const label=goal.querySelector('.glab');
+  const maxW=goal.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-(row?label.offsetWidth+16:0);
+  fitInside(area,Math.max(108,maxW));
+  const maxH=$('wrap').parentElement.parentElement.clientHeight-label.offsetHeight-
+    parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.rowGap)*(sequential?2:1)-
+    (sequential?goal.lastElementChild.offsetHeight:0);
+  if(!row&&maxH>48&&area.getBoundingClientRect().height>maxH)area.style.zoom=maxH/area.offsetHeight;
+}
+function trayButtons(){
+  const inv=$('inv');
+  $('left').disabled=inv.scrollLeft<2;
+  $('right').disabled=inv.scrollLeft+inv.clientWidth>=inv.scrollWidth-2;
+}
+function turnShelf(direction){
+  const inv=$('inv'), base=inv.getBoundingClientRect();
+  const ordered=Array.from(inv.querySelectorAll('.blk')).map(el=>el.getBoundingClientRect()).sort((a,b)=>a.left-b.left);
+  const next=direction>0?ordered.find(r=>r.right>base.right-3):ordered.reverse().find(r=>r.left<base.left+3);
+  const dx=next?(direction>0?next.left-base.left-14:next.right-base.right+14):direction*inv.clientWidth;
+  inv.scrollBy({left:dx,behavior:simplifyMotion.matches?'instant':'smooth'});
+}
+$('left').onclick=()=>turnShelf(-1);
+$('right').onclick=()=>turnShelf(1);
+$('inv').addEventListener('scroll',trayButtons,{passive:true});
+function jointLesson(){
+  const [a,b]=LEVELS[joinAt].facts.map(P);
+  const c=P(LEVELS[joinAt].goal);
+  const block=f=>showBlock({f,area:'facts'});
+  return '<div class="joinExample"><div class="joinPair">'+block(a)+block(b)+'</div><strong>새 법칙</strong>'+block(c)+'</div>';
+}
+function fitShelf(){
+  fitPacking();
+  const example=$('veil')?.querySelector('.joinExample');
+  if(example){
+    const pair=example.querySelector('.joinPair');
+    pair.firstElementChild.classList.add('joinLeft');
+    pair.lastElementChild.classList.add('joinRight');
+    drawBlocks(example);
+    const available=example.clientWidth-8;
+    pair.style.zoom='';
+    const width=Array.from(pair.children).reduce((w,el)=>w+el.offsetWidth,0);
+    if(width>available)pair.style.zoom=available/width;
+  }
+  const tray=$('tray'), inv=$('inv');
+  const width=tray.clientWidth;
+  drawBlocks(inv);
+  const maxHeight=Math.max(78,Math.min(122,innerHeight*.34-54));
+  inv.querySelectorAll('.blk').forEach(el=>{
+    fitInside(el,Math.min(464,width-104));
+    if(el.getBoundingClientRect().height>maxHeight)el.style.zoom=maxHeight/el.offsetHeight;
+  });
+  const total=Array.from(inv.children).reduce((n,el)=>n+el.offsetWidth,0);
+  tray.classList.toggle('overflowing',total+24>width);
+  trayButtons();
+  fitGoal();
+  const v=$('veil')?.querySelector('.show > .blk');
+  if(v){drawBlocks(v);fitInside(v,Math.min(innerWidth-84,438));}
+}
+
+function revealHint(el) {
+  if(!el)return;
+  glow(el);
+  const inv=el.closest('#inv');
+  if(inv){
+    const a=el.getBoundingClientRect(),r=inv.getBoundingClientRect();
+    if(a.left<r.left+6||a.right>r.right-6)inv.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+  }
+  const b=el.closest('[data-b]');
+  if(b)ensureVisible(byId(b.dataset.b));
+}
+
+// 부품함에서 꺼내는 것과 같은 실제 기계다. 되돌려 놓거나 다른 풀이에 써도 된다.
+function beginBoard() {
+  const l=LEVELS[L], ready=newCourse?ndFirst():l.axiom?'a:'+l.axiom:l.ready;
+  blocks=[];
+  render();
+  if(ready)takeOut(ready);
+  else guide();
+}
+const madeCount = () => blocks.filter(b => b.area === 'made').length;
+const elOf = bid => document.querySelector(`[data-b="${bid}"]`);
+const invEl = id => document.querySelector(`[data-inv="${id}"]`);
+const holeEl = (bid, j) => document.querySelector(`[data-drop="hole:${bid}:${j}"]`);
+function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function flash(el) { if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+/** 비어 있는 자리 찾기: 만든 블록 오른쪽부터, 안 되면 아래로. */
+function spot(w, h, near) {
+  const W = $('canvas').clientWidth, hit = (x, y) => overlapsBlock(x,y,w,h,14);
+  const xs = [near.x + near.w + 26, near.x, 22];
+  for (let dy = 0; dy < 3000; dy += 12) for (const x0 of xs) {
+    const x = Math.max(8, Math.min(x0, W - w - 8)), y = near.y + dy;
+    if (!hit(x, y)) return { x, y };
+  }
+  return { x: 22, y: near.y + near.h + 20 };
+}
+/**
+ * 블록 모양을 한 자리에서 다른 자리로 옮긴다. 가운데끼리 맞추고, 크기는 가로세로 같은 비율로만 바꿔 글자가 늘어나지 않게 한다.
+ * into: 칸이나 보일 것 속으로 들어가듯 작아지며 흐려진다.
+ */
+async function fly(fromRect, toRect, html, ms = 240, into = false) {
+  if (simplifyMotion.matches) return;
+  const g = document.createElement('div');
+  g.className = 'flyer'; g.innerHTML = html;
+  const inner = g.firstElementChild;
+  inner.style.position = 'relative'; inner.style.left = inner.style.top = '0';
+  inner.classList.remove('pop', 'back', 'sel', 'hint', 'inhand','lift');
+  // 제작대와 검사대 모두 지금 켜져 있는 출력의 실제 위치에서 출발한다.
+  const port=document.querySelector(into
+    ? '#goal .bay>.bm.run>.row>.outp.lit'
+    : '#canvas>.run:not(.joinCarrier)>.row>.outp.lit');
+  if(port?.firstElementChild)fromRect=port.firstElementChild.getBoundingClientRect();
+  if(port?.firstElementChild?.matches('.lawSample')&&inner.matches('.blk.mach'))g.classList.add('lawFlight');
+  return carry(g,fromRect,toRect,ms,into,port);
+}
+async function carry(g,fromRect,toRect,ms,into,port){
+  document.body.appendChild(g);
+  drawBlocks(g);
+  const r = g.getBoundingClientRect();
+  const cx = fromRect.left + fromRect.width/2, cy = fromRect.top + fromRect.height/2;
+  // 반납이나 검사 연출이 아닌 입력만 펼쳐진 홈의 실제 크기를 따른다.
+  const socket=into&&document.querySelector('#canvas .hole.taking>.slotShape');
+  if(socket)toRect=socket.getBoundingClientRect();
+  const dx = toRect.left + toRect.width/2 - cx, dy = toRect.top + toRect.height/2 - cy;
+  Object.assign(g.style, { left: cx-r.width/2+'px', top: cy-r.height/2+'px', transformOrigin:'center' });
+  const start = Math.min(1.08,fromRect.width/r.width,fromRect.height/r.height);
+  const scale = Math.max(into&&!socket ? .42 : .1,Math.min(1,toRect.width/r.width,toRect.height/r.height));
+  if(port)port.classList.add('ejected');
+  try{
+    const distance=Math.hypot(dx,dy);
+    const travel=Math.round(Math.min(ms*2.4,ms*1.14+Math.sqrt(distance)*12));
+    const pose=(x,y,z)=>`translate3d(${x}px,${y}px,0) scale(${z})`;
+    const frames=[{transform:pose(0,0,start),opacity:1,easing:port?'cubic-bezier(.2,.7,.35,1)':travelEase}];
+    if(port){
+      const lift=Math.min(cy-fromRect.height/2-4,Math.min(32,fromRect.height*.54));
+      const sx=dx*.12,sy=dy*.1-Math.max(0,lift);
+      const pop=Math.min(start*1.18,Math.max(start,scale)*1.12);
+      frames.push({transform:pose(sx,sy,pop),offset:.32,
+        opacity:1,easing:'cubic-bezier(.36,.05,.25,1)'});
+    }
+    const destination={transform:pose(dx,dy,scale)};
+    if(into)frames.push({...destination,opacity:1,offset:.88});
+    frames.push({...destination,opacity:into?0:1,offset:1});
+    const duration=travel+(port?180:0);
+    await movePart(g,frames,duration);
+  }finally{
+    port?.classList.remove('ejected');
+    g.remove();
+  }
+}
+
+// ===== 수 두기 =====
+// src: 'b:<bid>'(판 위 블록) 또는 'i:<id>'(인벤토리).
+const srcOf = src => (src[0] === 'b' ? byId(src.slice(2)) : invOf(src.slice(2)));
+const srcEl = src => (src[0] === 'b' ? elOf(src.slice(2)) : invEl(src.slice(2)));
+/** 놓을 수 있는지만 본다. */
+function tryDrop(src, spec) {
+  const b = srcOf(src), [tk, mid, j] = spec.split(':');
+  if (!b) return null;
+  if (tk === 'inv') return src[0] === 'b' && b.src ? { back: true } : null;
+  if (!isF(b)) return null;
+  if (tk === 'goal') return (newCourse?nd.accepts(b.proof):H.fits(b.f, goalF())) ? { goal: true } : null;
+  if (tk === 'hole') {
+    if (src === 'b:' + mid) return null;
+    const mb = byId(mid);
+    if(!mb || mb.fill[+j])return null;
+    const m = machine(mb), fl = mb.fill.slice(); fl[+j] = { bid: src[0] === 'b' ? b.bid : null, proof:b.proof, f: b.f };
+    if (!unifyFill(m, fl)) return null;
+    return { mb, fl, done: fl.every(Boolean) };
+  }
+  return null;
+}
+/** 블록을 어딘가에 놓았다. at: 놓은 화면 자리(끌기일 때). */
+async function drop(src, spec, at) {
+  if (won || busy) return;
+  const b = srcOf(src), r = tryDrop(src, spec);
+  const [tk, mid, j] = spec.split(':');
+  if(newCourse&&tk==='goal'&&nd.check(b.proof)?.open.length){
+    shake($('ndInputs'));if(at)await goHome(src,at);
+    say('임시 입력 번호가 남았어요. 같은 번호의 결과 칸에 놓아 기계로 만드세요.','bad');return;
+  }
+  const tEl = tk === 'goal' ? $('goal') : tk === 'inv' ? $('inv') : holeEl(mid, j);
+  if (!r && tk === 'goal' && opt.bench && goalF().k === 'i' && b && isF(b) && b.f.k === 'i') {
+    // 검사대는 틀린 기계도 시험해 보고, 어디서 막히는지 보여 준다.
+    sel = null; clearHint(); const t = ++tok; busy = true;
+    await benchRun(b.f, at || srcEl(src).getBoundingClientRect(), src[0] === 'b' ? blockHtml(b) : blockHtml(b, 'show'), t);
+    if (t !== tok) return;
+    if (at && src[0] === 'b') { b.x = b.pick.x; b.y = b.pick.y; }
+    busy = false; render();say('검사대를 통과하지 못했어요. 목표와 앞뒤 글자를 맞춰요.','bad'); if (src[0] === 'b') elOf(b.bid)?.classList.add('back');
+    return;
+  }
+  if (!r) {
+    shake(tEl);if(at)await goHome(src,at);else shake(srcEl(src));
+    say(tk==='goal'?'목표와 달라요. 글자와 화살표를 확인해요.':'판에서 만든 부품은 그대로 남아요.','bad');return;
+  }
+  sel = null; clearHint();
+  const t = ++tok; busy = true;
+  const html = src[0] === 'b' ? blockHtml(b) : blockHtml(b, 'show'), from = at || srcEl(src).getBoundingClientRect();
+  if (r.back) {
+    // 꺼낸 공리·정리를 인벤토리에 돌려놓는다.
+    blocks = blocks.filter(x => x !== b); render();
+    const home = invEl(b.src);
+    await fly(from, (home || $('inv')).getBoundingClientRect(), html, 320, true);
+    if(t===tok)busy=false; return;
+  }
+  if (r.goal) {
+    if (opt.bench && goalF().k === 'i' && b.f.k === 'i') {
+      const ok = await benchRun(b.f, from, html, t);
+      if (t !== tok) return;
+      if (!ok) { busy = false; render(); return; }
+    } else await fly(from, $('goal').querySelector('.gpanel > *, .bay').getBoundingClientRect(), html, 360, true);
+    if (t !== tok) return;
+    won=true;if(!trial){solved.add(L);progress.save(solved,L);}render();await pause(pace.complete);
+    if(t===tok){busy=false;win();}
+    return;
+  }
+  // 블록이 칸 속으로 들어가고, 칸에는 넣은 것이 찍힌다. 판 위의 블록은 원래 자리로 돌아온다(몇 번이든 쓸 수 있다).
+  await fly(from, (tEl.querySelector('.tok, .chip') || tEl).getBoundingClientRect(), html, 300, true);
+  if (t !== tok) return;
+  r.mb.fill = r.fl;
+  if (at && src[0] === 'b') { b.x = b.pick.x; b.y = b.pick.y; }
+  render(); if (src[0] === 'b') elOf(b.bid)?.classList.add('back');
+  if (!r.done) { busy=false; say('남은 점선 홈에 맞는 부품을 넣어요.');guide();return; }
+  await produce(r.mb, t);
+}
+/** 놓을 수 없는 곳에 놓으면 집었던 자리로 돌아간다. */
+async function goHome(src, at) {
+  if (src[0] === 'i') { const e = invEl(src.slice(2)); if (e) await fly(at, e.getBoundingClientRect(), blockHtml(invOf(src.slice(2)), 'show'), 260); return; }
+  const b = byId(src.slice(2));
+  if (!b?.pick) return;
+  b.x = b.pick.x; b.y = b.pick.y;
+  const html = blockHtml(b);
+  render();
+  const e = elOf(b.bid); e.style.visibility = 'hidden';
+  await fly(at, e.getBoundingClientRect(), html, 300);
+  e.style.visibility = '';
+}
+/** 인벤토리에서 꺼내 판의 한 자리에 둔다. */
+function takeOut(id, x, y) {
+  const t = invOf(id);
+  const { id: _, ...rest } = t;
+  const b = newBlock({ ...rest, fresh: false, src: id });
+  const W = $('canvas').clientWidth;
+  blocks.push(b); render();
+  // 처음 꺼내 둔 기계 오른쪽에 결과가 나올 자리를 남긴다. 좁은 판에서는 아래쪽을 비운다.
+  const narrow=W-b.w<240;
+  x ??= (W-b.w)*(narrow ? .5 : .32);
+  y ??= ($('wrap').clientHeight-b.h)*(narrow ? .24 : .38);
+  b.x = Math.max(4, Math.min(x, W - b.w - 4)); b.y = Math.max(4, y); b.home = { x: b.x, y: b.y };
+  render(); elOf(b.bid)?.classList.add('pop');
+  guide();
+}
+/** 칸이 다 차면: 빛이 화살표를 따라 흐르고, 나오는 칸에서 새 블록이 튀어나와 빈자리로 간다. */
+async function produce(mb,t,joining=null) {
+  const m=machine(mb), s=unifyFill(m,mb.fill);
+  const shown=joining ? joining.result.shown : H.canon(H.subst(H.rename(m.out,'r'),s,true));
+  const f=H.strip(shown), me=elOf(mb.bid);
+  await pause(pace.input); if (t!==tok) return;
+  me?.classList.add('run');
+  await pause(pace.signal); if (t!==tok) return;
+  const outEl=me.querySelector('.outp');
+  outEl.classList.add('lit');
+  const proof=newCourse?nd.apply(mb.proof,mb.fill[0].proof):null;
+  const k=H.key(f), same=blocks.find(b=>isF(b)&&H.key(b.f)===k&&ndSame(b,proof));
+  const nb=same||newBlock({f,shown,proof,area:'made',from:mb.fill.slice(),maker:mb.bid,combined:!!joining,tag:joining?'합성':undefined});
+  const o=outEl.getBoundingClientRect();
+  const popHtml=blockHtml(nb,'show');
+  if(!same){
+    const g=document.createElement('div');
+    g.className='flyer';g.style.visibility='hidden';g.innerHTML=popHtml;
+    g.firstElementChild.style.position='relative';document.body.appendChild(g);
+    fitInside(g.firstElementChild,Math.max(110,$('canvas').clientWidth-22));
+    const gr=g.getBoundingClientRect();g.remove();
+    const p=joining?
+      {x:Math.max(10,mb.x+(mb.w-gr.width)/2),y:Math.max(10,mb.y+(mb.h-gr.height)/2)}:
+      homeNear(gr.width,gr.height,mb);
+    Object.assign(nb,p,{w:gr.width,h:gr.height,home:{...p}});
+    const canvas=$('canvas');
+    canvas.style.height = Math.max(canvas.offsetHeight,p.y+gr.height+48)+'px';
+  }
+  await pause(pace.output); if (t!==tok) return;
+  ensureVisible(nb);
+  const c=$('canvas').getBoundingClientRect();
+  const dest=same?elOf(same.bid).getBoundingClientRect():{left:c.left+nb.x,top:c.top+nb.y,width:nb.w,height:nb.h};
+  await fly(o,dest,popHtml,265);
+  if(t!==tok)return;
+  mb.fill=m.ins.map(()=>null);
+  if(joining) blocks=blocks.filter(b=>b!==mb);
+  if(!same){blocks.push(nb);history.push(nb.bid);}
+  busy=false;lastResult=f;sel=null;render();
+  const node=elOf(nb.bid);
+  if(same)flash(node);else node?.classList.add('land');
+  if(newCourse){ndResult(nb,same);return;}
+  const ready=H.fits(f,goalF());
+  const message=ready?(goalF().k==='i'&&opt.bench?'검사대에 놓아 보세요.':'목표에 놓아 보세요.'):
+    f.k==='i'?'새 기계가 나왔어요.':'새 부품이 나왔어요.';
+  say(same?'이미 만든 부품이에요.':message,'ok');
+  guide();
+}
+
+// ===== 검사대 =====
+const opt = { bench: true };
+const BAYMARK = '<span class="baymark">여기에 놓기</span>';
+/** 목표 식을 검사대로 나눈다: 차례로 넣어 볼 것들과 마지막에 나와야 할 것. */
+function benchOf(g) { const feeds = []; while (g.k === 'i') { feeds.push(g.a); g = g.b; } return { feeds, want: g }; }
+const benchMach = (a, b, full) => `<div class="blk mach rule bm"><div class="row"><div class="ins"><div class="hole${full ? ' full' : ''}">${slot(a, full ? 'solid' : 'ghost')}</div></div><div class="wire to"></div><div class="outp">${slot(b, 'ghost')}</div></div></div>`;
+/** 꽂은 기계를 시험한다: 넣어 볼 것을 차례로 넣어 돌리고, 마지막에 나온 것을 나와야 할 것과 맞춘다. 통과하면 true. */
+async function benchRun(f, from, html, t) {
+  const { feeds, want } = benchOf(goalF());
+  const bay = $('goal').querySelector('.bay');
+  await fly(from, bay.getBoundingClientRect(), html, 320, true);
+  if (t !== tok) return false;
+  let c = H.strip(f);
+  for (let i = 0; i < feeds.length && c.k !== 'v'; i++) {
+    if (c.k !== 'i') { bay.innerHTML = slot(c, 'solid'); $('goal').classList.add('bad'); shake(bay); await pause(pace.incorrect); $('goal').classList.remove('bad'); return false; }
+    bay.innerHTML = benchMach(c.a, c.b, false);fitGoal();
+    await showBenchStep(bay,i); if (t !== tok) return false;
+    const fe = $('goal').querySelector(`.feed[data-i="${i}"]`), hole = bay.querySelector('.hole');
+    await fly(fe.getBoundingClientRect(), hole.firstElementChild.getBoundingClientRect(), slot(feeds[i], 'solid'), 320, true);
+    if (t !== tok) return false;
+    fe.classList.add('used');
+    const s = H.unify(c.a, feeds[i], {});
+    if (!s) { hole.classList.add('bad'); shake(hole); await pause(pace.incorrect); return false; }
+    // 들어간 자리에 넣은 것이 찍히고(바뀐 글자는 노랗게), 기계가 돈다.
+    bay.innerHTML = benchMach(H.subst(c.a, s, true), H.subst(c.b, s, true), true);
+    fitGoal();
+    const m = bay.querySelector('.bm');
+    await pause(pace.input); if (t!==tok) return false;
+    m.classList.add('run');
+    await pause(pace.signal); if (t!==tok) return false;
+    m.querySelector('.outp').classList.add('lit');
+    await pause(pace.output); if (t !== tok) return false;
+    c = H.subst(c.b, s, false);
+  }
+  const wantEl = $('goal').querySelector('.want'), outEl = bay.querySelector('.outp > *') || bay.firstElementChild;
+  await fly(outEl.getBoundingClientRect(), wantEl.firstElementChild.getBoundingClientRect(), slot(c, 'solid'), 340, true);
+  if (t !== tok) return false;
+  const ok = !!H.unify(c, want, {});
+  wantEl.classList.add(ok ? 'ok' : 'bad'); if (!ok) shake(wantEl);
+  await pause(ok ? pace.correct : pace.incorrect);
+  return ok;
+}
+
+function renderOpts() {
+  $('opts').style.display=goalF().k==='i'?'flex':'none';
+  const e=$('opts').querySelector('[data-opt=bench]');
+  e.classList.toggle('on',opt.bench);e.setAttribute('aria-pressed',String(opt.bench));
+}
+$('opts').onclick=e=>{
+  if(!busy&&e.target.closest('[data-opt=bench]')){opt.bench=!opt.bench;render();}
+};
+$('joinBadge').onclick=()=>{
+  if(busy||!joinRule()||$('veil'))return;
+  const v=veil('<h3>법칙 합성</h3><div class="show">'+showBlock(joinRule())+'</div>'+
+    '<p>P → Q와 Q → R처럼 끝과 시작이 같으면 두 법칙을 겹쳐 보세요.</p>'+
+    '<p>새 법칙 P → R이 나와요. 여기에 P를 넣으면 R을 만들 수 있어요.</p>'+
+    '<button class="btn" id="go">계속하기</button>');
+  v.querySelector('#go').onclick=()=>v.remove();
+};
+// ===== 끌기와 누르기 =====
+let drag = null, over = null;
+const pieceId=el=>el?.dataset.b?'b:'+el.dataset.b:el?.dataset.inv?'i:'+el.dataset.inv:null;
+// 끈 부품이 재료다. 부품함의 홈은 판에 꺼내기 전이라 data-drop이 없다.
+function acceptsInput(src,hole){
+  const key=pieceId(hole.closest('[data-b],[data-inv]'));
+  if(!key||key===src||hole.classList.contains('full'))return false;
+  if(hole.dataset.drop)return !!tryDrop(src,hole.dataset.drop);
+  const item=srcOf(src),m=machine(srcOf(key));
+  if(!item?.f||!m)return false;
+  const fill=m.ins.map(()=>null);
+  fill[Array.from(hole.parentElement.children).indexOf(hole)]={f:item.f};
+  return !!unifyFill(m,fill);
+}
+// 같은 결과가 나오더라도 왼쪽과 오른쪽을 각각 맞물릴 수 있어야 한다.
+function joinActions(from,to){
+  const law=joinRule(),choices=[];
+  if(!law||from===to||srcOf(from)?.f?.k!=='i'||srcOf(to)?.f?.k!=='i')return choices;
+  for(const [left,right] of [[from,to],[to,from]]){
+    const result=H.useRule(law,[srcOf(left).f,srcOf(right).f]);
+    if(result?.f)choices.push({type:'join',left,right,f:result.f});
+  }
+  return choices;
+}
+/**
+ * 잇기: 맞물린 자리에서 이음새가 빛나고, 가운데의 같은 부분(P → Q의 Q와 Q → R의 Q)이 사라지며
+ * 두 몸체가 하나로 붙어 P → R만 남는다. 그 뒤 빈자리로 옮겨 간다. 재료 두 개는 판에 그대로 남는다(4.2절).
+ */
+async function combineLaws(action,origin) {
+  const law=joinRule();
+  if(!law||busy||won)return;
+  const keys=[action.left,action.right],parts=keys.map(srcOf);
+  const result=H.useRule(law,parts.map(b=>b.f));
+  if(!result?.f)return;
+  const t=++tok;busy=true;sel=null;clearHint();
+  // 판 위의 재료는 합치면 판에서 빠진다(인벤토리의 부품은 그대로 있다). 되돌리기로 돌아온다.
+  const used=[...new Set(parts.filter(b=>b.bid))];
+  const proof=newCourse?nd.join(parts[0].proof,parts[1].proof):null;
+  const f=H.strip(result.shown),same=blocks.find(b=>isF(b)&&!used.includes(b)&&H.key(b.f)===H.key(f)&&ndSame(b,proof));
+  const nb=same||newBlock({f,proof,shown:result.shown,area:'made',combined:true,tag:'합성'});
+  // 끌던 중 맞물린 자리를 그대로 쓴다. 없으면 판 위의 기계 옆에서 맞물린다.
+  const fixedKey=keys.find(k=>k[0]==='b'&&k!==origin?.key)||keys.find(k=>k[0]==='b');
+  const plan=joint&&joint.action.left===action.left&&joint.action.right===action.right?joint.plan
+    :jointPlan(srcEl(action.left),srcEl(action.right),srcOf(fixedKey));
+  clearPorts();
+  const originals=parts.filter(b=>b.bid).map(b=>elOf(b.bid)).filter(Boolean);
+  originals.forEach(el=>{el.style.visibility='hidden';});
+  say(formula(parts[0].f)+'  +  '+formula(parts[1].f)+'  ·  합성 중');
+  const stage=document.createElement('div');
+  stage.className='mergeFlight';stage.setAttribute('aria-hidden','true');
+  stage.innerHTML=blockHtml(parts[0],'show')+blockHtml(parts[1],'show')+blockHtml(nb,'show')+'<i class="mergeSeam"></i>';
+  $('canvas').appendChild(stage);
+  const [left,right,joined]=stage.querySelectorAll(':scope>.blk'),seam=stage.querySelector('.mergeSeam');
+  left.classList.add('joinLeft');right.classList.add('joinRight');joined.classList.add('mergeResult');
+  for(const [el,p] of [[left,plan.left],[right,plan.right],[joined,plan.left]])
+    Object.assign(el.style,{zoom:plan.z,left:p.x/plan.z+'px',top:p.y/plan.z+'px'});
+  const stripe=Math.max(1.5,Math.round(2.5*plan.z));
+  seam.style.setProperty('--stripe',stripe+'px');
+  Object.assign(seam.style,{left:plan.center-plan.d/2-stripe+'px',top:plan.y+'px',width:plan.d+2*stripe+'px',height:plan.h+'px'});
+  drawBlocks(stage);
+  // 화면 좌표의 차이를 그 블록 안쪽 좌표로 바꾼다(zoom 반영).
+  const local=el=>el.offsetWidth/Math.max(1,el.getBoundingClientRect().width);
+  const part=(el,q)=>el.querySelector(':scope>.row>'+q);
+  const mid=el=>{const r=el.querySelector(':scope>.row').getBoundingClientRect();return r.top+r.height/2;};
+  // 합친 기계는 P 자리를 왼쪽 기계와 맞추고, 가로줄 높이를 이음새에 맞춘다.
+  joined.style.top=plan.left.y/plan.z+(mid(left)-mid(joined))*local(joined)+'px';
+  const from=part(right,'.outp').getBoundingClientRect(),to=part(joined,'.outp').getBoundingClientRect();
+  const shift=`translate(${(to.left-from.left)*local(right)}px,${(to.top+to.height/2-from.top-from.height/2)*local(right)}px)`;
+  if(!simplifyMotion.matches){
+    const runs=[],D=1750;
+    const play=(el,frames)=>el&&runs.push(el.animate(frames,{duration:D,fill:'both'}));
+    const gone=(a,b)=>[{opacity:1,transform:'none',offset:0},{opacity:1,transform:'none',offset:a,easing:'ease-in'},
+      {opacity:0,transform:'scale(.3)',offset:b},{opacity:0,transform:'scale(.3)',offset:1}];
+    // 1. 이음새가 빛난다. 2. 가운데의 Q 두 개와 뒤 기계의 화살표가 접히며, 뒤 기계가 앞으로 붙는다.
+    play(seam,[{opacity:1,scale:'1 1',offset:0},{background:'#fff7c6',scale:'1.15 1.06',offset:.12},
+      {opacity:1,scale:'1 1',offset:.24},{opacity:0,scale:'.4 1',offset:.46},{opacity:0,offset:1}]);
+    play(part(left,'.outp'),gone(.24,.5));
+    play(part(right,'.ins'),gone(.24,.48));
+    play(part(right,'.wire'),gone(.27,.5));
+    // 뒤 기계는 앞 기계의 Q가 있던 곳부터만 보인다. 그래서 앞으로 붙어도 P와 화살표를 덮지 않는다.
+    const q=part(left,'.outp').getBoundingClientRect().left,r=right.getBoundingClientRect().left;
+    const cut=x=>`polygon(${Math.max(0,x)}px -40px,300% -40px,300% 300%,${Math.max(0,x)}px 300%)`;
+    const open=cut((q-r)*local(right)),shut=cut((q-r-(to.left-from.left))*local(right));
+    play(right,[{transform:'none',clipPath:open,offset:0},{transform:'none',clipPath:open,offset:.28,easing:travelEase},
+      {transform:shift,clipPath:shut,offset:.62},{transform:shift,clipPath:shut,offset:1}]);
+    // 3. 두 몸체의 경계가 사라지고 P → R 한 대만 남는다.
+    for(const el of [left,right])play(el,[{opacity:1,offset:0},{opacity:1,offset:.6},{opacity:0,offset:.8},{opacity:0,offset:1}]);
+    play(joined,[{opacity:0,offset:0},{opacity:0,offset:.58},{opacity:1,offset:.78},{opacity:1,offset:1}]);
+    await Promise.allSettled(runs.map(a=>a.finished));
+    if(t!==tok){stage.remove();return;}
+  }
+  // 4. 남은 P → R은 맞물린 자리에 그대로 놓인다. 재료는 다시 나타나지 않는다.
+  const start=joined.getBoundingClientRect(),popHtml=blockHtml(nb,'show'),c=$('canvas').getBoundingClientRect();
+  if(!same){
+    const g=document.createElement('div');
+    g.className='flyer';g.style.visibility='hidden';g.innerHTML=popHtml;
+    g.firstElementChild.style.position='relative';document.body.appendChild(g);
+    const W=$('canvas').clientWidth;
+    fitInside(g.firstElementChild,Math.max(110,W-22));
+    const gr=g.getBoundingClientRect();g.remove();
+    const p={x:Math.round(Math.max(8,Math.min(start.left-c.left,W-gr.width-8))),
+      y:Math.round(Math.max(8,start.top-c.top+(start.height-gr.height)/2))};
+    Object.assign(nb,p,{w:gr.width,h:gr.height,home:{...p},used});
+    const canvas=$('canvas');
+    canvas.style.height=Math.max(canvas.offsetHeight,p.y+gr.height+48)+'px';
+  }
+  const dest=same?elOf(same.bid).getBoundingClientRect():{left:c.left+nb.x,top:c.top+nb.y,width:nb.w,height:nb.h};
+  stage.remove();
+  await fly(start,dest,popHtml,same?300:160);
+  if(t!==tok)return;
+  blocks=blocks.filter(b=>!used.includes(b));
+  if(!same){blocks.push(nb);history.push(nb.bid);}
+  else if(used.length)history.push({used});
+  busy=false;lastResult=f;sel=null;render();
+  const node=elOf(nb.bid);
+  if(same)flash(node);else node?.classList.add('land');
+  if(newCourse){ndResult(nb,same);return;}
+  say((same?'이미 만든 부품이에요.':'새 법칙  '+formula(f))+(H.fits(f,goalF())?'  ·  목표에 놓아요.':
+    LEVELS[L].at==='2-2'?'  ·  이제 P를 넣어요.':''),'ok');
+  guide();
+}
+function perform(choice,origin) {
+  if(choice.type==='close')return ndClose(choice,origin);
+  if(choice.type==='join')return combineLaws(choice,origin);
+  const {src,receiver,j}=choice;
+  sel=null;clearHint();
+  const at=origin?.key===src?origin.rect:srcEl(src).getBoundingClientRect();
+  const b=admit(receiver);
+  ensureVisible(b);
+  // 새로 꺼낸 기계도 같은 홈을 펼쳐 두고, drop이 채워진 칸을 그릴 때까지 유지한다.
+  if(srcOf(src).f?.k==='i'){
+    const hole=holeEl(b.bid,j);
+    if(hole.querySelector(':scope>.tok.any')){
+      hole.classList.add('taking');
+      reshapeSlot(hole,true);
+    }
+  }
+  if(src[0]==='b')srcOf(src).pick={x:srcOf(src).x,y:srcOf(src).y};
+  return drop(src,'hole:'+b.bid+':'+j,at);
+}
+function markCan(src){
+  for(const hole of document.querySelectorAll(':is([data-b],[data-inv])>.row>.ins>.hole')){
+    if(acceptsInput(src,hole)){
+      hole.classList.add('can');
+      hole.closest('.blk').classList.add('could');
+    }
+  }
+  $('goal').classList.toggle('can',!!tryDrop(src,'goal'));
+}
+const clearCan=()=>document.querySelectorAll('.can,.could,.gold,.aim,.miss,.receiving').forEach(e=>e.classList.remove('can','could','gold','aim','miss','receiving'));
+function targetAt(x,y,src) {
+  let el=document.elementFromPoint(x,y);
+  const binder=el?.closest('[data-bind]');
+  if(newCourse&&binder)return {el:binder,valid:true,choice:{type:'close',i:+binder.dataset.bind,src}};
+  // 다른 기계의 맞물림 여백이 실제 입력 홈을 가리지 않게 한다.
+  if(el?.classList.contains('edgePad')){
+    el=document.elementsFromPoint(x,y).find(node=>node.matches('[data-b]>.row>.ins>.hole'))||el;
+  }
+  const dest=el?.closest('[data-b],[data-inv]'),key=pieceId(dest);
+  if(key&&key!==src){
+    const hole=el.closest('.blk>.row>.ins>.hole');
+    if(hole){
+      const j=Array.from(hole.parentElement.children).indexOf(hole);
+      const choice=acceptsInput(src,hole)?{type:'feed',src,receiver:key,j}:null;
+      return {el:dest,key,hole,choice,valid:!!choice};
+    }
+    const port=ports.find(p=>p.pad===el&&p.from===drag.el);
+    if(port)return {el:dest,key,port,choice:port.action,valid:true};
+    return {el:dest,key,valid:false};
+  }
+  const dropEl=el?.closest('[data-drop]'),spec=dropEl?.dataset.drop;
+  if(spec==='goal'||spec==='inv')return {el:dropEl,spec,valid:!!tryDrop(src,spec)};
+  return {};
+}
+function dragHelp(src){
+  return srcOf(src)?.f?.k==='i'&&joinOpen()?'홈에 넣으면 입력, 양끝을 맞물리면 합성이에요.':'부품을 끌어서 기계의 홈이나 목표에 놓아요.';
+}
+function mismatch(src,dst){
+  if(dst.hole){
+    if(dst.hole.classList.contains('full'))return '채운 부품을 밖으로 끌어 홈을 비워요.';
+    if(dst.el.dataset.axiom==='S'&&srcOf(src).f)return '오른쪽에 작은 기계가 보이는 부품을 찾아보세요.';
+    return '이 홈에는 들어가지 않아요.';
+  }
+  if(srcOf(src)?.f?.k==='i'&&srcOf(dst.key)?.f?.k==='i'){
+    if(dst.el.classList.contains('could'))return dragHelp(src);
+    if(!joinOpen())return newCourse?'입력은 왼쪽 홈에 놓아요. 양끝 맞물림은 4장 보스 뒤에 열려요.':'법칙 합성은 1-10을 푼 뒤 열려요.';
+    if(dst.key[0]==='i')return '합성하려면 기계 하나를 먼저 판에 꺼내요.';
+    return dst.el.classList.contains('gold')?'노란 끝에 다른 기계의 끝을 맞춰요.':'두 기계의 끝이 서로 맞지 않아요.';
+  }
+  return '부품을 기계 왼쪽의 홈으로 끌어 놓아요.';
+}
+// 현재 손에 든 부품이 정하는 칸만 바꾼다. 포장을 합치기에 대면 처음과 끝의 빗금도 같아진다.
+// 홈의 크기나 실제 fill은 건드리지 않고, 취소하거나 다른 곳으로 옮기면 원래 무늬로 돌린다.
+let matchedRow=null;
+function previewLetters(hole){
+  if(matchedRow){
+    for(const el of matchedRow.querySelectorAll('[data-original]')){
+      el.dataset.blank=el.dataset.original;
+      delete el.dataset.original;
+      delete el.dataset.fit;
+    }
+    markBlanks(matchedRow);
+    matchedRow=null;
+  }
+  if(!hole)return;
+  const block=hole.closest('[data-b],[data-inv]'), f=srcOf(pieceId(block))?.f;
+  if(!f||!block.querySelector('[data-blank]'))return;
+  const m=machine({f:H.canon(f)}), s=unifyFill(m,[{f:srcOf(drag.src).f}]);
+  if(!s)return;
+  matchedRow=block.querySelector(':scope>.row');
+  for(const el of matchedRow.querySelectorAll('[data-blank]')){
+    const n=el.dataset.blank;
+    const value=H.subst(H.rename({k:'v',n},'r'),s);
+    if(value.k!=='a'&&value.k!=='v')continue;
+    el.dataset.original=n;
+    if(value.k==='a')el.dataset.fit=value.n;
+    else el.dataset.blank=value.n;
+  }
+  markBlanks(matchedRow);
+}
+function preview(dst){
+  if(over!==dst.el){over?.classList.remove('aim','miss');over=dst.el;}
+  paintJoint(dst.port);
+  const hole=dst.valid&&dst.hole?dst.hole:null;
+  if(drag.hole!==hole){
+    drag.hole?.classList.remove('receiving');
+    hole?.classList.add('receiving');
+    drag.hole=hole;
+    previewLetters(hole);
+    hoverSlot(srcOf(drag.src)?.f?.k==='i'?hole:null);
+  }
+  if(over){
+    over.classList.toggle('aim',dst.valid);
+    over.classList.toggle('miss',!dst.valid&&!!dst.hole);
+  }
+  const text=dst.choice?.type==='close'?ndCloseText(dst.choice):!over?dragHelp(drag.src):
+    dst.spec==='goal'&&newCourse&&nd.check(srcOf(drag.src).proof)?.open.length?'아직 임시 입력에 기대고 있어요. 먼저 기계로 묶어 주세요.':
+    dst.spec==='goal'?(dst.valid?'목표에 놓으면 완성해요.':'목표와 글자가 달라요.'):
+    dst.spec==='inv'?(dst.valid?'부품함으로 돌려놓아요.':'만든 부품은 판에 남아요.'):
+    !dst.valid?mismatch(drag.src,dst):
+    dst.port?'합성 · 두 기계를 이어서 새 기계를 만들어요.':
+    srcOf(drag.src).f.k==='i'?'입력 · 기계를 통째로 홈에 넣어요.':'입력 · 이 홈에 부품을 넣어요.';
+  if(text!==announcement)say(text,dst.valid?'ok':dst.hole?'bad':'');
+}
+
+$('inv').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('inv').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+const inCanvas = (x, y) => { const r = $('wrap').getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+document.addEventListener('pointerdown', e => {
+  if(e.button || !e.isPrimary || $('veil') || busy || won || drag || e.target.closest('button,.tools,.opts,#tip'))return;
+  const el=e.target.closest('[data-b],[data-inv]');
+  if(!el)return;
+  const filled=e.target.closest('[data-drop].hole.full');
+  drag={src:pieceId(el),el,filled,x:e.clientX,y:e.clientY,moved:false,pid:e.pointerId};
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || drag.pid!==e.pointerId) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+  if (!drag.moved) {
+    drag.moved = true; clearTimeout(hintTimer);clearHint();clearCan();
+    if(document.documentElement.hasPointerCapture?.(e.pointerId)===false)document.documentElement.setPointerCapture(e.pointerId);
+    if(drag.filled){
+      drag.filled.classList.add('removing');
+      say('홈 밖으로 끌어 놓으면 비워져요.');
+      return;
+    }
+    drawPorts();markCan(drag.src);
+    const r = drag.el.getBoundingClientRect();
+    if (drag.src[0] === 'b') {
+      const b = byId(drag.src.slice(2));
+      b.pick = { x: b.x, y: b.y };
+      drag.el.style.opacity='.25';drag.el.style.pointerEvents='none';
+    }
+    // 원본은 제자리에 두고, 판 가장자리 밖까지 같은 모양을 따라 보낸다.
+    drag.float=drag.el.cloneNode(true);
+    drag.float.removeAttribute('data-b');drag.float.removeAttribute('data-inv');
+    drag.float.querySelectorAll('[data-drop]').forEach(el=>el.removeAttribute('data-drop'));
+    drag.float.classList.remove('sel','hint','inhand','land','pop','back','flash','shake');
+    drag.float.classList.add('floating','lift');
+    drag.float.style.cssText='position:fixed;pointer-events:none;opacity:1;left:0;top:0';
+    document.body.appendChild(drag.float);
+    const zoom=Math.min(1,r.width/drag.float.offsetWidth);
+    drag.float.style.zoom=zoom;
+    drag.bx=r.left/zoom;drag.by=r.top/zoom;drag.zoom=zoom;
+  }
+  if(drag.filled){
+    drag.filled.classList.toggle('removing',!drag.filled.contains(document.elementFromPoint(e.clientX,e.clientY)));
+    return;
+  }
+  drag.float.style.transform='translate3d('+((e.clientX-drag.x)/drag.zoom)+'px,'+((e.clientY-drag.y)/drag.zoom)+'px,0)'+(simplifyMotion.matches?'':' scale(1.02)');
+  drag.float.style.left=drag.bx+'px';drag.float.style.top=drag.by+'px';
+  preview(targetAt(e.clientX,e.clientY,drag.src));
+});
+function clearDrag(d,joining=false,feeding=false) {
+  if(!joining)clearPorts();
+  d.filled?.classList.remove('removing');
+  // 유효한 입력은 실제 fill이 그려질 때까지 표시를 유지한다.
+  if(feeding)matchedRow=null;
+  else previewLetters(null);
+  hoverSlot(null);
+  drag=null;over=null;clearCan();
+  d.float?.remove();
+  if(d.el){d.el.style.opacity='';d.el.style.pointerEvents='';d.el.classList.remove('lift');}
+}
+function abortDrag(e){
+  if(drag&&(!e.pointerId||e.pointerId===drag.pid)){clearDrag(drag);sel=null;render();}
+}
+document.addEventListener('pointercancel',abortDrag);
+window.addEventListener('blur',abortDrag);
+document.addEventListener('pointerup', e => {
+  if(!drag||e.pointerId!==drag.pid)return;
+  const d=drag,first=d.src;
+  if(!d.moved){drag=null;return;}
+  if(d.filled){
+    const outside=!d.filled.contains(document.elementFromPoint(e.clientX,e.clientY));
+    clearDrag(d);
+    if(outside){
+      const [,bid,j]=d.filled.dataset.drop.split(':');
+      byId(bid).fill[+j]=null;
+      render();
+    }else say();
+    return;
+  }
+  const dst=targetAt(e.clientX,e.clientY,first);
+  const at=d.float.getBoundingClientRect();
+  // 마지막 이동과 놓기 사이에 좌표가 바뀌어도 같은 이음새를 잠근다.
+  paintJoint(dst.port);
+  const reason=dst.key&&!dst.valid?mismatch(first,dst):'';
+  clearDrag(d,!!dst.port,dst.choice?.type==='feed'&&dst.hole===d.hole);
+  if(dst.choice){
+    // combineLaws의 첫 render에서 미리보기 자리를 넘겨받는다.
+    perform(dst.choice,{key:first,rect:at});
+    if(dst.port)clearPorts();
+    return;
+  }
+  if(dst.spec==='goal'){drop(first,'goal',at);return;}
+  if(first[0]==='b'&&srcOf(first)?.src&&(dst.spec==='inv'||
+    (!dst.hole&&dst.key?.startsWith('i:')&&srcOf(first).src===dst.key.slice(2)))){
+    drop(first,'inv',at);return;
+  }
+  if(dst.key||!inCanvas(e.clientX,e.clientY)){
+    goHome(first,at);
+    if(dst.hole)shake(srcEl(dst.key));
+    say(reason,dst.hole?'bad':'');return;
+  }
+  const c=$('canvas').getBoundingClientRect();
+  if(first[0]==='i'){takeOut(first.slice(2),at.left-c.left,at.top-c.top);return;}
+  const b=srcOf(first);
+  b.x=Math.max(5,Math.min(b.pick.x+e.clientX-d.x,c.width-b.w-5));
+  b.y=Math.max(5,Math.min(b.pick.y+e.clientY-d.y,$('wrap').scrollTop+$('wrap').clientHeight-32));
+  render();
+});
+$('inv').addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');
+  if(tb&&!busy){tab=+tb.dataset.tab;sel=null;render();}
+});
+
+// ===== 도구 =====
+function clearHint() { document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); }
+const glow = el => el?.classList.add('hint');
+/** 쓸 블록이 판에 있으면 그것을, 없으면 인벤토리의 것을 빛낸다(보이는 탭으로 바꿔서). */
+function glowF(f) {
+  const b = blocks.find(x => isF(x) && H.key(x.f) === H.key(f));
+  if (b) return revealHint(elOf(b.bid));
+  const t = inv.find(x => isF(x) && H.key(x.f) === H.key(f));
+  if (t) glowInv(t);
+}
+function glowInv(t) {
+  if(!t)return;
+  if (t.id[0] === 't' && !(tab === 0 ? picks.includes(t.id) : t.ch === tab)) { tab = picks.includes(t.id) ? 0 : t.ch; renderInv(); }
+  fitShelf();revealHint(invEl(t.id));
+}
+function hint() {
+  if(newCourse)return ndHint();
+  if (won || busy) return;
+  clearTimeout(hintTimer);
+  if(sel){sel=null;render();}
+  clearHint();
+  const sol = solveNow();
+  if (!sol) return say('지금은 힌트를 찾지 못했어요.','bad');
+  const m = sol[0];
+  if (m.type === 'goal') { glowF(m.card); glow($('goal'));say('표시한 부품을 목표에 놓아요.');return; }
+  const ins = m.type === 'detach' ? [m.minor] : m.ins;
+  if(m.type==='rule'&&joinRule()&&m.rule.b.id===joinRule().id&&H.key(ins[0])!==H.key(ins[1])){
+    ins.forEach(f=>glowF(f));say(formula(ins[0])+' 와 '+formula(ins[1])+' 두 법칙을 겹쳐 보세요.');
+    return;
+  }
+  const mb = m.type === 'detach' ? blocks.find(x => isF(x) && H.key(x.f) === H.key(m.major)) : blocks.find(x => !isF(x) && (x === m.rule.b || (x.src && x.src === m.rule.b.id)));
+  // 쓸 이면 블록이 아직 인벤토리에 있으면 먼저 꺼내게 한다.
+  if (!mb) { if (m.type === 'detach') glowF(m.major); else glowInv(invOf(m.rule.b.id)); say('테두리가 있는 부품을 가운데로 끌어 보세요.');return; }
+  const j = mb.fill.findIndex((x, k) => !x || H.key(x.f) !== H.key(ins[k]));
+  if(j<0)return;
+  if(mb.fill[j]){revealHint(holeEl(mb.bid,j));say('표시한 홈을 눌러 먼저 비워 보세요.');return;}
+  glowF(ins[j]); glow(holeEl(mb.bid, j));say('표시한 부품을 빛나는 홈에 넣어요.');
+}
+function guide() {
+  if(newCourse)return ndGuide();
+  clearTimeout(hintTimer);
+  if(LEVELS[L].guide&&!won)hintTimer=setTimeout(()=>{if(busy||drag||sel||$('veil'))return;
+    if(!blocks.length&&L===1){
+      glow(invEl('p:1'));glow(invEl('p:0'));say();
+    }else if(!blocks.length&&L===0){
+      glow(invEl('p:0'));glow($('goal'));say();
+    }else hint();},280);
+}
+$('hint').onclick = hint;
+$('reset').onclick = () => {
+  clearTurn();calm();
+  history = []; sel = null; won = false; beginBoard();
+};
+$('undo').onclick = () => {
+  if(busy||!history.length)return;
+  lastResult=null;calm();const top=history.pop();
+  // 합성 기록이면 합칠 때 판에서 뺀 재료를 제자리로 돌려놓는다.
+  const bid=typeof top==='object'?null:top,used=(bid?byId(bid)?.used:top.used)||[];
+  if(bid){
+    blocks = blocks.filter(b => b.bid !== bid);
+    blocks.forEach(b => { b.fill = b.fill.map(x => (x && x.bid === bid ? null : x)); });
+  }
+  for(const b of used)if(!blocks.includes(b))blocks.push(b);
+  sel = null; won = false; render();
+};
+/** 판 고르기: 조작별로 묶고 푼 판과 지금 연 판을 표시한다. */
+$('lvl').onclick = () => {
+  if(newCourse)return ndMap();
+  if (busy || $('veil')) return;
+  const chs = [...new Set(LEVELS.map(l => l.at.split('-')[0]))];
+  const html=chs.map(ch=>{
+    const ls=LEVELS.map((l,i)=>({...l,i})).filter(l=>chOf(l.i)===+ch);
+    const groups=[];
+    for(const l of ls){
+      if(l.group||!groups.length)groups.push({name:l.group||'',tiles:[]});
+      groups.at(-1).tiles.push(`<button class="tile${l.i===L?' now':''}${solved.has(l.i)?' done':''}" data-go="${l.i}"${l.i===L?' aria-current="step"':''}><b>${l.at}</b><span>${l.name}</span></button>`);
+    }
+    return `<div class="mch"><h4>${ch}장<span>${ls.filter(l=>solved.has(l.i)).length} / ${ls.length} 완료</span></h4>${groups.map(g=>`<div class="levelRun"><h5>${g.name}</h5><div class="tiles">${g.tiles.join('')}</div></div>`).join('')}</div>`;
+  }).join('');
+  const v=veil(`<h3>판 고르기<span><button class="btn light" data-go="0">첫 판으로</button> <button class="btn light" id="close">닫기</button></span></h3>${html}`);
+  v.querySelector('.box').classList.add('wide','levelMap');
+  v.querySelector('.tile.now')?.scrollIntoView({block:'center',behavior:'instant'});
+  v.onclick = e => { const g = e.target.closest('[data-go]'); if (g) { v.remove(); start(+g.dataset.go); } else if (e.target.id === 'close' || e.target === v) v.remove(); };
+};
+addEventListener('resize', () => { if (!busy && !drag) { const W = $('canvas').clientWidth; blocks.forEach(b => { b.x = Math.max(4, Math.min(b.x, W - b.w - 4)); }); render(); } });
+
+// ===== 겹창 =====
+function veil(html) {
+  const v = document.createElement('div'); v.className = 'veil'; v.id = 'veil';
+  v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');
+  v.innerHTML = `<div class="box">${html}</div>`;
+  if(v.querySelector('h3')?.textContent==='법칙 합성'){
+    v.querySelector('.show').innerHTML=jointLesson();
+    v.querySelector('p').textContent='한 대를 판에 꺼내세요. 다른 기계를 끌어서 오른쪽 돌기와 왼쪽 홈을 맞춰요.';
+    v.querySelector('p+p').textContent='안쪽 홈에 놓으면 끌고 온 기계가 통째로 들어가요.';
+  }
+  document.body.appendChild(v);fitShelf();
+  return v;
+}
+function showBlock(o) { const b = { bid: 'show', ...o }; const m = machine(b); b.fill = m ? m.ins.map(() => null) : []; return blockHtml(b, 'show'); }
+
+function win() {
+  if(newCourse)return ndWin();
+  const l = LEVELS[L], n = madeCount();
+  if (n < best) best = n;
+  let gain = '';
+  if (l.keep) {
+    const g = H.generalize([...l.facts.map(P), P(l.goal)]), tag = l.at + ' ' + l.name;
+    gain = !l.facts.length ? showBlock({ f: H.canon(g[g.length - 1]), area: 'thms', tag }) : showBlock({ ins: g.slice(0, -1), out: g[g.length - 1], area: 'rule', tag });
+    gain = `<div class="small">새 부품 획득</div><div class="show">${gain}</div>`;
+  }
+  const next = L + 1 < LEVELS.length;
+  const why=L===joinAt?'법칙 합성이 열렸어요!<br>다음 판부터 두 기계의 양끝을 맞물려 보세요.'+jointLesson():
+    L===0?'같은 글자를 맞췄어요.':L===1?'P를 넣어서 Q를 만들었어요.':goalF().k==='i'?machineTask(benchOf(goalF()),true):!next?'2장의 마지막 판을 마쳤어요.':'';
+  const v = veil(`<h3 class="qed">Q.E.D.</h3>${why?'<div class="receipt">'+why+'</div>':''}<div class="small">${n}수 · 가장 짧게 ${best}수</div>${gain}<button class="btn light" id="again">다시</button>${next ? '<button class="btn" id="next">다음 판 ▶</button>' : '<button class="btn" id="map">판 고르기</button>'}`);
+  v.querySelector('#again').onclick = () => { v.remove(); $('reset').onclick(); };
+  if (next) v.querySelector('#next').onclick = () => { v.remove(); start(L + 1); };
+  else v.querySelector('#map').onclick=()=>{v.remove();$('lvl').click();};
+}
+// 제작, 검사대, 합성은 page.html의 실제 블록, 이동, 히스토리를 공유한다.
+const ndCompose={id:'join',ins:[H.parse('A>B'),H.parse('B>C')],out:H.parse('A>C')};
+const ndLevel=()=>LEVELS[L];
+const ndChapter=()=>curriculum.chapters[ndLevel().ch-1];
+const ndMain=()=>LEVELS.filter(l=>!l.bonus);
+const ndDone=l=>solved.has(LEVELS.indexOf(l));
+function ndUnlocked(i){
+  const l=LEVELS[i];
+  if(solved.has(i))return true;
+  if(l.bonus)return ndDone(curriculum.chapters[l.ch-1].levels.find(t=>t.boss));
+  return LEVELS.slice(0,i).every(t=>t.bonus||ndDone(t));
+}
+function ndLibrary(i){
+  const l=LEVELS[i];
+  const pieces=l.items.map((t,j)=>({f:nd.facts[j],id:'p:'+j,area:t.op?'special':'facts',proof:nd.fact(j),tag:t.label,source:t.source}));
+  nd.inputs.forEach((f,j)=>pieces.push({f,id:'u:'+j,area:'loan',proof:nd.variable(j),input:j}));
+  return pieces;
+}
+function ndFirst(){
+  return ({'1-2':'p:1','1-4':'p:2','1-5':'p:1','3-1':'p:1','4-1':'p:1','5-1':'p:0',
+    '6-1':'p:2','6-2':'p:1','7-1':'p:1','7-3':'p:3','8-1':'p:2','8-2':'p:1'})[ndLevel().at]||null;
+}
+function ndHeader(l){
+  $('score').innerHTML='<span class="ndPhase '+(l.boss?'boss':'')+'">'+(trial?'연습':l.phase)+'</span><span class="now">'+madeCount()+'<small>수</small></span>';
+  $('lvl').title=l.at+' '+l.name+' · 판 고르기';
+}
+function ndMark(b,where){
+  if(!b.proof||where==='show')return '';
+  const r=nd.check(b.proof);
+  if(!r||!r.open.length)return '';
+  return 'data-needs="'+r.open.map(n=>n+1).join(' · ')+'" ';
+}
+function ndSame(b,proof){
+  return !newCourse||nd.check(b.proof).signature===nd.check(proof).signature;
+}
+function ndShelf(){
+  const t=$('ndInputs'),tray=$('inv');
+  const groups=[['시작 부품',inv.filter(b=>b.area==='facts')],['도구',inv.filter(b=>b.area==='special'&&!b.source)],['증명한 기계',inv.filter(b=>b.source)]];
+  const shelf=groups.filter(([,items])=>items.length).map(([label,items])=>
+    '<div class="grpbox"><div class="ghead"><h2>'+label+'</h2></div><div class="irow">'+
+    items.map(b=>blockHtml(b,'inv')).join('')+'</div></div>').join('');
+  tray.innerHTML=shelf;$('tray').hidden=!shelf;
+  t.hidden=!nd.inputs.length;
+  document.documentElement.classList.toggle('hasLoans',!t.hidden);
+  t.innerHTML=t.hidden?'':'<div class="ndHeading">기계 만들기<small>임시 입력 · 결과</small></div><div id="ndRow">'+
+    nd.inputs.map((f,i)=>'<div class="ndPair"><div class="ndSource"><span class="seq">'+(i+1)+'</span>'+
+      blockHtml(invOf('u:'+i),'inv')+'</div><span class="ndLink" aria-hidden="true">›</span>'+
+      '<div class="binder" data-bind="'+i+'" aria-label="'+formula(f)+' 입력의 결과 놓기">결과 놓기</div></div>').join('')+'</div>';
+  drawBlocks(t);
+  ndFitInputs();
+  for(const el of tray.querySelectorAll('[data-inv]')){
+    const it=invOf(el.dataset.inv);
+    if(it.source)el.querySelector('.cap').textContent=it.source+' '+it.tag;
+  }
+}
+function ndFitInputs(){
+  const row=$('ndRow');
+  if(!row)return;
+  const count=nd.inputs.length,nodes=row.querySelectorAll('.blk');
+  row.classList.remove('stacked');
+  row.style.setProperty('--slots',count);
+  for(const el of nodes)el.style.zoom=Math.min(1,180/el.offsetWidth,58/el.offsetHeight);
+  if(row.scrollWidth<=row.clientWidth+1)return;
+  row.classList.add('stacked');
+  for(const el of nodes){
+    const width=el.closest('.ndPair').clientWidth-22;
+    el.style.zoom=Math.min(1,width/el.offsetWidth,44/el.offsetHeight);
+  }
+}
+if(newCourse)window.addEventListener('resize',ndFitInputs);
+function ndEmpty(){
+  const l=ndLevel();
+  const label=({'1-1':'같은 글자를 찾아요','2-1':'입력과 결과가 같아도 돼요','2-2':'이미 가진 것을 돌려주세요','3-6':'첫 번째를 기억해요','4-6':'두 기계를 잇는 법칙','5-6':'같은 입력을 두 곳으로'})[l.at];
+  return '<b>'+(label||l.name)+'</b>'+(l.at==='1-1'?'<span>노란 P를 점선 P에 끌어 놓아요.</span>':'');
+}
+function ndInstruction(){
+  if(won)return '증명을 완성했어요!';
+  const l=ndLevel();
+  if(lastResult&&blocks.some(b=>b.f===lastResult&&nd.accepts(b.proof)))return '완성한 부품을 목표에 놓아 보세요.';
+  return ({
+    '1-1':'아래에 있는 노란 P를 점선 P로 끌어 보세요.',
+    '1-2':'P를 기계 왼쪽의 P 홈에 넣으세요.',
+    '1-3':'이번에는 나온 부품을 다른 기계에 넣어 보세요.',
+    '1-4':'P를 넣고 나온 작은 기계에도 홈이 있어요.',
+    '1-5':'쓴 부품도 다시 집을 수 있어요.',
+    '2-1':'보라색 P는 손님이 줄 부품이에요. 바로 옆 ‘결과 놓기’로 끌어 보세요.',
+    '2-2':'이번에는 처음부터 가진 Q를 임시 P 옆 결과 칸에 넣어 보세요.',
+    '2-3':'임시 P를 기계에 써 보세요. 나온 부품에도 같은 번호가 남아요.',
+    '3-2':'작은 기계부터 만들어요. 2번 Q를 2번 결과 칸에 놓아 보세요.',
+    '3-6':'두 번째로 Q를 받아도 처음 받은 P가 나오게 해 보세요.',
+    '4-1':'기계도 통째로 끌어서 다른 기계의 홈에 넣을 수 있어요.',
+    '4-3':'이번엔 손님이 기계를 줘요. 보라색 기계를 꺼내서 써 보세요.',
+    '4-6':'손님이 가져온 두 기계로 P를 R까지 바꿔 주세요.',
+    '5-1':'두 기계의 양끝을 맞물려 보세요. 홈 안에 놓으면 입력이 돼요.',
+    '5-6':'두 기계에 같은 P를 한 번씩 넣어 보세요.',
+    '6-1':'∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 담으세요.',
+    '6-2':'묶음을 통째로 넣으면 왼쪽 부품이 나와요.',
+    '7-1':'∨는 둘 중 적어도 하나가 있다는 뜻이에요. 한쪽만 있어도 담을 수 있어요.',
+    '7-3':'봉투를 먼저 넣어요. 이어서 두 경우에 쓸 기계를 한 대씩 넣어요.',
+    '8-1':'¬P는 P가 아니라는 뜻이에요. P와 만나면 빨간 마름모가 나와요.',
+    '8-2':'P를 넣으면 꼭 모순이 생겨요. 이 기계로 P가 불가능하다는 걸 보여 주세요.',
+    '8-7':'P가 있으면 Q가 나와요. 그럼 Q가 없을 때 P가 있을 수 있을까요?'
+  })[l.at]||l.aim;
+}
+function ndResult(b,same){
+  const r=nd.check(b.proof);
+  if(!r||!ND.eq(b.f,r.f))throw Error('조립 결과와 증명 불일치');
+  const prefix=same?'이미 만든 부품이에요. ':'';
+  if(nd.accepts(b.proof)){
+    say(prefix+(b.f.k==='i'&&opt.bench?'완성한 기계를 검사대에 놓으세요.':'목표의 점선에 놓으세요.'),'ok');
+    if(ndLevel().ch<=2){glow($('goal'));glow(elOf(b.bid));}
+  }else if(r.open.length){
+    const nums=r.open.map(i=>i+1).join(', ');
+    const tip=ndLevel().at==='2-3'&&ND.eq(r.f,nd.goal.b)
+      ?'R에 1번이 남아 있어요. 1번 결과 칸에 R을 놓으면 P를 받는 기계가 돼요.'
+      :'임시 입력 '+nums+'번이 남았어요. 더 가공하거나 결과 칸에 놓아 기계로 만드세요.';
+    say(tip,'ok');
+  }else say(prefix+(b.f.k==='i'?'새 기계의 왼쪽 홈을 확인하세요.':'나온 부품도 다시 쓸 수 있어요.'),'ok');
+}
+function ndCloseText({i,src}){
+  const t=nd.check(nd.close(i,srcOf(src).proof));
+  return '기계 만들기 · '+formula(t.f);
+}
+async function ndClose({i,src},origin){
+  const item=srcOf(src),proof=nd.close(i,item.proof),r=nd.check(proof);
+  if(!r||busy||won)return;
+  const same=blocks.find(b=>ndSame(b,proof));
+  if(same){flash(elOf(same.bid));ndResult(same,true);return;}
+  const holder=document.querySelector('[data-bind="'+i+'"]'),from=holder.getBoundingClientRect();
+  const t=++tok;busy=true;clearHint();sel=null;
+  await fly(origin.rect,from,blockHtml(item,'show'),300,true);
+  if(t!==tok)return;
+  holder.classList.add('folding');
+  const nb=newBlock({f:r.f,area:'made',proof});
+  const node=document.createElement('div');
+  node.className='flyer';node.style.visibility='hidden';node.innerHTML=blockHtml(nb,'show');
+  node.firstElementChild.style.position='relative';
+  document.body.appendChild(node);fitInside(node.firstElementChild,Math.max(110,$('canvas').clientWidth-22));
+  const rect=node.getBoundingClientRect();node.remove();
+  const c=$('canvas'),wrap=$('wrap'),width=c.clientWidth;
+  const near=item.bid?item:{x:Math.max(10,(width-rect.width)*.44-26),w:0,y:wrap.scrollTop+Math.max(22,(wrap.clientHeight-rect.height)*.35)};
+  const dest=homeNear(rect.width,rect.height,near);
+  Object.assign(nb,dest,{w:rect.width,h:rect.height,home:{...dest}});
+  c.style.height=Math.max(c.offsetHeight,nb.y+nb.h+42)+'px';
+  ensureVisible(nb);
+  await pause(pace.input);
+  if(t!==tok)return;
+  const bounds=c.getBoundingClientRect();
+  await fly(from,{left:bounds.left+nb.x,top:bounds.top+nb.y,width:rect.width,height:rect.height},blockHtml(nb,'show'),310);
+  if(t!==tok)return;
+  blocks.push(nb);history.push(nb.bid);lastResult=nb.f;busy=false;render();
+  elOf(nb.bid).classList.add('land');ndResult(nb,false);
+}
+function ndGuide(){
+  clearTimeout(hintTimer);
+  if(!['1-1','1-2','2-1','2-2'].includes(ndLevel().at)||history.length||won)return;
+  hintTimer=setTimeout(()=>{if(!busy&&!drag&&!$('veil')){ndHint();say();}},280);
+}
+function ndHint(){
+  if(busy||won||drag||$('veil'))return;
+  clearTimeout(hintTimer);clearHint();
+  const available=[...blocks,...inv];
+  const locate=term=>available.find(b=>ndSame(b,term));
+  const reveal=b=>{const node=b.bid?elOf(b.bid):invEl(b.id);if(node?.closest('#ndInputs'))node.scrollIntoView({block:'nearest',inline:'center'});revealHint(node)};
+  const ready=available.find(b=>nd.accepts(b.proof));
+  if(ready){reveal(ready);glow($('goal'));say('강조된 부품을 점선 목표에 놓으세요.');return;}
+  if(ndLevel().at==='5-1'&&joinOpen()){
+    const a=locate(nd.fact(0)),b=locate(nd.fact(1));
+    reveal(a);reveal(b);
+    say(a.bid?'두 번째 기계를 첫 기계의 오른쪽 끝에 붙이세요.':'R을 받는 첫 기계를 가운데 빈 곳에 꺼내 보세요.');return;
+  }
+  for(const step of nd.steps){
+    if(locate(step))continue;
+    const a=locate(step.a);
+    if(!a)continue;
+    if(step.op==='lam'){
+      reveal(a);
+      const dest=document.querySelector('[data-bind="'+step.i+'"]');
+      glow(dest);dest.scrollIntoView({block:'nearest',inline:'center'});
+      say('표시된 부품을 '+(step.i+1)+'번 ‘결과 놓기’로 끌어 보세요.');return;
+    }
+    const b=locate(step.b);if(!b)continue;
+    if(!a.bid){
+      reveal(a);say('표시한 기계를 가운데 빈 곳에 꺼내 보세요.');return;
+    }
+    reveal(b);revealHint(holeEl(a.bid,0));say('표시한 부품을 빛나는 홈에 끌어 넣으세요.');return;
+  }
+  say(ndLevel().hint);
+}
+function ndMap(){
+  if(busy||drag||$('veil'))return;
+  const c=ndChapter();
+  const list=curriculum.chapters.map(ch=>'<button class="ndTab" data-ch="'+ch.ch+'"><b>'+ch.ch+'</b><span>'+ch.title+'</span><small>'+ch.levels.filter(l=>!l.bonus&&ndDone(l)).length+' / '+ch.levels.filter(l=>!l.bonus).length+'</small></button>').join('');
+  const v=veil('<h3>논리 <small>필수 '+ndMain().filter(ndDone).length+' / '+ndMain().length+'　보너스 '+LEVELS.filter(l=>l.bonus&&ndDone(l)).length+' / 16</small><button class="btn light" id="close">닫기</button></h3><div class="ndMap"><div class="ndTabs">'+list+'</div><div id="ndList"></div></div><p class="ndFoot">보스가 본편의 마지막이에요. 보너스는 선택이에요. 아직 안 열린 판은 연습으로만 플레이할 수 있어요.</p>');
+  v.querySelector('.box').classList.add('wide','levelMap','ndBook');
+  function show(n){
+    const ch=curriculum.chapters[n-1];
+    for(const el of v.querySelectorAll('[data-ch]'))el.setAttribute('aria-pressed',String(+el.dataset.ch===n));
+    v.querySelector('[data-ch="'+n+'"]').scrollIntoView({block:'nearest',inline:'nearest'});
+    const tile=l=>{
+      const i=LEVELS.indexOf(l),done=ndDone(l);
+      return '<button data-go="'+i+'" class="ndTile '+(done?'done ':'')+(i===L?'now ':'')+(l.boss?'boss':'')+'"><b>'+l.at+'</b><span>'+l.name+'</span><small>'+(done?'완료 ✓':ndUnlocked(i)?l.phase:'연습')+'</small></button>';
+    };
+    $('ndList').innerHTML='<h4>'+n+'장　'+ch.title+'</h4><p>'+ch.concept+'</p>'+
+      ['학습','응용','보스','보너스'].map(phase=>'<div class="ndGroup"><b>'+phase+'</b><div>'+ch.levels.filter(l=>l.phase===phase).map(tile).join('')+'</div></div>').join('');
+  }
+  show(c.ch);
+  v.onclick=e=>{
+    const btn=e.target.closest('button');
+    if(e.target===v||btn?.id==='close'){v.remove();return;}
+    if(btn?.dataset.ch)show(+btn.dataset.ch);
+    if(btn?.dataset.go!==undefined){v.remove();start(+btn.dataset.go);}
+  };
+}
+function ndWin(){
+  const l=ndLevel(),c=ndChapter(),complete=ndMain().every(ndDone);
+  const next=LEVELS.findIndex((x,i)=>i>L&&!x.bonus);
+  const extra=c.levels.find(x=>x.bonus&&!ndDone(x)&&x!==l);
+  const total=ndMain().filter(ndDone).length;
+  const message=({'2-1':'입력으로 받은 것을 그대로 돌려주는 첫 기계예요.','3-6':'두 번째 입력 뒤에도 처음 받은 것이 남아요. 포장을 증명했어요.',
+    '4-6':'두 기계의 중간 부품이 같으면 이을 수 있어요. 5장부터 양끝을 맞물릴 수 있어요.',
+    '5-6':'같은 P를 두 기계에 써도 돼요. 합치기를 증명했어요.',
+    '8-7':'결과가 불가능하다면 그 원인도 불가능해요. 대우를 증명했어요.'})[l.at]|| (l.boss?c.reward:'');
+  const jump=(i,name,id,light)=>'<button class="btn '+(light?'light':'')+'" id="'+id+'" data-jump="'+i+'">'+name+'</button>';
+  const v=veil('<h3 class="qed">'+(trial?'연습 성공':complete&&l.boss?'논리 편 완성':'Q.E.D.')+'</h3><p class="ndWon">'+(trial?'연습 기록은 진행에 반영되지 않아요.':l.at+'　'+l.name+'　·　'+madeCount()+'수')+'</p>'+
+    (message?'<div class="receipt">'+message+'</div>':'')+
+    '<p class="small">본편 '+total+' / '+ndMain().length+'　·　보너스 '+LEVELS.filter(t=>t.bonus&&ndDone(t)).length+' / 16</p><div class="ndButtons">'+
+    jump(L,'다시','again',true)+'<button class="btn light" id="map">판 고르기</button>'+
+    (extra&&(l.bonus||l.boss)&&!trial?jump(LEVELS.indexOf(extra),'보너스','extra',true):'')+
+    (next>=0&&!trial?jump(next,l.boss||l.bonus?'다음 장 ▶':'다음 판 ▶','next',false):'')+'</div>');
+  v.onclick=e=>{
+    const btn=e.target.closest('button');if(!btn)return;
+    v.remove();
+    if(btn.id==='map')ndMap();else start(+btn.dataset.jump);
+  };
+}
+if(newCourse){
+  document.title='QED · 논리';
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&$('ndList'))$('veil')?.remove();
+  });
+}
+
+start(progress.resume());
+</script>
+</body>
+</html>
