@@ -10,7 +10,7 @@
   html, body { margin: 0; height: 100%; }
   body { font-family: "NanumSquareRound", "Pretendard", "Malgun Gothic", system-ui, sans-serif; background: #efe9dc; color: #2b2a27; -webkit-user-select: none; user-select: none; }
   body { overflow: hidden; }
-  /* 화면 틀: 위 띠(판 · 수 · 도구), 가운데는 판과 오른쪽 목표 자리, 아래는 가로로 긴 부품함. 흐름은 왼쪽에서 오른쪽으로. */
+  /* 비교판의 기본 틀. 기판 조립실의 상단 검사대와 왼쪽 부품함은 assembly.css에서 배치한다. */
   .app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
   .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 8px 14px; background: #2f3b37; color: #fff; z-index: 5; }
   .lvl { justify-self: start; display: flex; align-items: center; gap: 10px; font: inherit; border: 0; background: #46554f; color: #fff; border-radius: 999px; padding: 7px 18px 8px 13px; cursor: pointer; box-shadow: 0 3px 0 #1d2623; }
@@ -220,8 +220,11 @@
   .outp.lit:has(>.lawSample,>.chip)::before{clip-path:var(--brick)}
   .outp.lit>*{position:relative}
   .run:not(.usedFirst *)>.row>.outp.lit>*{animation:readyPart var(--output-time) ease-out both}
-  /* 배출은 여기서 살짝 들린 실제 위치에서 이어진다. */
-  @keyframes readyPart{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+  /* 배출은 출력 표시가 끝난 실제 위치에서 이어진다. */
+  @keyframes readyPart{
+    from{transform:translateY(0);opacity:var(--ready-alpha,1)}
+    to{transform:translateY(var(--ready-y,-3px));opacity:1}
+  }
   .run>.row>.outp.ejected>*{visibility:hidden}
   .usedFirst .outp.lit::before{display:none}
   .blk.joinLeft>.row>.outp>.tok:not(.any){background:#ffdf95;color:#654113;box-shadow:0 3px #a46514}
@@ -229,7 +232,7 @@
   .sequence:has(.bm) .intermediate{opacity:.38}
   .sequence .intermediate,.twoStep .taskText{transition:opacity .28s ease}
   .sequence.next .handoff{animation:passDown var(--handoff-time) ease-in-out}
-  @keyframes passDown{50%{color:#a45508;translate:0 4px}}
+  @keyframes passDown{50%{color:var(--pass-color,#a45508);translate:0 4px}}
   .gbench .want.ok>.tok.ghost{background:#d4f4db;color:#075c41;outline:2px solid #158157}
   .gbench .want.bad>.tok.ghost{background:#ffe0cc;color:#8f3218;outline:2px solid #b54624}
   /* 나올 법칙은 실제 블록과 같은 모양이다. 안쪽 글자는 지금 넣는 자리가 아니다. */
@@ -295,7 +298,7 @@
   .blk.inhand:is(.gold,.could,.hint){opacity:1}
   .blk>.row,.blk .hole{user-select:none}
 
-  /* 부품의 흐름은 넓은 화면에서 아래로, 좁은 화면에서 오른쪽으로 읽는다. */
+  /* 검사대의 공통 도형과 비교판의 세로 배치. 본편에서는 왼쪽에서 오른쪽으로 읽는다. */
   .dock:has(.machineGoal){width:clamp(222px,20vw,272px);background:#e6f0eb}
   #goal.machineGoal{flex-direction:column;gap:22px;padding:16px 12px;text-align:center}
   #goal.machineGoal .glab{display:grid;justify-items:center;gap:10px;max-width:100%;font-size:16px;
@@ -310,7 +313,7 @@
   .feed,.want{display:inline-flex;transition:opacity .34s}
   .feed.sending:not(.used){opacity:.12;transition-duration:.09s}
   .feed.used{opacity:.38}
-  .gbench .tok:not(.sm){--size:52px;font-size:32px}
+  .gbench :where(.feed,.want)>.tok:not(.sm){--size:52px;font-size:32px}
   .gbench .want>.tok.ghost{color:#285b56;background:#f9fcf9;outline-color:#69978d}
   .gbench .chip{--u:.85}
   .gbench .chip.solid{background:var(--alloy)}
@@ -343,7 +346,7 @@
     #goal.machineGoal .glab{font-size:15px;line-height:1.35}
     .machineGoal .goalName{display:none}
     #goal .gbench{flex-direction:row;gap:12px;padding:0 2px 3px}
-    .gbench .tok:not(.sm){--size:42px;font-size:26px}
+    .gbench :where(.feed,.want)>.tok:not(.sm){--size:42px;font-size:26px}
     .gbench .chip{--u:.68}
     .gbench .feeds{gap:6px}
     #goal .bdown{transform:none;margin:0}
@@ -358,7 +361,7 @@
     #goal .gbench{flex-direction:row;gap:5px;padding:0 0 4px}
     #goal .bdown{transform:none;margin:0;width:13px}
     .bdown:after{width:7px;height:7px}
-    .gbench .tok:not(.sm){--size:32px;font-size:21px}
+    .gbench :where(.feed,.want)>.tok:not(.sm){--size:32px;font-size:21px}
     .gbench .chip{--u:.58}
     .bay{width:88px;height:34px}
     .baySlot{font-size:13px}
@@ -747,31 +750,44 @@
     #inv.machineShelf .grpbox:first-child .ghead{display:none}
   }
   .opts button.on{background:#0c726a;color:white;box-shadow:0 2px #094f49;border-color:#186158}
-/* 자연 연역. 같은 블록을 쓰며 보라색 번호는 아직 필요한 임시 입력이다. */
+/* 조립대와 정리함은 같은 부품 렌더러를 쓴다. */
 .logic .app{grid-template-rows:auto auto minmax(0,1fr) auto auto}
 .logic #tray{grid-row:5}
-.logic #tray[hidden],.logic #ndInputs[hidden]{display:none}
-.logic #ndInputs{grid-row:4;display:flex;background:#efedf7;border-top:1px solid #c4badc;align-items:center;gap:18px;padding:9px 18px;justify-content:safe center;min-width:0}
-.ndHeading{font-size:15px;color:#48376d;font-weight:900;white-space:nowrap}
-.ndHeading small{display:block;margin-top:5px;font-size:12px;color:#5a5472}
-#ndRow{display:flex;align-items:center;gap:12px;max-width:100%;overflow:auto;scrollbar-width:thin;padding:5px 3px}
-.ndPair{display:flex;align-items:center;justify-content:center;gap:10px;flex:none;padding:7px 10px;background:#fffef9;border:1px solid #c3b8dc;border-radius:9px}
-.ndPair .blk{position:relative;cursor:grab;flex:none}
-.ndPair .ndSource{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
-#ndRow.stacked{display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));width:100%;gap:5px;overflow:visible}
-.stacked .ndPair{flex-direction:column;align-self:stretch;justify-content:space-between;padding:5px 2px;gap:5px;min-width:0}
-.stacked .ndSource{flex:1;gap:3px}
-.stacked .ndLink{display:none}
-.stacked .binder{width:95%;min-width:0;min-height:37px;padding:4px;font-size:12px}
-.ndPair .seq,.ndLink{color:#645384;font-size:16px;font-weight:900}
-.ndLink{font-size:22px}
-.binder{display:flex;align-items:center;justify-content:center;min-height:48px;min-width:91px;background:#efebf9;color:#483b69;border:2px dashed #8c7ab5;border-radius:5px;padding:6px 9px;font-size:14px;white-space:nowrap;font-weight:800}
-.binder:is(.aim,.hint,.folding){background:#ffdf91;color:#382d19;border-color:#b96d16;outline:2px solid #f2bf4c;outline-offset:1px}
-.logic .blk.loan{--alloy:#675288;--lip:#433061}
-.logic .blk.loan.plain>.tok:not(.contradiction){background:repeating-linear-gradient(-55deg,#e1d9f9 0 7px,#f5f1ff 7px 12px);box-shadow:inset 0 3px #fff,0 4px #6a5791;color:#3c2a60}
-.logic .blk.special{--alloy:#236381;--lip:#134055}
-.logic #canvas>.blk[data-needs]::after{content:'임시 ' attr(data-needs);position:absolute;bottom:calc(100% + 3px);left:0;z-index:5;padding:2px 7px;border-radius:4px;font:800 12px/1.3 "Malgun Gothic",sans-serif;background:#5d4384;color:white;white-space:nowrap;pointer-events:none}
-.logic #canvas>.blk.labelRight[data-needs]::after{left:auto;right:0}
+#settings{display:grid;place-items:center;padding:0}
+.logic .box.gameSettings{width:min(380px,94vw);padding:22px;text-align:left;border-radius:15px}
+.gameSettings .saveInfo,.gameSettings .saveActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gameSettings .saveInfo{padding:12px;background:#e7f2eb;border-radius:7px;color:#155f55;font-size:14px}
+.gameSettings .saveActions{margin-top:20px}
+.logic .gameSettings .btn{margin:0;font-size:14px;padding-inline:16px}
+.logic .gameSettings .btn.resetProgress{background:#a4352a;box-shadow:0 3px #72231c}
+@media(max-width:359px){
+ .logic .top .tools{gap:4px}
+ .logic .lvl{padding-inline:6px;gap:4px}
+ .logic .score .ndPhase{padding-inline:4px}
+ .logic .box.gameSettings{padding:16px}
+}
+#lawNav[hidden]{display:none}
+#lawNav{grid-row:4;display:flex;align-items:center;justify-content:center;gap:7px;background:#e4eee9;padding:5px 10px;border-top:1px solid #bed2c9}
+#lawNav button,#lawNav select{border:1px solid #bfd2ca;border-radius:6px;background:#f8fbf7;color:#355c54;font:750 13px var(--face);padding:5px 13px;min-height:33px;cursor:pointer}
+#lawNav button[aria-pressed=true]{background:#125f54;color:white;border-color:#125f54}
+#lawNav select{width:74px;padding-inline:7px}
+.logic .blk.identity{--alloy:#745084;--lip:#4a345d}
+.logic .blk.thms{--alloy:#25677e;--lip:#144253}
+.logic .blk.special{--alloy:#416958;--lip:#254a38}
+.logic .lawGain{text-align:center;background:#edf5f0;padding:12px 5px 4px;border-radius:10px;margin:10px auto;font-size:14px;color:#165948;max-width:100%}
+.logic .lawGain .show{margin:12px auto;max-width:100%}
+.logic .compound .blankIcon{display:inline-flex;width:1.02em;height:1.02em;margin:0 .08em;align-items:center;justify-content:center}
+.logic .compound .blankIcon svg{width:98%;height:98%}
+.logic .blk .tok.compound.sm{font-size:.87em;min-width:1.35em}
+.logic .compound .blankIcon[data-fit]{position:relative}
+.logic .compound .blankIcon[data-fit] svg{visibility:hidden}
+.logic .compound .blankIcon[data-fit]::after{content:attr(data-fit);position:absolute;inset:0;display:grid;place-items:center;color:#493814;background:#ffd06a}
+.logic .hole>.chip:not(:has(.grp))>.mw{display:block;width:.51em;height:.16em;background:repeating-linear-gradient(to right,currentColor 0 28%,transparent 28% 42%);opacity:.85}
+.logic .hole>.chip:not(:has(.grp)){gap:.12em}
+.logic .blk.identity .outp>.tok[data-fit],.logic .blk.thms .tok[data-fit]{position:relative}
+.logic .blk.floating:has([data-fit]){opacity:1}
+.logic .blk.floating .tok[data-fit]::after{box-shadow:inset 0 2px #ffe9ab,inset 0 -3px #c38f2c}
+.logic .blk.floating>.row>.ins>.hole>.tok.any[data-fit]::after{color:white;background:#10433f;box-shadow:inset 0 0 0 2px #ffc457}
 .logic .blk>.cap{font-size:13px}
 .logic .blk[data-b]>.cap,.logic .floating>.cap{display:none}
 .logic .ndPhase{font-size:13px;font-weight:800;white-space:nowrap;background:#deeee6;color:#195b4e;padding:4px 10px;border-radius:5px}
@@ -787,50 +803,140 @@
 .logic .goal.machineGoal{max-width:min(38vw,460px)}
 .logic .goal .taskText{overflow-wrap:anywhere}
 .logic .goal .gbench:not(.sequence){flex-wrap:nowrap}
-.logic .levelMap.ndBook{max-width:930px;width:min(96vw,930px);text-align:left}
-.ndBook h3 small{font-size:13px;font-weight:600;color:#50716c}
-.ndMap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;margin:8px 0}
-.ndTabs{display:flex;flex-direction:column;gap:4px;border-right:1px solid #d2ded7;padding-right:13px}
-.ndTab,.ndTile{font-family:inherit;text-align:left;background:transparent;border:1px solid transparent;border-radius:7px;display:flex;gap:9px;align-items:center;padding:10px;min-height:43px;font-size:14px;font-weight:750}
-.ndTab b,.ndTile b{color:#137362;font-weight:900;white-space:nowrap}
-.ndTab small,.ndTile small{font-size:12px;margin-left:auto;white-space:nowrap;font-weight:600;color:#456860}
-.ndTab[aria-pressed=true]{background:#155e53;color:#fff}
-.ndTab[aria-pressed=true] :is(b,small){color:#e8fff7}
-.ndBook #ndList h4{font-size:22px;color:#124e49;margin:0}
-.ndBook #ndList p,.ndBook .ndFoot{margin:8px 0 15px;font-size:14px;color:#4a6862;line-height:1.55;text-align:left}
-.ndGroup{display:grid;grid-template-columns:58px 1fr;border-top:1px solid #d9e0db;padding:12px 0;align-items:start;gap:7px}
-.ndGroup>b{padding-top:9px;font-size:14px;color:#5b665f}
-.ndGroup>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.ndTile{padding:8px;background:#fcfbf6;border-color:#d6e0d9;gap:7px}
-.ndTile.done{background:#e3f1e8}
-.ndTile.boss{grid-column:1/-1;background:#ffefc4;border-color:#e5bc62}
-.ndTile.now{border-color:#176052;box-shadow:inset 0 0 0 1px #176052}
-.ndTile:hover,.ndTab:hover{border-color:#267e6d}
-.ndBook .ndFoot{margin:10px 0 0;border-top:1px solid #c9d6d1;padding-top:9px}
+/* 공장 지도. 노선은 판 버튼과 같은 세 칸 격자에 맞춘다. */
+.logic .box.ndBook{
+  --rail:#c2d2cb;--station:#135d56;--mapPaper:#f8f8ef;
+  width:min(960px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+  padding:0;border:3px solid #224e4a;border-radius:17px;background:var(--mapPaper);text-align:left;
+  box-shadow:0 6px 0 #133531,0 20px 54px #17363255;scrollbar-width:thin
+}
+.ndBook svg{width:20px;height:20px;flex-shrink:0}
+.ndBook button{font-family:inherit;font-weight:800;color:inherit;cursor:pointer;touch-action:manipulation}
+.ndBook button:focus-visible{outline:3px solid #d18418;outline-offset:-2px}
+.ndBook .mapBar,.ndBook .mapFooter,.ndBook .mapCounts,.ndBook .mapCounts span,
+.ndBook .mapFooter>*,.ndBook .mapBar h3,.ndBook .sectorHead,.ndBook .stationKind,.ndBook .stationFace,
+.ndBook .ndTab,.ndBook .sideTrack{display:flex;align-items:center}
+.ndBook .mapBar{position:sticky;top:0;z-index:4;gap:18px;min-height:58px;padding:9px 16px 10px 19px;
+  background:#123e39;color:#fffdf0;border-bottom:3px solid #0a2e2a}
+.ndBook .mapBar h3{font-size:20px;white-space:nowrap;gap:10px;margin:0}
+.ndBook .mapBar h3 svg{width:27px;height:27px;color:#ffce67}
+.ndBook .mapCounts{margin-left:auto;gap:20px;font-size:13px;font-weight:650;color:#def2ea}
+.ndBook .mapCounts span{gap:6px;white-space:nowrap}
+.ndBook .mapCounts svg{width:15px;color:#ffcd66}
+.ndBook .mapCounts b{font-size:15px;font-weight:850;color:white;font-variant-numeric:tabular-nums}
+.ndBook #close{display:grid;place-items:center;border-radius:6px;width:34px;height:34px;background:#27514b;border:1px solid #66877f}
+.ndBook #close:hover{background:#38675f}
+.ndMap{display:grid;grid-template-columns:211px minmax(0,1fr)}
+.ndTabs{display:grid;grid-template-rows:repeat(8,1fr);background:#e2ebe3;border-right:1px solid #bdcfc5;padding:9px;gap:4px}
+.ndBook .ndTab{min-height:43px;padding:5px 8px;gap:6px;border:1px solid transparent;
+  color:#395c56;border-radius:6px;background:transparent;font-size:14px;text-align:left;white-space:nowrap}
+.ndTab>svg{width:18px;height:18px}
+.ndTab b{font-weight:900;color:#246d63;font-variant-numeric:tabular-nums}
+.ndTab small{margin-left:auto;font-size:12px;font-weight:700}
+.ndTab small svg{display:block;width:16px;height:16px;stroke-width:3}
+.ndTab:hover{background:#f4f6ee}
+.ndBook .ndTab[aria-pressed=true]{background:#155d54;color:white;box-shadow:0 2px #0b463f}
+.ndTab[aria-pressed=true] b,.ndTab[aria-pressed=true]>svg{color:#ffda81}
+.ndBook #ndList{min-width:0;padding:15px 18px}
+.ndBook .sectorHead{gap:13px;min-height:66px;margin-bottom:12px}
+.ndBook .sectorMark{border-radius:8px;display:grid;place-items:center;background:#e3efdd;
+  color:#146456;border:1px solid #b4cabb;width:51px;height:51px;flex:none;box-shadow:0 3px #bcd1bd}
+.ndBook .sectorMark svg{width:29px;height:29px}
+.ndBook h4{margin:0;color:#123f3c;line-height:1.3;font-size:22px;font-weight:900}
+.ndBook h4 small{font-size:16px;color:#14776a;margin-right:5px}
+.ndBook #ndList p{font-size:14px;line-height:1.5;color:#43605b;margin:3px 0 0;word-break:keep-all}
+.ndBook .ndLine{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);
+  height:370px;background-color:#edf2e9;background-image:radial-gradient(#66867c39 1px,transparent 1.1px);background-size:15px 15px;
+  box-shadow:inset 0 3px 0 #d6ded6;border-radius:11px;border:1px solid #b8c9c1;overflow:hidden
+}
+.ndBook .factoryRails{width:100%;height:100%;position:absolute;inset:0;pointer-events:none;fill:none;z-index:-1}
+.factoryRails path{vector-effect:non-scaling-stroke;stroke-width:15;stroke:#b3c5be}
+.factoryRails g path+path{stroke-width:9;stroke:#e1e8df;stroke-dasharray:4 4}
+.factoryRails g.powered path{stroke:#347d6e}
+.factoryRails g.powered path+path{stroke:#83bfa6}
+.factoryRails .branch{stroke:#987bb4;stroke-width:3;stroke-dasharray:5 6;stroke-linecap:round}
+.ndBook .sideTrack{grid-area:3/1;color:#5b4777;justify-self:center;align-self:center;
+  background:#edf2e9;gap:5px;font-weight:800;font-size:14px;padding:5px 10px;transform:translateY(-6px)}
+.ndBook .ndTile{position:relative;padding:0;min-width:0;width:100%;background:none;border:0;outline-offset:-4px;line-height:1.25;text-align:center}
+.ndTile .stationKind,.ndTile .stationFace,.ndTile .stationTitle{
+  position:absolute;left:50%;transform:translateX(-50%);justify-content:center;width:max-content}
+.ndBook .stationKind{top:calc(45% - 47px);gap:3px;color:#516664;font-size:12px;white-space:nowrap;font-weight:750}
+.stationKind svg{height:16px;width:16px}
+.stationKind i{font-style:normal;font-size:11px;border-radius:3px;font-weight:850;background:#184d46;color:white;padding:2px 4px}
+.ndBook .stationFace{
+  height:42px;min-width:87px;top:calc(45% - 22px);gap:6px;padding:0 10px;border-radius:8px;
+  background:#e0e9e5;color:#446160;border:2px solid #809992;box-shadow:inset 0 3px #fff9,0 4px #809992,0 7px 0 #264a4320;
+  transition:top .14s ease,filter .14s ease
+}
+.stationFace b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stationFace svg{width:17px;height:17px;stroke-width:2.4}
+.ndBook .done .stationFace{background:#126c5e;border-color:#10544b;color:white;box-shadow:inset 0 3px #ffffff32,0 4px #083d37,0 7px #2349402e}
+.ndBook .open .stationFace{background:#ffcd62;border-color:#aa6313;color:#56350c;box-shadow:inset 0 3px #fff1c0,0 4px #a76010,0 7px #89511323}
+.ndBook .boss .stationKind{color:#8c460e}
+.ndBook .boss .stationFace{outline:3px double #ba711d;outline-offset:3px}
+.ndBook .bonus .stationKind,.ndBook .bonus .stationTitle{color:#67477e}
+.ndBook .bonus.locked .stationFace{background:#eae1f3;border-color:#9176a8;color:#59426e;box-shadow:inset 0 3px #fff8,0 4px #82689b,0 7px #51357221}
+.ndBook .ndTile.now:not(.boss) .stationFace{outline:2px dashed #207e6e;outline-offset:4px}
+.ndBook .stationTitle{font-size:14px;top:calc(45% + 31px);max-width:99%;word-break:keep-all;text-wrap:balance;color:#203e39;font-weight:800}
+.ndBook .locked .stationTitle{color:#48625d}
+.ndBook .ndTile.preview .stationFace{outline:2px solid #99622a;outline-offset:4px}
+.ndBook .sectorHead{scroll-margin-block-start:66px}
+@media(hover:hover){.ndBook .ndTile:hover .stationFace{top:calc(45% - 25px);filter:brightness(1.05)}}
+.ndBook .ndTile:active .stationFace{top:calc(45% - 19px)}
+.ndBook .mapFooter{padding:11px 18px 14px;gap:6px;justify-content:space-between;border-top:1px solid #c8d7cf;background:#fcfcf5}
+.ndBook .mapFooter span{color:#475f5d;font-size:13px;font-weight:650;gap:6px;word-break:keep-all}
+.mapFooter>span svg{width:16px;height:16px}
+.ndBook .mapNext{border:1px solid #a8620a;box-shadow:0 3px #a8620a;background:#ffcd62;color:#4f320d;
+  font-size:15px;min-height:40px;border-radius:7px;gap:6px;padding:7px 17px;white-space:nowrap}
+.ndBook .mapNext:hover{background:#ffdc86}
+.mapNext svg{width:16px;height:16px}
+@media(max-width:840px){
+ .ndMap{grid-template-columns:1fr}
+ .ndBook .ndTabs{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:auto;gap:3px;padding:8px 10px 10px;border:0;border-bottom:1px solid #bfcec6}
+ .ndBook .ndTab{justify-content:center;min-height:38px;padding:2px 0;font-size:15px}
+ .ndTab span,.ndTab small{display:none}
+ .ndBook #ndList{padding:12px}
+ .ndBook .sectorHead{min-height:0}
+}
+@media(max-width:580px){
+ .logic .box.ndBook{max-width:98vw;width:98vw;border-radius:12px;border-width:2px;max-height:96dvh}
+ .ndBook .mapBar{min-height:50px;padding:6px 10px;gap:10px}
+ .ndBook .mapBar h3{font-size:17px;gap:7px}
+ .ndBook .mapBar h3 svg{width:22px}
+ .ndBook .mapCounts{flex-direction:column;align-items:end;gap:0;font-size:11px}
+ .ndBook .mapCounts b{font-size:12px}
+ .ndBook .mapCounts svg,.ndBook .ndTab>svg,.ndBook .sectorMark{display:none}
+ .ndBook #ndList{padding:8px}
+ .ndBook .sectorHead{margin:0 3px 9px}
+ .ndBook h4{font-size:18px}
+ .ndBook h4 small{font-size:14px}
+ .ndBook #ndList p{font-size:13px;line-height:1.35}
+ .ndBook .ndLine{height:381px}
+ .ndBook .stationFace{height:40px;min-width:70px;padding:0 6px;gap:3px}
+ .stationFace b{font-size:16px}
+ .stationFace svg{width:15px;height:15px}
+ .ndBook .stationKind{font-size:11px;top:calc(45% - 46px)}
+ .ndBook .stationTitle{top:calc(45% + 29px);font-size:12px;max-width:94%;line-height:1.29}
+ .ndBook .sideTrack{font-size:12px;padding:4px;gap:3px}
+ .ndBook .mapFooter{padding:8px 10px 11px}
+ .ndBook .mapFooter span{font-size:12px;gap:4px}
+ .ndBook .mapNext{font-size:13px;gap:4px;padding:6px 10px}
+ .factoryRails path{stroke-width:10}
+ .factoryRails g path+path{stroke-width:6}
+}
+@media(max-height:550px){
+ .ndBook .mapBar{position:static}
+ .ndBook .mapFooter{position:sticky;bottom:0}
+}
+.logic .goal .bay.coachDrop{--line:#257862;--plate:#fff1bd;color:#245549}
+.logic .goal .bay.coachDrop .baySlot polygon{stroke-width:3;stroke-dasharray:7 4}
 .ndButtons{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
 .ndButtons .btn{margin:0}
 .logic .box .ndWon{font-weight:800;color:#345953}
 .logic .box .receipt{font-size:16px;line-height:1.6}
-.logic #ndInputs .blk.hint{outline:3px solid #d79010;outline-offset:3px}
 @media(max-width:850px),(orientation:portrait) and (max-width:1000px){
  .logic .goal.machineGoal{max-width:100%}
- .logic #ndInputs{padding:5px 7px;gap:5px}
- .ndHeading{display:none}
- .ndPair{padding:6px;gap:6px}
- .ndPair .seq{font-size:13px}
- .binder{min-height:41px;min-width:66px;font-size:12px;padding:6px}
- #ndRow{gap:6px;padding:3px}
- .ndMap{grid-template-columns:1fr;gap:16px}
- .ndTabs{flex-direction:row;overflow-x:auto;border-right:none;padding:2px 0 7px;scrollbar-width:thin}
- .ndTab{flex:none;font-size:13px;padding:7px;min-height:38px}
- .ndGroup{grid-template-columns:1fr;gap:7px}
- .ndGroup>b{padding-top:0}
- .ndGroup>div{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
- .ndBook #ndList h4{font-size:18px}
- .ndBook #ndList p{font-size:13px;margin-bottom:7px}
- .ndBook .ndTile{min-height:39px;font-size:13px}
- .ndBook h3{font-size:16px}
- .ndBook h3 small{font-size:11px}
  .logic .ndPhase{font-size:12px;padding:3px 6px}
  .logic .score{gap:5px}
  .logic .score .now{font-size:15px}
@@ -840,37 +946,583 @@
 @media(max-width:374px){.logic .score .now{display:none}}
 @media(max-height:640px){
  .logic .top{padding-block:3px}
- .logic #ndInputs{padding:2px 6px}
- .ndHeading{display:none}
- .ndPair{padding-block:4px}
- .logic .binder{min-height:36px}
  .logic #inv{max-height:27dvh;padding-block:2px 7px}
  .logic .ghead{height:19px}
  .logic .irow{padding-block:3px}
 }
 
-.game-heading{display:flex;align-items:center;gap:16px;min-width:0}
-.game-heading .lvl{min-width:0}
-.game-name{margin:0;white-space:nowrap;font:900 25px/1 "Bahnschrift",Arial,sans-serif;color:var(--green)}
-.game-name i{font:italic 700 .82em/1 Georgia,serif;color:var(--ink)}
+/* 조작 안내는 실제 부품을 가리키고 드래그는 아래의 부품으로 전달한다. */
+#coach{
+  --paper-note:#fff4c9;--note-edge:#d49a35;
+  position:fixed;z-index:39;isolation:isolate;pointer-events:none;
+  width:max-content;max-width:min(303px,calc(100vw - 20px));box-sizing:border-box;
+  padding:11px 15px;border:1.5px solid var(--note-edge);border-radius:10px;
+  background:var(--paper-note);color:#4b330b;text-align:center;
+  font:750 15px/1.48 var(--face);word-break:keep-all;text-wrap:balance;
+  box-shadow:0 3px 0 #a7792730,0 7px 12px #122c2110
+}
+#coach::after{content:'';position:absolute;z-index:-1;left:var(--arrowX);bottom:-7px;
+  width:12px;height:12px;background:var(--paper-note);border-bottom:1.5px solid var(--note-edge);
+  border-right:1.5px solid var(--note-edge);transform:translateX(-50%) rotate(45deg)}
+#coach.below::after{top:-7px;bottom:auto;transform:translateX(-50%) rotate(-135deg)}
+.logic .blk.coachPick:not(.inhand),.logic .blk.coachPick.inhand{opacity:1;filter:drop-shadow(0 2px 3px #ac641b44)}
+.logic .blk.coachPick.plain>.tok{outline:3px solid #c37519;outline-offset:4px}
+.logic .blk.coachPick.mach{--edge:#b9701a}
+.logic .blk .hole.coachDrop:not(.full,.morphing){color:#ffe898;box-shadow:inset 0 0 0 3px #ffbe4d;background:#10443c}
+.logic .hole.coachDrop>.tok.any{color:#ffe498}
+.logic .goal .gpanel.coachDrop{outline:3px dashed #21776a;outline-offset:4px}
+.learning .blk.identity.inhand{opacity:.64}
+.learning #score .ndPhase{background:#eee7f5;color:#694079}
 @media(max-width:760px),(orientation:portrait) and (max-width:1000px){
-  .game-heading{gap:9px}
-  .game-name{font-size:19px}
+  #coach{font-size:14px;max-width:min(248px,calc(100vw - 20px));padding:9px 12px}
 }
-@media(max-width:420px){
-  .game-heading{gap:6px}
-  .game-name{font-size:16px}
-  .game-heading .lvl{padding-inline:7px;gap:4px}
+@media(max-width:359px){
+  .logic #lawNav button{font-size:12px;padding-inline:8px}
 }
+@media(max-height:450px) and (min-width:520px){
+  #coach{font-size:12px;padding:5px 9px}
+}
+
+/* 타이틀의 두 P는 작업대와 같은 slot()으로 그린다. */
+.atHome .app{visibility:hidden}
+#front{
+  position:fixed;inset:0;z-index:35;isolation:isolate;overflow:auto;display:flex;
+  --factory-ink:#103f39;--factory-mid:#17685f;--steel:#468a79;
+  --sign-width:min(84vw,62dvh,540px);
+  background:linear-gradient(180deg,#c6e7dd 0%,#e1f3e6 32%,#f8f8e8 68%,#f7edce 100%);
+  color:var(--factory-ink);overscroll-behavior:contain
+}
+#front::before{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background-image:radial-gradient(#26594c25 1px, transparent 1.2px);
+  background-size:22px 22px;mask-image:linear-gradient(to bottom,#000,transparent 80%)
+}
+#front .factoryHorizon{
+  position:absolute;bottom:0;left:0;width:100%;height:auto;max-height:34dvh;z-index:-1;pointer-events:none
+}
+#front button{cursor:pointer;font-family:inherit;font-weight:850;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:9px}
+#front button:focus-visible{outline:3px solid #075e55;outline-offset:6px}
+#front button svg{width:23px;height:23px;flex:none}
+#front .frontGear{
+  position:absolute;top:max(18px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));z-index:2;
+  padding:8px 14px;min-height:42px;font-size:15px;border-radius:8px;
+  border:1.5px solid #74a799;box-shadow:0 2px #609588;background:#fcfff4
+}
+#front .frontGear svg{width:20px;height:20px}
+.frontCenter{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  width:100%;min-width:0;flex:none;margin:auto;padding:62px 0 clamp(70px,13dvh,160px)
+}
+.factorySign{position:relative;display:flex;align-items:center;flex-direction:column;
+  width:var(--sign-width);margin:0;font-size:var(--sign-width);line-height:1;isolation:isolate;
+  filter:drop-shadow(0 .012em 0 #17483d22)}
+.signRoof{width:93%;display:block;margin-bottom:-.017em;z-index:-1}
+.factoryPlate{
+  position:relative;width:100%;padding:.024em;
+  border:.009em solid #0b4039;border-radius:.033em;background:var(--factory-mid);
+  box-shadow:inset 0 .008em #47998a,0 .016em #0b4039
+}
+.factoryPlate::before,.factoryPlate::after{
+  content:"";position:absolute;top:13%;width:.012em;height:.012em;
+  background:#93cbb6;box-shadow:0 .228em #93cbb6
+}
+.factoryPlate::before{left:1.2%}.factoryPlate::after{right:1.2%}
+.plateInner{
+  display:flex;align-items:center;justify-content:center;gap:.031em;
+  padding:.027em 0 .036em;background:#104e47;
+  border-top:.008em solid #0c413a;border-bottom:.005em solid #4c9c89;border-radius:.013em
+}
+.factorySign .plateInner .tok.solid{
+  --size:calc(var(--sign-width)*.198);
+  width:var(--size);height:var(--size);padding:0;
+  font:bold calc(var(--sign-width)*.156)/1 var(--face);letter-spacing:0;
+  box-shadow:inset 0 .066em #ffe296,0 .08em #bd751c,0 .115em #0a3d37
+}
+.factorySign strong{font:900 .174em/.95 var(--face);color:#fffcdb;letter-spacing:-.052em;
+  padding-right:.04em;text-shadow:0 .045em #0b332f}
+.factorySign i{display:block;width:.075em;height:.016em;
+  background:linear-gradient(to right,#8ac4af 20%,transparent 20% 40%,#8ac4af 40% 60%,transparent 60% 80%,#8ac4af 80%)}
+.signBelt{margin-top:.013em;width:92%;height:.038em;background:repeating-linear-gradient(118deg,#15544c 0 .026em,#619585 .026em .04em);
+  border:.008em solid #103c35;border-top:0;border-radius:0 0 .01em .01em;box-shadow:0 .007em #0e4037}
+.frontPitch{margin:clamp(18px,3.2dvh,35px) 12px clamp(23px,4.8dvh,45px);
+  font-size:clamp(15px,2.5dvh,21px);font-weight:800;line-height:1.45;letter-spacing:-.045em;color:#245a52}
+.frontActions{width:min(87vw,396px);display:grid;grid-template-columns:1fr 1fr;gap:17px 14px}
+.frontActions button{
+  border:2px solid #467d70;border-radius:10px;min-height:53px;background:#fffef5;
+  box-shadow:0 4px 0 #376e63,0 7px 0 #32685b20;font-size:17px;
+  padding:10px 7px;white-space:nowrap
+}
+#frontPlay{
+  grid-column:1/-1;border-color:#754818;background:#ffc657;min-height:70px;
+  box-shadow:inset 0 4px #ffe299,0 5px #a6611a,0 8px #92511830;color:#422e12;
+  font-size:clamp(22px,3dvh,26px);flex-wrap:wrap;line-height:1.2
+}
+#front #frontPlay svg{width:25px;height:25px}
+#frontPlay small{display:block;flex-basis:100%;margin-top:-3px;font-size:14px;color:#624416;line-height:1.35}
+.frontStats{margin-top:24px;display:flex;gap:12px;justify-content:center;font-size:14px;
+  color:#43695d;font-weight:700;text-shadow:0 1px #fffa}
+.frontStats span+span{border-left:1px solid #7f9e92;padding-left:12px}
+.frontStats b{margin-left:5px;color:#184d43;font-variant-numeric:tabular-nums}
+@media(hover:hover){
+  .frontActions button:hover,#front .frontGear:hover{background:#e5f6e7;transform:translateY(-2px)}
+  #frontPlay:hover{background:#ffd477}
+}
+#front button:active{transform:translateY(3px)}
+@media(prefers-reduced-motion:no-preference){
+  .factorySign{animation:signSettle .55s var(--move) both}
+  @keyframes signSettle{0%{opacity:0;transform:translateY(-15px)}100%{opacity:1;transform:translateY(0)}}
+}
+@media(max-width:630px){
+  #front{--sign-width:min(85vw,59dvh,440px)}
+  #front .factoryHorizon{height:auto;max-height:25dvh}
+  #front .frontGear{right:14px;top:max(14px,env(safe-area-inset-top));padding:7px 10px;min-height:39px;font-size:14px}
+  .frontCenter{padding-bottom:max(82px,14dvh)}
+  .frontActions{gap:15px 10px}
+  .frontActions button{font-size:15px;min-height:48px}
+  .frontPitch{font-size:clamp(14px,4.1vw,18px);margin:21px 10px 30px}
+  #front button svg{width:20px;height:20px}
+  #frontPlay{min-height:62px}
+}
+@media(max-height:560px) and (min-width:610px){
+  #front{--sign-width:min(41vw,81dvh)}
+  #front .factoryHorizon{height:18dvh}
+  #front .frontGear{top:10px;right:12px;min-height:36px;padding:6px 10px}
+  .frontCenter{display:grid;grid-template-columns:var(--sign-width) min(41vw,345px);justify-content:center;align-items:center;
+    column-gap:6vw;row-gap:12px;padding:54px 0 51px}
+  .frontPitch{grid-column:1;grid-row:2;margin:0;font-size:14px}
+  .frontActions{grid-column:2;grid-row:1;width:100%;align-self:end;gap:14px 10px}
+  .frontActions button{font-size:14px;min-height:43px}
+  #front button{gap:6px}
+  #frontPlay{min-height:54px;font-size:20px}
+  .frontStats{grid-column:2;grid-row:2;margin-top:0;font-size:13px}
+}
+@media(max-height:580px) and (max-width:609px){
+  #front .factoryHorizon{height:55px}
+  .frontCenter{padding:55px 0 39px}
+  .frontPitch{margin:14px 8px 19px}
+  .frontStats{margin-top:14px}
+}
+
+/* 작업대에서 열던 지도와 설정을 홈에서도 그대로 연다. */
+.boardNav{display:flex;gap:9px;align-items:center;min-width:0;justify-self:start;max-width:100%}
+.boardNav .lvl{min-width:0}
+#frontBack{display:grid;place-items:center;padding:0;flex:none}
+#frontBack svg{width:21px;height:21px}
+.logic .blk.mach.coachDrop>.row>.outp{outline:3px solid #ffcb60;outline-offset:3px}
+.logic .ndButtons .btn{padding:8px 14px;min-height:40px;font-size:14px}
+.logic .box.lessonBook{width:min(94vw,490px);display:flex;flex-direction:column;gap:10px;
+  background:var(--paper);padding:20px;max-height:90dvh;text-align:left;border-radius:15px}
+.lessonHead,.lessonRows summary,.lessonRows button{display:flex;align-items:center;gap:10px}
+.lessonHead{justify-content:space-between}
+.lessonHead .btn,.logic .box .lessonHead h3{margin:0}
+.logic .lessonHead h3{font-size:22px}
+.logic .lessonBook p{font-size:14px;line-height:1.5;margin:0 0 4px;color:#315750}
+.lessonRows{position:relative;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;
+  border:1px solid #b3cac0;border-radius:8px}
+.lessonRows details+details{border-top:1px solid #bed3c9}
+.lessonRows summary{background:#e3eee5;padding:12px 14px;cursor:pointer;list-style:none;color:#154f47}
+.lessonRows summary::-webkit-details-marker{display:none}
+.lessonRows summary::after{content:'+';font:700 18px/1 var(--face)}
+.lessonRows details[open]>summary{background:#16665d;color:white}
+.lessonRows details[open]>summary::after{content:'−'}
+.lessonRows svg{height:19px;width:19px;flex-shrink:0}
+.lessonRows small{margin-left:auto;white-space:nowrap;line-height:1.4;font-size:12px;font-weight:700}
+.lessonRows button{line-height:1.35;font-family:inherit;font-size:15px;font-weight:700;
+  border:0;border-top:1px solid #d4e0d7;background:#fffef8;color:#174e47;padding:12px 14px;text-align:left;
+  width:100%;cursor:pointer;min-height:46px}
+.lessonRows button:not(:disabled):hover{background:#fff0bf}
+.lessonRows button:disabled{cursor:default;background:#f0f2ed;color:#64716e}
+.lessonRows button b{font:750 15px/1 var(--face);min-width:34px}
+.lessonRows button:not(:disabled) small{color:#126451}
+.lessonRows button:focus-visible,.lessonRows summary:focus-visible{outline-offset:-3px}
+@media(max-width:760px){
+ .boardNav{gap:5px}
+ .logic .ndButtons .btn{font-size:13px;padding-inline:11px}
+}
+@media(max-width:405px){
+ .logic .top{padding-inline:6px;gap:4px}
+ .logic .tools{gap:4px}
+ .logic .score .now{display:none}
+ .logic .lvl{gap:4px;padding-inline:6px}
+ .logic .lessonBook.box{padding:14px}
+ .lessonRows summary,.lessonRows button{font-size:14px;gap:7px;padding:12px 10px}
+}
+@media(max-width:339px){
+ .logic .top .score{display:none}
+ .logic .top{grid-template-columns:auto 1fr}
+ .logic .lessonBook.box{padding:10px}
+}
+
+/* 01 기판 조립실. 기판의 접점과 배선은 간판과 작업대 가장자리에만 둔다. */
+:root.room{
+  --part-face:#251e1c;--part-ink:#ffdb76;--part-rim:#ffd763;
+  --machine-face:#164463;--machine-sample:#96e6ef;--well-face:#071e31;--well-ink:#81f3ff;
+  --room-case:#0c1725;--room-panel:#142a39;--room-work:#102334;
+  --room-title:#9af4f1;--room-beam:#6ae4e1;--room-text:#dceff5;
+  --room-line:#345262;--room-gold:#ffd188;--room-key:#155869;
+  --room-dots:radial-gradient(#86b5be2b 1.15px,transparent 1.4px) center/23px 23px
+}
+.room body{background:var(--room-case)}
+.room #front{
+  --sign-width:min(76vw,63dvh,555px);
+  background:radial-gradient(#92edd820 1px,transparent 1px) center/22px 22px,radial-gradient(ellipse at 50% 42%,#153c49,#091522 85%);
+  color:var(--room-text)
+}
+.room #front::before,.room .signRoof,.room .signBelt{display:none}
+.room .millHall{position:absolute;inset:16px;border:1px solid #2f5362;outline:5px solid #0e2231;box-shadow:0 0 0 8px #244253;pointer-events:none}
+.room .millHall .nodes{position:absolute;inset:auto 9% 0;height:20px;background:repeating-linear-gradient(90deg,#ce9d5e 0 7px,transparent 7px 12px);mask:linear-gradient(90deg,#000 15%,transparent 15% 85%,#000 85%)}
+.room .frontCenter{position:relative;padding:68px 0 62px}
+.room .factorySign{filter:none}
+.room .factoryPlate{width:100%;padding:.025em;background:linear-gradient(#1b4b66,#123652);border-radius:0;border:.005em solid #3f92ac;box-shadow:inset 0 0 0 .008em #122838,0 .018em #06101d,0 .021em .1em #060e18}
+.room .factoryPlate:before,.room .factoryPlate:after{
+  height:.027em;width:90%;top:-.029em;left:5%;right:auto;box-shadow:none;
+  background:repeating-linear-gradient(90deg,#f6b562 0 .015em,transparent .015em .028em)
+}
+.room .factoryPlate:after{bottom:-.044em;top:auto}
+.room .plateInner{padding:.03em;gap:.047em;background:none;border:0}
+.room .factorySign .plateInner .tok.solid{
+  --size:calc(var(--sign-width)*.237);font:900 calc(var(--sign-width)*.187)/1 var(--face);
+  color:#ffda72;background:#232229;box-shadow:inset 0 0 0 .04em #ffcb63
+}
+.room .factorySign strong{font:900 .168em/.95 Consolas,monospace;color:var(--room-title);text-shadow:none;letter-spacing:-.08em}
+.room .factorySign i{width:.058em;height:.022em;background:repeating-linear-gradient(0deg,var(--room-beam) 0 14%,transparent 14% 42%)}
+.room .pins{position:absolute;z-index:-1;pointer-events:none;height:62%;width:58vw;right:100%;top:19%;
+  background:repeating-linear-gradient(0deg,#61d3d4 0 2px,transparent 2px .04em);
+  mask-image:linear-gradient(to left,#000,transparent 64%);transform:skewY(7deg);transform-origin:right}
+.room .pins.end{left:100%;right:auto;transform:scaleX(-1) skewY(7deg);transform-origin:center;top:-2%;background:repeating-linear-gradient(0deg,#ffd186 0 2px,transparent 2px .04em)}
+.room #front{overflow-x:hidden}
+.room #front .frontPitch{color:var(--room-text);margin:clamp(27px,5.4dvh,60px) 0 clamp(24px,4.4dvh,49px)}
+.room #front .frontGear,.room #front .frontActions button{color:var(--room-title);border:1px solid var(--room-line);background:var(--room-panel);box-shadow:none;border-radius:4px}
+.room #front #frontPlay{background:linear-gradient(105deg,#ffb651 0 86%,#e69a3b 86%);border:1px solid #ffcb84;border-bottom:4px solid #a76221;color:#172538}
+.room #frontPlay small{color:inherit}
+.room #front .frontStats{color:var(--room-text);text-shadow:none}
+.room #front .frontStats b{color:var(--room-gold)}
+.room #front button:focus-visible{outline-color:var(--room-beam)}
+@media(hover:hover){.room #front button:hover{filter:brightness(1.16)}}
+@media(max-width:800px){
+ .room #front{--sign-width:min(84vw,64dvh,480px)}
+ .room #front .frontPitch{margin:34px 0 26px;font-size:clamp(13px,3.8vw,17px)}
+}
+@media(max-height:560px) and (min-width:610px){
+ .room #front{--sign-width:min(41vw,81dvh)}
+ .room #front .frontPitch{margin:0;font-size:13px}
+ .room .frontCenter{padding:56px 0 38px}
+ .room .pins.end{display:none}
+}
+@media(max-height:560px) and (max-width:609px){
+ .room #front{--sign-width:min(67vw,51dvh)}
+ .room .frontCenter{padding:58px 0 47px}
+ .room #front .frontPitch{margin:21px 0 15px}
+}
+
+/* 조립대와 납품구 */
+.room .app{background:var(--room-case);color:var(--room-text)}
+.room .top{background:var(--room-case);border-top:3px solid #63dcd0;border-bottom:1px solid var(--room-line);color:var(--room-text)}
+.room .top .lvl,.room .top .tool,.room .top .ndPhase:not(.boss){
+  background:var(--room-panel);color:var(--room-title);border:1px solid var(--room-line);
+  box-shadow:none;border-radius:4px
+}
+.room .top .lvl b,.room .top .lvl .ic,.room .top .score .now{color:var(--room-text)}
+.room .top #hint{color:var(--room-gold)}
+.room .top :is(.tool,.lvl):not(:disabled):hover{border-color:var(--room-beam)}
+.room #tipbar{background:#0c1e2b;border-bottom:1px solid var(--room-line);box-shadow:inset 0 -3px #081520}
+.room #tip{color:var(--room-text)}
+.room #tip[data-state=ok]{color:#7bffcb}
+.room #tip[data-state=bad]{color:#ffc388}
+.room .boardbox{background:var(--room-dots),radial-gradient(ellipse at 50% 45%,#15394a,#102635 90%);box-shadow:inset 0 0 0 6px #0d1f2c,inset 0 0 0 7px #2a5662}
+.room .boardbox:before,.room .boardbox:after{content:"";pointer-events:none;position:absolute;inset:6% auto auto 0;width:15%;height:26%;background:repeating-linear-gradient(0deg,#70ffee 0 2px,transparent 2px 12px) left 2px top 0/100% 60% no-repeat;opacity:.18;clip-path:polygon(0 0,100% 0,0 73%)}
+.room .boardbox:after{inset:auto 0 6% auto;transform:rotate(180deg)}
+.room .boardhint b{color:#96b2c6}
+
+/* 납품할 때도 검사할 때도 같은 자리다. 안내 열과 부품함의 경계를 맞춘다. */
+.room .app{
+ --stock-width:clamp(198px,20vw,294px);
+ grid-template-columns:var(--stock-width) minmax(0,1fr);
+ grid-template-rows:auto auto auto auto minmax(0,1fr)
+}
+.room .app .top{grid-area:1/1/2/-1}
+.room .app #tipbar{grid-area:2/1/3/-1}
+.room .stage{display:contents}
+.room .stage .dock{
+ grid-area:3/1/4/-1;width:100%;min-width:0;max-width:none;align-items:stretch;
+ border:0;border-bottom:1px solid var(--room-line);background:linear-gradient(90deg,#132630,#1e2932);
+ color:var(--room-text);scrollbar-width:thin;scrollbar-color:#426075 var(--room-panel)
+}
+.room .stage .boardbox{grid-area:4/2/6/3}
+.room .app #lawNav{grid-area:4/1/5/2}
+.room .app #tray{grid-area:5/1/6/2}
+.room .dock #goal{
+ --rail-pad:clamp(14px,1.6vw,25px);--step-h:clamp(60px,8dvh,78px);
+ --bay-w:clamp(228px,25vw,328px);--bay-h:clamp(76px,10dvh,96px);
+ display:grid;position:relative;max-width:100%;color:var(--room-text);
+ grid-template-columns:calc(var(--stock-width) - var(--rail-pad)) minmax(0,1fr);
+ align-items:center;justify-items:stretch;gap:0 var(--rail-pad);
+ padding:14px var(--rail-pad)!important
+}
+.room .dock #goal::before{
+ content:"";position:absolute;top:14px;bottom:14px;left:var(--stock-width);width:1px;
+ background:var(--room-line);pointer-events:none
+}
+.room .dock #goal.machineGoal{padding:12px 108px 12px var(--rail-pad)!important}
+.room #goal .glab,.room #goal.twoStep>.taskText{
+ grid-column:1;grid-row:1;text-align:left;max-width:none;justify-items:start;
+ font-size:clamp(14px,1.08vw,16px);line-height:1.45;color:var(--room-text);padding-right:13px
+}
+.room #goal:not(.machineGoal) .glab{letter-spacing:.03em;color:var(--room-gold)}
+.room #goal .taskText{color:var(--room-text)}
+.room #goal .taskText strong,.room #goal .goalName .expr{color:var(--room-gold)}
+.room #goal .goalName{color:var(--room-title)}
+.room #goal.twoStep>.taskText{grid-row:2}
+.room #goal>.gpanel,.room #goal>.gbench{grid-column:2;grid-row:1;justify-self:center}
+.room #goal>.gpanel{
+ position:relative;padding:9px 15px;min-width:76px;min-height:70px;background:#171b23;
+ border:1px solid #df9a5a;box-shadow:0 0 0 5px #372d28,0 0 0 6px #544943;border-radius:4px
+}
+.room #goal .gpanel.coachDrop,.room #goal.hint .gpanel{outline:3px dashed var(--room-gold);outline-offset:8px}
+.room #goal:is(.aim,.can) .gpanel{outline:3px solid #ffb657;outline-offset:5px;background:#79502c}
+.room #goal .gpanel:has(>.contradiction){border:none;background:none;box-shadow:none}
+.room #goal :is(.gpanel,.want)>.tok.ghost:not(.contradiction,.any){
+ color:#ffce7f;outline:2px dashed #e2b663;outline-offset:-2px;background:#312d28
+}
+
+/* 기존 기계 놓기, 실제 제출한 기계, 검사 결과가 한 줄에 놓인다. */
+.room #goal .gbench:not(.sequence){flex-flow:row nowrap;gap:clamp(14px,2vw,34px);padding:0}
+.room #goal .bdown{transform:none;margin:0;width:clamp(21px,2.5vw,40px);color:#85c7d1}
+.room #goal .bay,.room #goal .usedFirst,.room #goal .intermediate{width:var(--bay-w);height:var(--bay-h)}
+.room #goal .bay{--plate:#312d28;--line:#e2b663;color:var(--room-gold)}
+.room #goal .baySlot{font-size:16px}
+.room #goal .baySlot polygon{vector-effect:non-scaling-stroke;stroke-linejoin:miter}
+.room #goal .baySlot.unknown{--plate:#102333;--line:#578291}
+.room #goal .baySlot.unknown polygon{stroke-width:1.5}
+.room #goal .bay.coachDrop,.room #goal:is(.hint,.can) .bay{--plate:#443729;--line:#ffbd58;color:#ffe5ab}
+.room #goal.aim .bay{--plate:var(--part-rim);--line:#ffe9ad;color:var(--part-face)}
+.room #goal.aim .baySlot:not(.unknown) polygon{stroke-dasharray:none}
+.room #goal.won .bay{--plate:#11423c;--line:#6af1c1;color:#bcffe5}
+.room #goal .want.ok>.tok.ghost:not(.contradiction){background:#103e36;color:#adffe1;outline:2px solid #70ecbc}
+.room #goal .want.bad>.tok.ghost:not(.contradiction),.room #goal .bm .hole.bad{
+ background:#511f2b;color:#ffd1c3;outline:2px solid #ff796e;outline-offset:-2px
+}
+.room #goal .want:is(.ok,.bad)>.contradiction.ghost svg{stroke-dasharray:none}
+.room #goal .want.ok>.contradiction.ghost svg{fill:var(--ruby);stroke:#70ecbc}
+.room #goal .want.ok>.contradiction.ghost svg path{stroke:white}
+.room #goal .bm,.room #goal .bm .chip{--u:1}
+.room #goal .bm{min-width:max-content}
+.room #goal .bm .hole.bad{box-shadow:none}
+.room #goal .bm .hole.bad>.tok.any{background:inherit;color:inherit}
+.room #goal .bm>.row>.outp.lit::before{background:var(--well-face)}
+.room #goal :is(.feed,.want)>.tok:not(.sm){--size:clamp(44px,4.4vw,58px);font-size:calc(var(--size)*.61)}
+.room #goal .feed.used{opacity:.48}
+
+/* 1차에서 나온 실물이 아래로 이동한다. 점선은 직접 놓는 홈에만 쓴다. */
+.room #goal .sequence{
+ --bay-h:var(--step-h);grid-row:1/3;
+ grid-template-columns:max-content 24px var(--bay-w) 24px max-content;
+ grid-template-rows:var(--bay-h) 26px var(--bay-h);column-gap:clamp(9px,1.25vw,22px);padding:0
+}
+.room #goal .sequence .bdown{width:21px}
+.room #goal .sequence .handoff{transform:rotate(90deg);width:16px}
+.room #goal .sequence.next .handoff{color:var(--room-beam);--pass-color:var(--part-ink)}
+.room #goal .sequence .intermediate .unknown{inset:3px 6px}
+.room #goal .sequence :is(.feed,.want)>.tok:not(.sm){--size:clamp(40px,3.8vw,52px)}
+.room .dock #opts{right:14px;bottom:auto;top:50%;transform:translateY(-50%);z-index:2}
+.room #opts button{
+ display:flex;align-items:center;gap:7px;white-space:nowrap;padding:7px 11px;background:var(--room-case);
+ border:1px solid var(--room-line);border-radius:4px;color:var(--room-text);box-shadow:none
+}
+.room #opts button::before{
+ content:"";display:block;width:10px;height:10px;box-sizing:border-box;border:1px solid currentColor
+}
+.room #opts button.on{background:var(--room-key);color:#b6fff1;border-color:#438d96}
+.room #opts button.on::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--room-key)}
+.room #opts button:hover{border-color:var(--room-beam)}
+.room #coach{--paper-note:#0d2933;--note-edge:#6ceadd;color:#e3fffb;border-radius:4px;box-shadow:0 5px 16px #06151a80}
+
+/* 03 색상. 부품은 옆면 없이 단색 면과 닫힌 윤곽으로 그린다. */
+.room .blk{--socket:var(--well-face);--socket-ink:var(--well-ink);--recess:inset 0 0 0 2px #55c4e7}
+.room .blk.mach:not(.identity,.thms,.special,[data-axiom],.joinLeft,.joinRight){--alloy:var(--machine-face)}
+.room .blk.identity{--alloy:#945994}
+.room .blk.thms{--alloy:#336e99}
+.room .blk.special{--alloy:#3c8063}
+.room .blk .row::before{box-shadow:none}
+.room .blk .row::after{
+ z-index:-1;transform:none;clip-path:var(--keyline,inset(50%));background:#8edcfb80
+}
+.room .lawSample>.row::after{background:#154e4870}
+.room .blk.plain::before{inset:-5px}
+.room .blk.plain:has(>.contradiction,>.mkd>.contradiction)::before{inset:-7px}
+.room .blk.mach>.row>.ins::before{inset:-5px -10px}
+
+/* 잡기와 맞물림은 방향성 그림자 없이 표시한다. 오답·힌트의 색 신호는 유지한다. */
+.room .blk:not(.miss),.room .blk.coachPick:not(.inhand),.room .blk.coachPick.inhand,
+.room .flyer.lawFlight>.blk,.room .contradiction svg,.room .goal.won .baySlot,
+.room .blk>.row>.outp>.lawSample{filter:none}
+.room .blk:is(.lift,.joinLeft,.joinRight){filter:none!important}
+.room .blk.lift:not(.joinLeft,.joinRight,.joinTarget){--edge:#9bebff;transform:none}
+.room .blk.joinLeft>.row>.outp>.tok:not(.any),
+.room .blk.joinRight>.row>.ins>.hole:not(.full,.bad,.morphing),
+.room .blk>.row>.outp.lit::before,.room .solid.tok:not(.sm),
+.room .chip .grp,.room .hole.full:has(>.chip),.room .chip.solid:not(.blk *),
+.room :is(.chip,.grp)>:is(.tok.sm,.mkd):not(.any,.contradiction):not(:has(.any,.contradiction)),
+.room .lawSample>.row>.ins>.hole,
+.room .lawSample .row .outp>:is(.tok,.mkd):not(.any,.contradiction):not(:has(.any,.contradiction)),
+.room .blk>.row>.outp>:is(.tok.compound,.mkd:has(>.tok.compound)){box-shadow:none}
+.room .blk>.row>.outp>.tok.any{box-shadow:inset 0 0 0 1px currentColor}
+.room .blk.floating .tok[data-fit]::after{box-shadow:inset 0 0 0 2px #ffc457}
+.room .blk>.row>.wire{background:#9bebff}
+.room .blk>.row>.outp{--ready-y:0px;--ready-alpha:.6}
+.room .blk .cap{color:var(--room-text)}
+.room .blk .new{color:#ffc372}
+.room #inv .blk.inhand{opacity:.72}
+.room :is(.flyer,.feed,.blk.plain,.gpanel,.want,.bay)>.tok.solid[data-l]:not(.contradiction),
+.room .blk.plain>.mkd>.tok.solid[data-l]:not(.contradiction),
+.room .blk:not(.joinLeft)>.row>.outp>.tok[data-l]:not(.contradiction),
+.room .blk:not(.joinLeft)>.row>.outp>.mkd:has(>.tok[data-l]:not(.contradiction)){
+ background:var(--part-face);color:var(--part-ink);font-weight:800;
+ box-shadow:inset 0 0 0 max(2px,calc(3px * var(--u))) var(--part-rim)
+}
+.room .blk>.row>.outp:not(.lit)>.lawSample{--alloy:var(--machine-sample)}
+.room .lawSample>.row>.ins>.hole:not(:has(.any,.contradiction)){background:var(--well-face);color:var(--well-ink)}
+.room .lawSample>.row>.outp>.tok[data-l]:not(.contradiction){
+ background:#262127;color:var(--part-ink);box-shadow:inset 0 0 0 1px #ffe392
+}
+/* 작은 기계를 보내는 도중, 목표 식 보기, 실제 기계의 입력 홈에서도 같은 배색을 쓴다. */
+.room .chip.solid:not(.blk *),.room #goal .gpanel>.chip.ghost,.room .blk .hole.full:has(>.chip){
+ background:var(--machine-face);color:var(--well-ink)
+}
+.room .chip .grp{background:var(--machine-sample);color:var(--well-face)}
+.room .chip .grp .grp{background:#c6f4fb}
+.room .chip .grp .grp .grp{background:var(--machine-sample)}
+.room :is(.chip,.grp)>:is(.tok.sm,.mkd):first-child:not(.any,.contradiction):not(:has(.any,.contradiction)){
+ background:var(--well-face);color:var(--well-ink)
+}
+.room :is(.chip,.grp)>:is(.tok.sm,.mkd):last-child:not(.any,.contradiction):not(:has(.any,.contradiction)){
+ background:var(--part-face);color:var(--part-ink);box-shadow:inset 0 0 0 1px var(--part-rim)
+}
+.room .hole:not(.full)>.chip>:is(.tok.sm,.mkd):not(.any,.contradiction):not(:has(.any,.contradiction)){
+ background:transparent;box-shadow:none
+}
+.room .hole:not(.full)>.chip>:is(.tok.sm,.mkd):last-child:not(.any,.contradiction){color:var(--part-ink)}
+.room :is(.feed,.gpanel,.flyer)>.chip:not(:has(.grp))>.mw{
+ display:inline-block;width:.54em;height:.15em;background:repeating-linear-gradient(90deg,#9bebff 0 24%,transparent 24% 38%)
+}
+.room .blk.floating>.row>.ins>.hole>.tok.any[data-fit]::after{
+ background:var(--well-face);color:var(--well-ink);box-shadow:inset 0 0 0 2px var(--part-rim)
+}
+.room .blk.floating>.row>.outp>.tok[data-fit]::after{
+ background:var(--part-face);color:var(--part-ink);box-shadow:inset 0 0 0 2px var(--part-rim)
+}
+.room .blk.plain.coachPick>.tok{outline-color:#ffd07e}
+.room .blk.coachPick.mach{--edge:#ffb252}
+.room .blk .hole.coachDrop:not(.full,.morphing){color:#fff1c2;background:#142d38;box-shadow:inset 0 0 0 3px #ffb650}
+.room .blk.mach.coachDrop>.row>.outp{outline:3px solid #ffcb60;outline-offset:3px}
+.room .lessonPair>.blk>.row>.ins::after{color:#96e6ff}
+.room .lessonPair>.blk>.row>.outp::after{color:#ffca74}
+
+/* 왼쪽 부품함. 세로 스크롤과 튜토리얼 위치는 기존 부품함이 계산한다. */
+.room .app #tray,.room .app #inv,.room #lawNav{background:var(--room-panel);border:0;box-shadow:none}
+.room .app #tray{padding:0;min-width:0;overflow:hidden;border-right:1px solid var(--room-line)}
+.room .app #inv{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;height:100%;max-height:none;
+ padding:8px;scrollbar-width:thin;scrollbar-gutter:stable;scrollbar-color:#426075 var(--room-panel);
+ background:linear-gradient(90deg,#122833,#122433)
+}
+.room .app #inv .grpbox{padding:0 4px 14px;margin:0 0 8px;border:1px solid #275261;border-radius:5px;background:#0c1e2b}
+.room .app #inv .irow{flex-direction:column;padding:13px 3px 4px;gap:22px;align-items:center}
+.room .app #inv .ghead{margin:0;align-self:stretch;width:100%;justify-content:start;height:34px;border-bottom:1px solid var(--room-line);padding:0 8px}
+.room .app #inv .ghead h2{color:var(--room-title);letter-spacing:.02em}
+.room #tray .turn{display:none}
+.room .app #lawNav{min-width:0;flex-wrap:wrap;padding:6px 4px;border-right:1px solid var(--room-line)}
+.room #lawNav :is(button,select){background:var(--room-case);color:var(--room-text);border:1px solid var(--room-line);border-radius:4px}
+.room #lawNav button[aria-pressed=true]{background:var(--room-beam);color:var(--room-case)}
+
+/* 좁은 화면에서도 부품함은 왼쪽에 둔다. 검사대 설명만 위아래로 보낸다. */
+@media(max-width:900px){
+ .room .app{--stock-width:clamp(122px,25vw,198px)}
+ .room .app #inv{padding:5px}
+ .room .app #inv .irow{gap:17px;padding:11px 0 3px}
+ .room .app #inv .grpbox{padding-inline:2px}
+ .room #goal .gbench:not(.sequence){gap:12px}
+ .room .dock #goal{--bay-w:208px;--bay-h:68px;--step-h:56px}
+}
+@media(max-width:519px),(max-width:760px) and (min-height:451px){
+ .room .app{--stock-width:clamp(118px,32vw,182px)}
+ .room .dock #goal.machineGoal{
+  --bay-w:clamp(138px,44vw,240px);--bay-h:clamp(48px,14vw,72px);--step-h:clamp(44px,12vw,60px);
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:8px 0;
+  padding:8px 10px 10px!important
+ }
+ .room .dock #goal.machineGoal::before{display:none}
+ .room .dock #goal.machineGoal .glab{
+  justify-items:start;justify-content:start;align-content:center;
+  padding:0 76px 0 2px;gap:2px;min-height:30px;font-size:13px;line-height:1.35
+ }
+ .room .dock #goal.machineGoal>.taskText{grid-row:3;padding:0;text-align:center;font-size:13px}
+ .room .dock #goal.machineGoal>:is(.gbench,.gpanel){grid-column:1;grid-row:2}
+ .room #goal .sequence{grid-template-columns:max-content 16px var(--bay-w) 16px max-content;column-gap:7px}
+ .room #goal .sequence .bdown{width:15px}
+ .room #goal .baySlot{font-size:14px}
+ .room #goal .gbench:not(.sequence){gap:clamp(6px,2.4vw,14px)}
+ .room #goal .bdown{width:17px}
+ .room .dock #goal:not(.machineGoal){padding-block:12px!important}
+ .room .dock #goal .gpanel{min-width:0;min-height:0}
+ .room #goal .gpanel>.tok{--size:44px}
+ .room .dock #opts{top:8px;right:9px;transform:none}
+ .room #opts button{padding:6px 8px;gap:5px}
+ .room .app #lawNav{grid-column:1/-1;gap:6px;padding-block:4px;border-bottom:1px solid var(--room-line)}
+ .room .stage .boardbox{grid-row:5}
+ .room .app #inv .ghead{height:28px;padding:0 3px}
+ .room .app #inv .ghead h2,.room .app #inv .cap{font-size:12px}
+ .room .app #inv .grpbox{margin-bottom:6px;padding-bottom:10px}
+ .room .boardhint{padding-inline:10px}
+}
+@media(max-height:540px){
+ .room .dock #goal{padding-block:6px!important}
+ .room .dock #goal.machineGoal{--bay-h:50px;--step-h:42px;--bay-w:170px;padding-block:5px!important;row-gap:3px}
+ .room #goal .sequence{grid-template-rows:var(--bay-h) 20px var(--bay-h)}
+ .room #goal .sequence .handoff{width:12px}
+ .room #goal .glab,.room #goal.twoStep>.taskText{font-size:12px}
+ .room #goal .gpanel>.tok{--size:38px}
+ .room .dock #goal .gpanel{min-height:0;min-width:0;padding:6px 9px!important}
+ .room #goal :is(.feed,.want)>.tok:not(.sm){--size:38px}
+ .room .app #inv .irow{gap:13px}
+ .room .app #lawNav{gap:3px;padding:3px}
+ .room .app #lawNav :is(button,select){min-height:27px;padding:3px 6px;font-size:12px}
+ .room .app #inv .ghead{height:23px}
+ .room .app #inv .grpbox{padding-bottom:6px}
+}
+
+/* 공장 지도, 튜토리얼 목록, 납품 완료 */
+.room .veil{background:#07111ece}
+.room .veil .box{border-radius:6px;border-color:#284658;box-shadow:0 6px #0a1725,0 22px 45px #0a142955}
+.room .veil .box:is(.lessonBook,.ndBook){background:var(--room-case);color:var(--room-text)}
+.room .ndBook .mapBar,.room .lessonBook details[open] summary{background:#284658;border-bottom:3px solid var(--room-beam);color:#f7f9f7}
+.room .ndBook .ndTabs,.room .ndBook .mapFooter,.room .ndBook .ndTab:not([aria-pressed=true]),.room .lessonRows summary{
+ background:var(--room-panel);color:var(--room-text);border-color:var(--room-line)
+}
+.room .ndBook #ndList{background:radial-gradient(#45889548 1px,transparent 1.5px) center/18px 18px,#0c2030}
+.room .ndBook :is(h4,.stationKind,.stationTitle,.locked .stationTitle,.mapFooter span),.room .veil .lessonBook p,.room .ndBook #ndList p,.room .veil .lessonBook h3{color:var(--room-text)}
+.room .ndBook .ndTab:not([aria-pressed=true]) :is(b,svg),.room .ndBook h4 small{color:var(--room-gold)}
+.room .ndBook .ndTab[aria-pressed=true],.room .ndBook .mapNext{background:var(--room-key);color:#fff;border-color:var(--room-line)}
+.room .ndBook .ndTab[aria-pressed=true]{border-left:3px solid #79e6c7}
+.room .ndBook .ndTab:hover,.room .lessonRows button:enabled:hover,.room .lessonRows summary:hover{background:#1b4b61;color:white}
+.room .ndBook .ndTab,.room .ndBook .stationFace,.room .ndBook .mapNext,.room .box .btn,.room .lessonRows{border-radius:4px}
+.room .ndBook .open .stationFace{background:#ffca76;color:#312510;box-shadow:0 0 0 2px #173240,0 0 0 4px #eeae61}
+.room .ndBook .ndTile.now .stationFace{outline-color:var(--room-beam)}
+.room .ndBook .mapFooter strong,.room .ndBook .mapFooter span svg{color:var(--room-title)}
+.room .lessonRows,.room .lessonRows details+details{border-color:var(--room-line)}
+.room .lessonRows button{background:var(--room-work);color:var(--room-text);border-color:var(--room-line)}
+.room .lessonRows button:disabled{color:#a0b6c6;background:var(--room-case)}
+.room .lessonRows button:not(:disabled) small{color:var(--room-title)}
+.room .box .btn:not(.light,.resetProgress){background:var(--room-key);color:white}
+.room .box .lawGain .cap,.room .box .show .cap{color:#254e4a}
+
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="game-heading">
-      <h1 class="game-name">P <i>is</i> P</h1>
-      <button class="lvl" id="lvl" title="판 고르기"></button>
-    </div>
+    <button class="lvl" id="lvl" title="판 고르기"></button>
     <div class="score" id="score"></div>
     <div class="tools">
       <button class="tool" id="undo" title="되돌리기">↶</button>
@@ -886,7 +1538,7 @@
     </div>
     <aside class="dock"><div class="goal" id="goal" data-drop="goal"></div></aside>
   </div>
-  <aside id="ndInputs" aria-label="기계 만들기" hidden></aside>
+  <nav id="lawNav" aria-label="부품함 전환" hidden></nav>
   <div class="tray" id="tray">
     <button class="turn" id="left" aria-label="왼쪽 부품 보기">‹</button>
     <aside class="inv" id="inv" data-drop="inv"></aside>
@@ -913,15 +1565,18 @@ const H = (() => {
     const imp = () => { const a = unit(); if (s[i] === '>') { i++; return { k: 'i', a, b: imp() }; } return a; };
     return imp();
   }
-  const key = f => (f.k === 'v' ? '?' + f.n : f.k === 'a' ? f.n : f.k === 'f' ? '#' : f.k === 'm' ? key(f.t) : '(' + key(f.a) + '>' + key(f.b) + ')');
-  const size = f => (f.k === 'i' ? 1 + size(f.a) + size(f.b) : 1);
-  const vars = (f, out = []) => { if (f.k === 'v') { if (!out.includes(f.n)) out.push(f.n); } else if (f.k === 'i') { vars(f.a, out); vars(f.b, out); } else if (f.k === 'm') vars(f.t, out); return out; };
-  const atoms = (f, out = []) => { if (f.k === 'a') { if (!out.includes(f.n)) out.push(f.n); } else if (f.k === 'i') { atoms(f.a, out); atoms(f.b, out); } return out; };
-  const rename = (f, tag) => (f.k === 'v' ? { k: 'v', n: f.n + tag } : f.k === 'i' ? { k: 'i', a: rename(f.a, tag), b: rename(f.b, tag) } : f);
-  const strip = f => (f.k === 'm' ? strip(f.t) : f.k === 'i' ? { k: 'i', a: strip(f.a), b: strip(f.b) } : f);
+  // ∧, ∨, ¬의 내부도 치환한다. 모순은 고정 기호이고 →만 기계가 된다.
+  const group=(op,...parts)=>({k:'c',op,parts});
+  const mapGroup=(f,fn)=>group(f.op,...f.parts.map(x=>fn(x)));
+  const key = f => (f.k === 'c' ? f.op+'['+f.parts.map(key).join(',')+']' : f.k === 'v' ? '?' + f.n : f.k === 'a' ? f.n : f.k === 'f' ? '#' : f.k === 'm' ? key(f.t) : '(' + key(f.a) + '>' + key(f.b) + ')');
+  const size = f => (f.k==='c'?1+f.parts.reduce((s,x)=>s+size(x),0):f.k === 'i' ? 1 + size(f.a) + size(f.b) : 1);
+  const vars = (f, out = []) => { if(f.k==='c')f.parts.forEach(x=>vars(x,out));else if (f.k === 'v') { if (!out.includes(f.n)) out.push(f.n); } else if (f.k === 'i') { vars(f.a, out); vars(f.b, out); } else if (f.k === 'm') vars(f.t, out); return out; };
+  const atoms = (f, out = []) => { if(f.k==='c')f.parts.forEach(x=>atoms(x,out));else if (f.k === 'a') { if (!out.includes(f.n)) out.push(f.n); } else if (f.k === 'i') { atoms(f.a, out); atoms(f.b, out); } return out; };
+  const rename = (f, tag) => (f.k==='c'?mapGroup(f,x=>rename(x,tag)):f.k === 'v' ? { k: 'v', n: f.n + tag } : f.k === 'i' ? { k: 'i', a: rename(f.a, tag), b: rename(f.b, tag) } : f);
+  const strip = f => (f.k==='c'?mapGroup(f,strip):f.k === 'm' ? strip(f.t) : f.k === 'i' ? { k: 'i', a: strip(f.a), b: strip(f.b) } : f);
 
   function walk(f, s) { while (f.k === 'v' && s[f.n]) f = s[f.n]; return f; }
-  function occurs(n, f, s) { f = walk(f, s); return f.k === 'v' ? f.n === n : f.k === 'i' && (occurs(n, f.a, s) || occurs(n, f.b, s)); }
+  function occurs(n, f, s) { f = walk(f, s); if(f.k==='c')return f.parts.some(x=>occurs(n,x,s));return f.k === 'v' ? f.n === n : f.k === 'i' && (occurs(n, f.a, s) || occurs(n, f.b, s)); }
   /** 두 식을 같게 만드는 글자 채우기. 안 되면 null. */
   function unify(x, y, s) {
     if (!s) return null;
@@ -930,12 +1585,17 @@ const H = (() => {
     if (x.k === 'v') return occurs(x.n, y, s) ? null : { ...s, [x.n]: y };
     if (y.k === 'v') return occurs(y.n, x, s) ? null : { ...s, [y.n]: x };
     if (x.k !== y.k) return null;
+    if (x.k === 'c') {
+      if(x.op!==y.op||x.parts.length!==y.parts.length)return null;
+      return x.parts.reduce((env,p,j)=>unify(p,y.parts[j],env),s);
+    }
     if (x.k === 'a') return x.n === y.n ? s : null;
     if (x.k === 'f') return s;
     return unify(x.b, y.b, unify(x.a, y.a, s));
   }
   /** 채운 글자를 넣는다. mark면 채워진 자리를 {k:'m'}으로 감싸서 화면이 색을 칠할 수 있게 한다. */
   function subst(f, s, mark) {
+    if(f.k==='c')return mapGroup(f,x=>subst(x,s,mark));
     if (f.k === 'v') { if (!s[f.n]) return f; const t = subst(s[f.n], s, false); return mark ? { k: 'm', t } : t; }
     if (f.k === 'i') return { k: 'i', a: subst(f.a, s, mark), b: subst(f.b, s, mark) };
     return f;
@@ -945,7 +1605,7 @@ const H = (() => {
   function canon(f) {
     const map = {};
     vars(f).forEach((n, i) => (map[n] = NAMES[i] || 'Z' + i));
-    const go = g => (g.k === 'v' ? { k: 'v', n: map[g.n] } : g.k === 'i' ? { k: 'i', a: go(g.a), b: go(g.b) } : g.k === 'm' ? { k: 'm', t: go(g.t) } : g);
+    const go = g => (g.k==='c'?mapGroup(g,go):g.k === 'v' ? { k: 'v', n: map[g.n] } : g.k === 'i' ? { k: 'i', a: go(g.a), b: go(g.b) } : g.k === 'm' ? { k: 'm', t: go(g.t) } : g);
     return go(f);
   }
 
@@ -973,8 +1633,8 @@ const H = (() => {
   /** 판의 결과를 다음 판 카드로: 고정된 글자를 바뀌는 글자로 바꾼다. */
   function generalize(fs) {
     const map = {};
-    fs.forEach(f => atoms(f).forEach(n => { if (!(n in map)) map[n] = NAMES[Object.keys(map).length]; }));
-    const go = g => (g.k === 'a' ? { k: 'v', n: map[g.n] } : g.k === 'i' ? { k: 'i', a: go(g.a), b: go(g.b) } : g);
+    fs.forEach(f => atoms(f).forEach(n => { if (!(n in map)) map[n] = NAMES[Object.keys(map).length] || 'Z'+Object.keys(map).length; }));
+    const go = g => (g.k==='c'?mapGroup(g,go):g.k === 'a' ? { k: 'v', n: map[g.n] } : g.k === 'i' ? { k: 'i', a: go(g.a), b: go(g.b) } : g);
     return fs.map(go);
   }
 
@@ -1048,7 +1708,7 @@ const H = (() => {
     return order;
   }
 
-  return { parse, key, size, vars, atoms, rename, unify, subst, canon, strip, detach, useRule, fits, generalize, solve, F };
+  return { parse, group, key, size, vars, atoms, rename, unify, subst, canon, strip, detach, useRule, fits, generalize, solve, F };
 })();
 // node
 if (typeof module !== 'undefined') module.exports = H;
@@ -1127,8 +1787,6 @@ return {LEVELS,NOTES,AXIOMS}})();
 // 판별 공식과 목표는 한 파일에서 읽는다. 마지막 열은 힌트용 증명이며 통과 조건으로 쓰지 않는다.
 const curriculum = (() => {
   const operations=`pq|묶기|P→Q→P∧Q|And.intro
-qp|묶기|Q→P→Q∧P|And.intro
-rs|묶기|R→S→R∧S|And.intro
 lp|왼쪽 꺼내기|P∧Q→P|And.left
 rq|오른쪽 꺼내기|P∧Q→Q|And.right
 lor|왼쪽 담기|P→P∨Q|Or.inl
@@ -1136,103 +1794,103 @@ ror|오른쪽 담기|Q→P∨Q|Or.inr
 rv|오른쪽 담기|P→Q∨P|Or.inr
 lv|왼쪽 담기|Q→Q∨P|Or.inl
 case|두 경우|P∨Q→(P→R)→(Q→R)→R|Or.elim
-swap|두 경우|P∨Q→(P→Q∨P)→(Q→Q∨P)→Q∨P|Or.elim
-merge|두 경우|P∨P→(P→P)→(P→P)→P|Or.elim
-orS|두 경우|P∨Q→(P→S)→(Q→S)→S|Or.elim
 contra|마주 대기|P→¬P→⊥|fun p n => n p
-contraQ|마주 대기|Q→¬Q→⊥|fun q n => n q
 ex|모순에서 꺼내기|⊥→Q|False.elim
-casesQ|두 경우|P∨Q→(P→Q)→(Q→Q)→Q|Or.elim
-casesF|두 경우|P∨Q→(P→⊥)→(Q→⊥)→⊥|Or.elim
-negP|반대 증명|(P→⊥)→¬P|fun n => n
-anti|반대 증명|(P∨Q→⊥)→¬(P∨Q)|fun n => n
-useK|포장|Q→P→Q|fun y _ => y|3-6
-useS|합치기|(P→Q→P∧Q)→(P→Q)→P→P∧Q|fun f g p => f p (g p)|5-6
-useI|그대로|P→P|fun x => x|2-1
-idQ|그대로|Q→Q|fun x => x|2-1`.split('\n').map(row=>row.split('|'));
+negP|반대 증명|(P→⊥)→¬P|fun n => n`.split('\n').map(row=>row.split('|'));
   const tools=Object.fromEntries(operations.map(([id,label,type,lean,source])=>[id,{label,type,lean,source}]));
-  const chapters=`각 부품의 쓰임|넣고, 꺼내고, 다시 쓰기|손에 든 부품을 다른 기계에 넣어 본다. 같은 부품은 다시 꺼낼 수 있다.|첫 판에서는 납품 자리 하나만 비워 둔다. 두 번째 판부터 입력 홈이 있는 기계를 보인다.|이미 만든 부품을 버리거나 새로 만들려고 한다면 원본이 그대로 남아 있는 모습을 확인하게 한다.|한 재료로 두 갈래의 결과를 만들 수 있다.
+  // 화면 번호가 바뀐 판의 저장 기록은 개편 전 번호와 원래 부품·목표로 찾는다.
+  const origin={
+    '2-2':'2-1','2-3':'2-2','2-6':'2-3','2-7':'2-6',
+    '3-3':'3-2','3-4':'3-3','3-5':'3-4','3-B1':'3-5',
+    '5-2':'5-3','5-3':'5-2',
+    '6-2':'6-1','6-3':'6-2','6-6':'6-5','6-7':'6-6',
+    '7-4':'7-5','7-5':'7-6','7-6':'7-4',
+    '8-2':'8-6','8-3':'8-2','8-4':'8-3','8-6':'8-4','8-B1':'8-5',
+  };
+  const chapters=`조립의 기초|첫 조립 라인|노란 부품을 옮기고, 기계에서 나온 것을 다음 기계에 넣어요. 쓴 부품은 다시 집을 수 있어요.|첫 판에서는 납품 자리 하나만 비워 둔다. 두 번째 판부터 입력 홈이 있는 기계를 보인다.|이미 만든 부품을 버리거나 새로 만들려고 한다면 원본이 그대로 남아 있는 모습을 확인하게 한다.|같은 출구가 여럿일 때 지금 가진 부품으로 시작할 수 있는 길을 고른다.
 +첫 납품|P|P|가진 P를 주문 칸으로 옮긴다.|P와 점선 P의 모양을 비교한다.|fun p => p
 +첫 가공|P;P→Q|Q|P를 받아 Q를 내는 기계가 한 대 있다.|꺼낸 Q를 직접 옮긴다. 기계와 결과는 따로 남는다.|fun p f => f p
 +받아서 한 번 더|P;P→Q;Q→R|R|방금 얻은 것도 다음 기계의 재료로 쓴다.|P를 받는 기계부터 찾는다.|fun p f g => g (f p)
-+두 번째 손님|P;Q;P→Q→R|R|첫 가공에서 작은 기계가 나오면 거기에 다시 넣는다.|첫 기계의 출구에 그려진 작은 기계를 본다.|fun p q f => f p q
++기계가 나오는 기계|P;Q;P→Q→R|R|첫 가공에서 작은 기계가 나오면 거기에 다시 넣는다.|첫 기계의 출구에 그려진 작은 기계를 본다.|fun p q f => f p q
 =다시 쓰는 P|P;P→P→Q|Q|P가 한 장뿐인데 두 번 요구된다.|한 번 쓴 뒤 원래 P가 어디에 남아 있는지 본다.|fun p f => f p p
-=순서가 바뀐 상자|P;P→Q;Q→P→R|R|중간에 얻은 것과 처음 부품을 차례로 쓴다.|Q가 나온 뒤에도 P가 남아 있다.|fun p f g => g (f p) p
-!두 갈래의 납품|P;P→Q;P→R;Q→R→S|S|한 장에서 두 부품을 만들어 마지막 기계에 순서대로 건넨다.|마지막 기계가 기다리는 Q와 R을 각각 만든다.|fun p f g h => h (f p) (g p)
-*갈림길의 지름길|P;P→Q;P→R;R→Q|Q|두 길 모두 Q로 간다. 짧은 길과 긴 길 중 한쪽을 고른다.|사용하지 않은 기계가 있어도 된다.|fun p f _ _ => f p
-*되돌아오는 재료|P;P→Q;Q→P;Q→Q→R|R|원점으로 돌아올 수도 있는 기계 사이에서 R을 만든다.|Q를 두 번 만들 필요는 없다. 이미 만든 Q를 다시 쓴다.|fun p f _ h => h (f p) (f p)
+=두 번 쓰는 결과|P;P→Q;Q→R;Q→R→S|S|처음에는 없는 Q를 두 곳에서 기다려요.|Q를 만든 뒤 같은 Q를 두 기계에 넣어요.|fun p f g h => h (f p) (g (f p))
+!두 개의 출구|P;P→Q→S;P→R→S;S→Q;P→P→R|S|S가 나오는 기계가 두 대예요. 지금 가진 P로 어느 쪽을 완성할 수 있을까요?|Q를 만들려면 벌써 S가 있어야 해요. P를 두 번 받는 기계를 찾아보세요.|fun p _ g _ h => g p (h p p)
+*두 가지 주문|P;P→Q;Q→P→R;P→R|R|같은 주문을 끝내는 두 길 중 하나를 골라 보세요.|목표 R이 그려진 출구를 찾아보세요.|fun p _ _ h => h p
+*되돌아온 P|Q;P→R;Q→P;R→Q→S|S|출구를 거꾸로 따라가면 첫 재료가 보여요.|Q를 P로 바꾼 뒤 원래 Q도 다시 써요.|fun q f g h => h (f (g q)) q
 
-입력과 약속|한 대로 만들기|지금 낼 수 있는 부품과 누군가 넣어 줘야 나오는 부품을 구분한다.|주문은 계속 같은 자리에 둔다. 손으로 꺼낸 임시 입력에만 빗금을 두고 그 입력에 기대는 결과에도 같은 표시를 남긴다.|임시 입력이 남은 결과는 바로 납품할 수 없다. 그 입력과 결과를 짝지어 한 대의 기계로 만든다.|고정된 여러 기계를 하나의 입력으로 묶을 수 있다.
-+그대로 돌려주기||P→P|시작 부품이 없다. 받기로 한 P를 그대로 결과로 지정한다.|임시 P와 반환할 P가 같은 물건이어도 된다.|fun p => p
-+맡겨 둔 Q|Q|P→Q|이미 가진 Q를 언제나 주는 기계를 만든다.|P를 받는다는 약속에 P를 소비한다는 조건은 없다.|fun q _ => q
-+조립을 기억하기|P→Q;Q→R|P→R|처음에는 P가 없다. 손님이 줄 P를 기준으로 두 단계를 기록한다.|처음 받은 P에 딸린 빗금은 R까지 따라간다.|fun f g p => g (f p)
-+한 입력을 두 번|P→P→Q|P→Q|첫 장에서 두 번 집었던 P를 임시 입력 하나로 바꾼다.|같은 손님이 준 P를 두 번 가리킨다.|fun f p => f p p
-=나중에 필요한 P|Q;Q→P→R;R→S|P→S|고정 부품을 먼저 쓰고 손님의 P는 중간에 쓴다.|먼저 Q를 넣어도 기계의 입력을 P로 정할 수 있다.|fun q f g p => g (f q p)
-!한 번만 받겠습니다|P→Q;P→R;Q→R→S|P→S|앞 장의 보스와 같은 공장이다. 이번에는 S 대신 주문을 처리할 기계 한 대를 낸다.|양쪽 결과에 붙은 빗금이 같은 P를 가리켜야 한다.|fun f g h p => h (f p) (g p)
-*남는 입력|P;P→Q|R→Q|먼저 Q를 만든 뒤 R을 받을 수 있게 만든다.|R을 무시해도 Q를 만들 근거가 남는다.|fun p f _ => f p
-*다른 쪽의 지름길|P→Q;P→R;R→Q;Q→S|P→S|같은 주문을 처리하는 두 방법 중 하나를 찾는다.|우회해 R을 거쳐도 좋고 Q를 바로 만들어도 좋다.|fun f _ _ g p => g (f p)
+기본 부품과 정리|그대로 기계|같은 빗금은 같은 부품을 뜻해요. 먼저 그대로 기계를 검사대에 놓고, 다음에는 다른 기계에 넣어 봐요.|그대로 기계를 통째로 넣는다.|같은 보라색 기계를 다른 종류에 쓴다.|부품이 바뀌어도 같은 조립법을 쓸 수 있다.
++첫 기계 납품||P→P|빗금은 어떤 부품이든 될 수 있는 와일드카드예요.|보라색 그대로 기계를 통째로 검사대의 ‘기계 놓기’에 끌어 놓으세요.|ident
++그대로 통과|(P→P)→Q|Q|P를 받아 그대로 P를 내는 기계가 필요해요. ‘그대로 기계’를 통째로 왼쪽 홈에 넣으세요.|빗금 두 곳이 모두 P에 맞아요.|fun f => f ident
++두 홈에 한 대|(P→P)→(Q→Q)→R|R|같은 보라색 기계를 이번엔 두 종류의 홈에 넣어 보세요.|처음에는 P에, 다음에는 Q에 맞아요.|fun f => f ident ident
++정리 꺼내기|R|(R→S)→S|1-2에서 만든 정리에 R만 넣어 보세요. 두 번째 홈이 남아요.|1-2는 부품을 받고, 그 부품을 쓸 기계를 기다려요.|fun r => t1_2 r
+=마지막 홈|Q;((Q→R)→R)→S|S|마지막 홈에 들어갈 기계를 1-2로 만드세요.|1-2에 Q를 먼저 넣어 보세요.|fun q h => h (t1_2 q)
+=기계도 그대로|((P→Q)→P→Q)→S|S|이번 홈은 기계를 받아 그대로 돌려주는 기계를 기다려요.|같은 무늬 한 칸에 기계 한 대도 들어가요.|fun f => f ident
+!기계의 배달|(P→P)→Q;((Q→R)→R)→S|S|그대로 기계로 부품을 얻고 이미 만든 정리로 마지막 홈을 채우세요.|Q를 얻고 1-2의 첫 홈에 놓으세요.|fun f h => h (t1_2 (f ident))
+*거울 한 쌍|(P→P)→Q;(Q→Q)→R;Q→R→S|S|같은 기계 한 대로 두 가지 주문을 처리하세요.|그대로 기계는 몇 번이든 쓸 수 있어요.|fun f g h => h (f ident) (g ident)
+*거울 속 기계|((P→P)→P→P)→Q;(Q→Q)→Q→R|R|두 홈이 기다리는 기계의 크기가 달라요.|하나는 기계를, 하나는 Q를 그대로 돌려줘요.|fun f g => g ident (f ident)
 
-순서와 보관|두 번 받는 기계|첫 입력을 기억하는 작은 기계를 직접 만든다.|처음에는 진짜 P를 주고, 다음 판에는 두 입력을 직접 정한다. 안쪽 기계가 나온 순간 플레이어가 직접 옮긴다.|서로 다른 입력에는 서로 다른 빗금을 남긴다. 작은 기계를 완성한 뒤에도 바깥 입력의 표시가 남아 있는지 보여 준다.|포장을 스스로 증명하고 이후에 다시 쓸 수 있다.
-+첫 입력 뒤에|P;P→Q→R|Q→R|이미 있는 기계에 P를 넣고 작은 기계 자체를 낸다.|두 번째 입력까지 직접 넣을 필요는 없다.|fun p f => f p
-+두 번째가 주인공||P→Q→Q|첫째를 받으면 둘째를 그대로 돌려주는 기계를 낸다.|P 한 겹 안에 Q를 돌려주는 작은 기계를 둔다.|fun _ q => q
-+앞쪽만 바꾸기|P→R|P→Q→R|첫째 P로 R을 만들고 둘째 Q는 받기만 한다.|R이 첫째를 가리키는 동안 둘째의 기계를 완성한다.|fun f p _ => f p
-=둘 다 쓰기|P→Q→R;R→S|P→Q→S|두 입력으로 얻은 R을 한 번 더 가공한다.|안쪽의 Q 입력을 먼저 정리한다.|fun f g p q => g (f p q)
-=순서 뒤집기|P→Q→R|Q→P→R|받는 순서와 쓰는 순서를 다르게 설계한다.|먼저 받은 Q를 보관했다가 P를 쓴 뒤에 꺼낸다.|fun f q p => f p q
-!포장의 발명||P→Q→P|아무 부품도 주어지지 않는다. 둘째를 받은 뒤 첫째가 돌아오게 한다.|앞쪽만 바꾸기에서 가공 단계를 빼면 남는 것은 첫 입력이다.|fun p _ => p
-*가운데만 남기기||P→Q→R→Q|세 번 받은 뒤 가운데 것을 꺼낸다.|R을 받는 기계가 Q에 의존한다.|fun _ q _ => q
-*세 자리 회전|P→Q→R→S|R→P→Q→S|마지막 재료부터 받아 보관한다.|받는 순서와 기계의 홈 순서를 따로 본다.|fun f r p q => f p q r
+포장|포장 작업장|먼저 받은 물건을 보관했다가 다른 부품을 받으면 꺼내 줘요. 기계도 포장할 수 있어요.|재료 둘을 주고 첫째를 돌려받는다.|포장에 기계를 넣어 본다.|원하는 물건을 나중에 꺼내는 기계를 만든다.
++포장의 발견|P;Q|P|두 부품 중 P만 납품하세요. Q는 그대로 두어도 돼요.|첫 번째로 받은 P를 목표에 놓아요.|fun p _ => p
++첫 포장|Q|P→Q|P를 받으면 보관해 둔 Q를 꺼내는 기계를 납품하세요.|3-1 포장에 Q를 넣고 나온 기계를 검사대에 놓으세요.|fun q => t3_1 q
++포장한 기계 쓰기|Q;(P→Q)→R|R|방금 얻은 포장에 Q를 넣으세요. 무엇을 받아도 Q를 주는 기계가 나와요.|새 기계를 P를 기다리는 홈에 통째로 넣어요.|fun q h => h (t3_1 q)
+=기계까지 포장|P→Q|R→P→Q|P를 받는 기계 앞에 새 홈을 하나 붙이세요.|기계도 포장할 수 있어요.|fun f => t3_1 f
+=가공한 뒤 포장|R;R→Q;(P→Q)→S|S|처음 있는 R과 마지막에 필요한 Q를 비교해 보세요.|R을 먼저 Q로 바꾼 뒤 포장하세요.|fun r f h => h (t3_1 (f r))
+!원본과 포장본|P→Q;(R→P→Q)→P;Q→S|S|기계를 포장해도 원래 기계는 남아요.|포장한 기계로 P를 얻고 원본에 P를 넣으세요.|fun f g h => h (f (g (t3_1 f)))
+*두 겹의 상자|R;(P→Q→R)→S|S|R이 나오기 전에 두 부품을 받는 기계가 필요해요.|한 번 포장한 기계를 다시 포장하세요.|fun r h => h (t3_1 (t3_1 r))
+*같은 내용물|S;(P→S)→Q;(R→S)→Q→P|P|하나의 포장 결과를 두 가지 홈에서 쓰세요.|S를 한 번만 포장해도 돼요.|fun s f g => g (t3_1 s) (f (t3_1 s))
 
-기계를 입력으로|기계도 부품이다|같은 모양을 가진 기계 한 대를 재료로 취급한다. 두 기계를 차례로 받는 법칙을 만든다.|첫 판에는 실제 기계와 딱 맞는 기계 홈을 함께 둔다. 두 번째 판에서만 실제 기계를 한 대 뺀다.|기계의 입력, 기계 전체, 기계의 결과 중 지금 어느 것을 들고 있는지 강조한다.|합성 법칙을 증명한 다음부터 맞물려 한 번에 조립한다.
-+통째로 넣는 홈|P→Q;(P→Q)→R|R|한 글자짜리 재료가 없다. 기계 전체를 한 번 넣는다.|받는 쪽의 홈 안에서 P와 Q를 찾는다.|fun f h => h f
-+새 기계가 필요한 홈|Q;(P→Q)→R;@useK|R|앞 판의 첫 기계가 빠졌다. 보관해 둔 Q로 맞는 기계를 만든다.|앞 장에서 얻은 포장에 Q를 넣는다. 직접 만들어도 된다.|fun q h k => h (k q)
-+손님이 들고 온 기계|P|(P→Q)→Q|손님이 기계를 들고 온다. 갖고 있던 P를 그 기계에 넣는다.|임시 입력이 기계일 때도 홈을 쓸 수 있다.|fun p f => f p
-=뒤에 한 대 더|Q→R|(P→Q)→P→R|첫 번째 기계와 P를 차례로 받아 R을 돌려준다.|먼저 입력받은 기계에 P를 넣어 Q를 만든다.|fun g f p => g (f p)
-=서로 다른 두 손님|P|(P→Q)→(Q→R)→R|손님이 두 기계를, 공장이 P를 제공한다.|두 기계를 모두 받는 동안 P는 그대로 남아 있다.|fun p f g => g (f p)
-!이어 붙이기의 발명||(P→Q)→(Q→R)→P→R|기계 두 대와 재료까지 모두 손님이 준다. 어떤 두 기계든 중간 종류가 맞으면 이어 쓸 수 있음을 보인다.|앞 판에서 P를 받는 시점만 바꾼다. 완성한 뒤에만 맞물림을 얻는다.|fun f g p => g (f p)
-*되돌아오는 기계||(P→Q)→(Q→P)→P→P|한 바퀴를 도는 조립과 그대로 돌려주는 조립을 비교한다.|두 기계를 꼭 쓰라는 조건은 없다. 두 방법이 같은 약속을 지킨다.|fun _ _ p => p
-*세 겹의 손님|((P→Q)→Q)→R;P|R|기계를 받는 기계를 만들어 더 큰 홈에 넣는다.|P와 손님이 준 기계로 Q를 만드는 조립법이 통째로 필요하다.|fun h p => h (fun f => f p)
+입력 순서|순서 조정실|두 번째 홈에 넣을 부품부터 도착했어요. 기계가 받는 순서를 바꿔 보세요.|시작 부품의 순서와 새 기계의 모양을 연결한다.|두 기계를 먼저 받고 마지막으로 재료를 받는다.|두 기계를 맞물려 중간 가공을 한 번에 처리할 수 있다.
++뒤집기의 발견|P→Q→R;Q;P|R|Q를 먼저 받았어도 기계가 기다리는 P부터 넣으세요.|P를 먼저 쓰고 Q를 넣으세요.|fun f q p => f p q
++두 번째 자리부터|P→Q→R;Q|P→R|4-1의 뒤집기에 기계와 Q를 넣으세요. P의 홈만 남아요.|뒤집기에는 원본 기계를 먼저 넣어요.|fun f q => t4_1 f q
++나중에 쓸 기계|Q;P→Q→R;(P→R)→S|S|뒤집기로 만든 작은 기계도 재료가 돼요.|Q를 먼저 채운 기계를 마지막 홈에 넣으세요.|fun q f h => h (t4_1 f q)
+=두 번째 재료 만들기|P→R→S;Q;Q→R|P→S|첫 홈은 비워 두고 두 번째 재료를 만들어 채우세요.|Q를 R로 바꾼 다음 4-1로 R을 먼저 채워요.|fun f q g => t4_1 f (g q)
+=마지막 한 칸|P;P→Q|(Q→R)→R|1-3 정리에서 마지막 기계만 비워 두세요.|1-3에 P와 첫 기계를 차례로 넣어요.|fun p f => t1_3 p f
+!이어 붙이기의 발명|P→Q;Q→R;P|R|두 기계를 받은 뒤에 도착한 P를 R로 바꿔 주세요.|두 기계 사이에 건넬 Q를 먼저 만들어요.|fun f g p => g (f p)
+*거꾸로 포장|P→Q→R;Q;(S→P→R)→S|S|자리를 바꾼 뒤에 한 겹 포장하세요.|Q만 채운 기계를 포장해요.|fun f q h => h (t3_1 (t4_1 f q))
+*순서가 다른 두 홈|P→Q→R;(Q→P→R)→S|S|기계를 기다리는 홈에서 두 글자의 순서를 살펴보세요.|4-1에 원본만 넣으면 받는 순서가 바뀌어요.|fun f h => h (t4_1 f)
 
-같은 입력을 나누기|합치기의 발견|재료를 받는 시점을 한 번에 하나씩 뒤로 미룬다. 맞물림과 합치기가 하는 일을 구별한다.|첫 두 판은 같은 공장을 쓴다. 다음 판마다 손님이 가져올 부품 하나만 부품함에서 뺀다.|같은 종류의 입력이 두 번 필요할 때 손님을 두 명 불렀는지 한 명의 근거를 두 번 썼는지 비교한다.|두 기계가 같은 입력을 받는 합치기 법칙을 증명한다.
-+맞물림 첫 사용|R→Q;Q→P|R→P|앞 장에서 얻은 이어 붙이기로 두 기계를 잇는다.|먼저 한 대를 꺼낸 뒤 양끝을 맞춘다. 직접 조립도 가능하다.|fun f g r => g (f r)
-+어긋난 두 끝|P→Q;P→R;Q→R→S|P→R→S|앞 기계와 뒤 기계를 맞물리면 결과로 기계를 내놓을 수 있다.|Q에서 만나게 한다. R은 나중에 받을 입력이다.|fun f _ h p => h (f p)
-=비어 있는 Q|P;P→Q→R;P→Q|R|비어 있는 Q 자리를 다른 기계로 채운다.|Q를 얻을 때 첫 P를 다시 쓴다.|fun p f g => f p (g p)
-=재료를 나중에|P→Q→R;P→Q|P→R|실제 P 하나만 뺐다. 같은 절차를 한 대로 만든다.|손님의 P를 한 번 받아 두 곳에서 참조한다.|fun f g p => f p (g p)
-=작은 쪽을 나중에|P→Q→R|(P→Q)→P→R|이제 작은 기계도 손님이 준다.|손님의 기계와 공장의 기계가 같은 P를 쓴다.|fun f g p => f p (g p)
-!합치기의 발명||(P→Q→R)→(P→Q)→P→R|두 기계 모두 손님이 준다. 각 기계에 같은 재료를 한 번씩 쓴다.|마지막으로 받은 P를 두 군데 쓴 뒤 P와 두 기계의 입력을 차례로 정리한다.|fun f g p => f p (g p)
-*먼저 받는 쪽 바꾸기||(P→Q)→(P→Q→R)→P→R|작은 기계를 먼저 받는 합치기를 만든다.|두 기계가 맡는 역할은 그대로다.|fun g f p => f p (g p)
-*입력 하나 더|P→Q→R→S;P→Q;P→R|P→S|한 P로 세 군데를 채워 보자.|첫 기계 뒤에 Q와 R을 차례로 채운다.|fun f g h p => f p (g p) (h p)
+합성과 합치기|기계 연결동|앞 기계의 출구와 뒤 기계의 입구가 같으면 양끝을 붙일 수 있어요. 같은 재료를 두 곳에서 쓰는 방법도 찾아봐요.|맞물림은 4장 보스 이후다.|같은 재료를 쓰는 기계와 차이가 있다.|같은 입력을 두 곳에서 쓰는 합치기를 얻는다.
++첫 맞물림|R→Q;Q→P|R→P|Q를 받는 기계를 첫 기계의 오른쪽 끝에 붙이세요.|출구와 홈이 같은 Q예요.|fun f g => t4_6 f g
++연결한 기계 넣기|P→Q;Q→R;(P→R)→S|S|맞물린 기계를 통째로 마지막 홈에 넣으세요.|P와 R 사이의 Q를 연결하세요.|fun f g h => h (t4_6 f g)
+=남은 홈 하나|P→Q;Q→R→S|P→R→S|두 끝을 맞물리면 작은 기계가 그대로 남아요.|Q가 만나는 부분을 찾으세요.|fun f g => t4_6 f g
+=한 칸 비워 잇기|P→Q;Q→R→S;R|P→S|두 번째 기계에서 R을 먼저 채우고 이어 보세요.|4-1 뒤집기로 R을 먼저 넣어요.|fun f g r => t4_6 f (t4_1 g r)
+=두 곳에 쓰는 P|P;P→Q;P→Q→R→S|R→S|P를 양쪽에 쓰고 마지막 R을 기다리는 기계를 만드세요.|한쪽에서 Q를 만들어 다른 쪽의 두 번째 홈에 넣어요.|fun p g f => f p (g p)
+!합치기의 발명|P→Q→R;P→Q;P|R|두 기계 모두 P를 받아요. 한쪽에서 나온 Q를 다른 쪽에 쓰세요.|P를 두 기계에 한 번씩 넣으세요.|fun f g p => f p (g p)
+*기계로 끝내기|P→Q;Q→R;R→S|P→S|세 대를 한 대로 만드세요.|중간 두 곳을 차례로 이어요.|fun f g h => t4_6 (t4_6 f g) h
+*맞는 순서|Q→R;P→Q;(P→R)→S→P|S→P|맞물릴 순서와 홈에 넣을 자리를 구별하세요.|앞 기계는 P로 시작해요.|fun g f h => h (t4_6 f g)
 
-그리고|두 부품을 묶기|둘을 함께 요구하는 납품을 처음 만난다. 기계 하나의 두 입력과 두 부품을 갖춘 묶음의 차이를 느낀다.|묶기와 양쪽 꺼내기를 각각 사용해 본 뒤, 기계의 입력 자체를 묶음으로 준다.|두 글자가 함께 있는 결과는 둘을 전부 가지고 있다. 어느 쪽을 꺼내도 원래 묶음이 남는다.|서로 다른 두 입력을 한꺼번에 바꾸는 기계를 만든다.
-+같이 납품|P;Q;@pq|P∧Q|P와 Q를 한 묶음으로 낸다.|첫 홈에 P를 넣고 나온 기계에 Q를 넣는다.|fun p q pair => pair p q
-+왼쪽만|P∧Q;@lp|P|묶음에서 P만 꺼낸다.|하나씩 놓인 글자와 묶음의 왼쪽을 비교한다.|fun h l => l h
-+오른쪽을 써서|P∧Q;Q→R;@rq|R|다른 쪽을 꺼내서 가공한다.|필요한 중간 부품은 Q다.|fun h f r => f (r h)
-=자리 바꾸기|P∧Q;@lp;@rq;@qp|Q∧P|꺼낸 두 부품의 자리를 바꾼다.|원래 묶음을 꺼내기 두 대에 각각 쓴다.|fun h l r b => b (r h) (l h)
-=공통 입력을 묶음으로|P→Q;@pq;@useS|P→P∧Q|같은 P와 그 결과를 한 묶음으로 낸다.|합치기가 받던 첫 기계 자리에 묶기를 넣어도 된다.|fun f b s => s b f
-!두 부품 모두 교환|P→R;Q→S;@lp;@rq;@rs|P∧Q→R∧S|받은 묶음의 두 쪽을 서로 다른 방식으로 가공한다.|R과 S의 출처가 같은 묶음인지 살핀다.|fun f g l r b h => b (f (l h)) (g (r h))
-*두 홈을 한 홈으로|P→Q→R;@lp;@rq|P∧Q→R|묶음을 받아 두 입력을 채운다.|두 부품을 꺼내 차례로 넣는다.|fun f l r h => f (l h) (r h)
-*한 홈을 두 홈으로|P∧Q→R;@pq|P→Q→R|따로 받은 두 부품으로 한 묶음을 만든다.|묶음을 만들고 R로 바꾼 뒤 두 입력을 정리한다.|fun f b p q => f (b p q)
+합치기와 묶음|공동 조립실|합치기는 한 입력을 두 기계에 나눠 줘요. 묶기는 두 부품을 한 묶음으로 만들어요.|묶고 꺼내 본다.|합치기와 묶기를 구분한다.|묶음을 나누어 바꾼 뒤 다시 묶을 수 있다.
++합치기 첫 가동|P→Q→R;P→Q|P→R|P 한 개로 두 기계를 쓸 수 있게 조립하세요.|5-6 합치기에 홈이 두 개인 기계를 먼저 넣고 P를 Q로 바꾸는 기계를 넣어요.|fun f g => t5_6 f g
++같이 납품|P;Q;@pq|P∧Q|∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 넣으세요.|묶기 기계를 쓰세요.|fun p q pair => pair p q
++왼쪽만|P∧Q;@lp|P|묶음을 통째로 넣으면 왼쪽이 나와요.|왼쪽 꺼내기를 쓰세요.|fun m left => left m
++오른쪽만|P∧Q;@rq|Q|이번에는 묶음의 오른쪽 부품을 꺼내세요.|오른쪽 꺼내기에 묶음을 통째로 넣어요.|fun m right => right m
+=묶음 뒤집기|P∧Q|Q∧P|한 묶음에서 두 부품을 꺼내 순서를 바꾸세요.|6-4와 6-3으로 꺼낸 뒤 6-2로 묶어요.|fun m => t6_2 (t6_4 m) (t6_3 m)
+=원본도 함께|P→Q|P→P∧Q|P를 넣으면 원래의 P와 새로 만든 Q가 함께 나와야 해요.|5-6에 6-2 묶기와 P를 바꾸는 기계를 넣어 보세요.|fun f => t5_6 t6_2 f
+!양쪽 모두 교체|P→R;Q→S;P∧Q|R∧S|두 부품을 꺼내 서로 다르게 가공한 뒤 다시 묶으세요.|6-3으로 꺼낸 P는 R로, 6-4로 꺼낸 Q는 S로 바꿔요.|fun f g m => t6_2 (f (t6_3 m)) (g (t6_4 m))
+*두 홈을 한 홈으로|P→Q→R|P∧Q→R|두 번 받는 기계를 묶음 하나 받는 기계로 바꾸세요.|6-3과 원본을 이은 기계와 6-4를 5-6으로 합쳐요.|fun f => t5_6 (t4_6 t6_3 f) t6_4
+*한 홈을 두 홈으로|P∧Q→R;P|Q→R|묶음을 받는 기계에 P만 먼저 준비하세요.|6-2에 P를 넣고 나온 기계를 원본에 이어요.|fun f p => t4_6 (t6_2 p) f
 
-또는|어느 쪽이 와도|둘 중 하나를 가지고 있지만 어느 쪽일지 모른다면 양쪽의 처리법이 모두 필요하다.|두 경우를 받는 기계에는 봉투, 왼쪽 처리법, 오른쪽 처리법을 차례로 끼운다.|봉투에서 마음대로 한쪽을 꺼내는 동작은 없다. 양쪽 처리법의 마지막 결과가 같아야 한다.|서로 다른 두 경로가 한 결과에 닿게 한다.
-+왼쪽이 확실해|P;@lor|P∨Q|P가 있으므로 둘 중 적어도 하나가 있다.|왼쪽 담기에 P를 넣는다.|fun p i => i p
-+오른쪽이 확실해|R;R→Q;@ror|P∨Q|Q를 만든 다음 오른쪽을 채운다.|P가 없어도 된다.|fun r f i => i (f r)
-+어느 쪽이 와도|P∨Q;P→R;Q→R;@case|R|봉투와 처리 기계 두 대를 모두 내야 한다.|두 경우에 봉투부터 넣고, 양쪽에서 R을 만드는 기계를 준다.|fun h f g c => c h f g
-=한쪽을 직접|P∨Q;P→R;Q→S;S→R;@case|R|오른쪽 처리는 두 단계를 거친다.|Q에서 R까지 기계를 한 대로 만든다.|fun h f g k c => c h f (fun q => k (g q))
-=같은 글자 둘|P∨P;@merge;@useI|P|어느 쪽이든 같은 P가 있다.|P를 그대로 돌려주는 기계 한 대를 양쪽에 쓴다.|fun h c i => c h i i
-=봉투 뒤집기|P∨Q;@rv;@lv;@swap|Q∨P|왼쪽과 오른쪽이 들어갈 위치를 바꾼다.|두 담기 기계도 처리법으로 쓸 수 있다.|fun h a b c => c h a b
-!두 길이 만나는 곳|P→R;Q→R;R→S;@orS|P∨Q→S|각 길에는 공통 가공이 한 번 더 필요하다.|R을 S로 바꾸는 기계 한 대를 양쪽 처리법에 모두 쓴다.|fun f g k c h => c h (fun p => k (f p)) (fun q => k (g q))
-*미리 맡긴 R|R;@case|P∨Q→R|어느 쪽이 와도 이미 가진 R을 내도 된다.|R을 두 번 보관할 수도, 봉투를 받는 즉시 돌려줄 수도 있다.|fun r _ _ => r
-*봉투를 만드는 손님|S→P∨Q;P→R;Q→R;@case|S→R|봉투가 처음부터 있지 않다.|손님의 S로 봉투를 얻는다.|fun a f g c s => c (a s) f g
+두 경우|봉투 분류소|봉투 안에 왼쪽과 오른쪽 중 적어도 하나가 있어요. 어느 쪽이 와도 같은 결과가 나게 해 보세요.|담기와 두 경우를 사용한다.|두 경우 모두 목적지가 같아야 한다.|두 길의 끝을 같게 만들 수 있다.
++한쪽이면 충분해|P;@lor|P∨Q|∨는 둘 중 적어도 하나가 있다는 뜻이에요. P만 있어도 담을 수 있어요.|왼쪽 담기에 P를 넣어요.|fun p i => i p
++오른쪽이 확실해|R;R→Q;@ror|P∨Q|이번에는 Q를 만들어 담으세요.|P는 없어도 돼요.|fun r f i => i (f r)
++어느 쪽이 와도|P∨Q;P→R;Q→R;@case|R|봉투를 먼저 넣고 양쪽에 쓸 기계를 한 대씩 넣으세요.|두 경우 모두 R이 나와요.|fun h f g c => c h f g
+=같은 글자 둘|P∨P|P|어느 쪽이든 P라면 어떤 기계를 쓰면 될까요?|7-3에 봉투를 넣고 그대로 기계를 두 번 써 보세요.|fun h => t7_3 h ident ident
+=봉투 뒤집기|P∨Q;@rv;@lv|Q∨P|두 담기 기계도 한쪽을 처리하는 기계로 쓸 수 있어요.|7-3의 각 홈에 담기 기계를 넣어요.|fun h a b => t7_3 h a b
+=한쪽 길 잇기|P∨Q;P→R;Q→S;S→R|R|오른쪽 길을 이어서 양쪽의 결과를 맞추세요.|7-3에 봉투와 두 기계를 넣어요.|fun h f g k => t7_3 h f (t4_6 g k)
+!두 길의 종착점|P∨Q;P→R;Q→S;R→T;S→T|T|한쪽은 R, 다른 쪽은 S를 거쳐요. 양쪽 모두 T에 닿게 하세요.|두 길을 각각 이은 다음 7-3의 두 홈에 넣어요.|fun m f g h k => t7_3 m (t4_6 f h) (t4_6 g k)
+*같은 결과의 두 쓰임|P∨Q;P→R;Q→R;R→S|R∧S|어느 쪽이 와도 R과 S를 한 묶음으로 납품하세요.|7-3에서 나온 R과 그 R로 만든 S를 6-2로 묶어요.|fun m f g h => t6_2 (t7_3 m f g) (h (t7_3 m f g))
+*봉투를 만드는 기계|S→P∨Q;P→R;Q→R;S|R|봉투부터 만들어야 해요.|S로 봉투를 만든 다음 7-3에 넣어요.|fun a f g s => t7_3 (a s) f g
 
-모순과 부정|두 사실이 충돌할 때|빨간 마름모가 언제 생기고, 이것이 왜 가정을 반박하는지 익힌다.|¬P는 P가 들어오면 모순을 보이는 증거다. P와 만났을 때만 마름모가 나온다.|가진 모순과 임시 입력에 기대는 모순은 다르다. 입력을 정리하고 나서 부정으로 접는다.|결과가 불가능할 때 그 원인도 불가능하다는 대우를 증명한다.
-+부딪치기|P;¬P;@contra|⊥|P와 P가 아니라는 근거를 함께 놓는다.|P와 ¬P를 마주 대기에 순서대로 넣는다.|fun p n c => c p n
-+막힌 입력|P→⊥;@negP|¬P|P를 받으면 반드시 충돌한다는 사실을 반대로 접는다.|기계 전체를 반대 증명 홈에 넣는다.|fun f n => n f
-+모순의 출구|P;¬P;@contra;@ex|Q|동시에 성립할 수 없는 출발점에서는 어떤 결론이든 따라온다.|모순부터 실제로 만들어야 마름모를 쓸 수 있다.|fun p n c e => e (c p n)
-=스스로 막히는 P|P→¬P;@contra;@negP|¬P|P를 가정하면 자기 반대가 나온다.|임시 P로 ¬P를 만들고 같은 P와 충돌시킨다.|fun f c n => n (fun p => c p (f p))
-=남은 쪽|P∨Q;¬P;@contra;@ex;@casesQ;@idQ|Q|한쪽 경우는 불가능하고 다른 쪽은 그대로 쓴다.|P를 받을 때만 충돌로 Q를 만들면 된다.|fun h n c e b i => b h (fun p => e (c p n)) i
-=결과가 막힌 길|P→Q;¬Q;@contraQ;@negP|¬P|Q가 불가능하면 P도 불가능함을 보인다.|임시 P를 이용해 마름모를 낸 뒤 P를 받는 기계로 정리한다.|fun f n c z => z (fun p => c (f p) n)
-!대우의 발견|P→Q;@contraQ;@negP|¬Q→¬P|앞 판의 ¬Q를 시작 부품에서 빼고 기계를 만든다.|P와 ¬Q 중 P부터 정리한다. 그 뒤 ¬Q 입력이 남는다.|fun f c z n => z (fun p => c (f p) n)
-*묶음 속의 모순|P∧Q;¬Q;@rq;@contraQ|⊥|묶음 일부와 충돌한다.|Q만 꺼내도 충분하다.|fun h n r c => c (r h) n
-*어느 쪽도 안 돼|¬P;¬Q;@contra;@contraQ;@casesF;@anti|¬(P∨Q)|양쪽에서 모두 충돌하면 봉투가 있을 수 없다.|두 처리 기계의 결과를 마름모로 맞춘다.|fun n m c d b a => a (fun h => b h (fun p => c p n) (fun q => d q m))`.split('\n\n').map((s,i)=>{
+모순과 부정|최종 검사실|¬P는 P가 성립할 수 없다는 뜻이에요. P와 ¬P가 만나면 빨간 마름모 ⊥가 나와요.|마주 대기와 반대 증명을 쓴다.|¬와 ⊥를 구별한다.|원인에서 결과로 가는 법칙을 반대 방향에서 읽는 대우를 만든다.
++부딪치기|P;¬P;@contra|⊥|¬P는 P가 아니라는 뜻이에요. P와 만나면 빨간 마름모가 나와요.|마주 대기에 P와 ¬P를 차례로 넣어요.|fun p n c => c p n
++반대에서 모순으로|¬Q|Q→⊥|¬Q를 먼저 넣어 Q가 들어올 홈만 남기세요.|4-1 뒤집기에 8-1과 ¬Q를 넣어요.|fun n => t4_1 t8_1 n
++모순에서 반대로|P→⊥;@negP|¬P|P를 넣으면 꼭 모순이 생겨요. 이 기계로 P가 불가능하다는 걸 보여 주세요.|기계 전체를 반대 증명 홈에 넣어요.|fun f n => n f
+=모순의 출구|P;¬P;@ex|Q|처음 두 부품은 함께 있을 수 없어요. 모순을 먼저 만드세요.|8-1로 빨간 마름모를 만드세요.|fun p n e => e (t8_1 p n)
+=막다른 길|P→Q;¬Q|P→⊥|P에서 출발해 모순에 이르는 기계를 만드세요.|8-2에 ¬Q를 넣고 나온 기계를 P의 출구 뒤에 이어요.|fun f n => t4_6 f (t8_2 n)
+=스스로 막히는 P|P→¬P|¬P|P를 넣을 때마다 그 반대가 나와요. P가 불가능함을 보이세요.|5-6으로 8-1과 주어진 기계를 합친 뒤 8-3에 넣으세요.|fun f => t8_3 (t5_6 t8_1 f)
+!대우의 발견|P→Q|¬Q→¬P|P라면 Q가 돼요. Q가 불가능할 때 P도 불가능함을 보이세요.|8-5에 원본을 넣고 나온 기계와 8-3을 이어요.|fun f => t4_6 (t8_5 f) t8_3
+*남는 쪽|P∨Q;¬P;@ex|Q|한쪽은 불가능하고 다른 쪽은 그대로 쓰면 돼요.|8-2에 ¬P를 넣고 모순의 출구를 이어요. 반대쪽은 그대로 기계를 써요.|fun m n e => t7_3 m (t4_6 (t8_2 n) e) ident
+*어느 쪽도 안 돼|¬P;¬Q;P∨Q|⊥|두 경우가 모두 막혀 있어요.|8-2를 각각 사용하고 7-3으로 합쳐요.|fun n m h => t7_3 h (t8_2 n) (t8_2 m)`.split('\n\n').map((s,i)=>{
     const [head,...lines]=s.split('\n');
     const [topic,title,concept,setup,feedback,reward]=head.split('|');
     let main=0,bonus=0;
@@ -1241,114 +1899,132 @@ idQ|그대로|Q→Q|fun x => x|2-1`.split('\n').map(row=>row.split('|'));
       const phase={'+':'학습','=':'응용','!':'보스','*':'보너스'}[row[0]];
       const at=(i+1)+'-'+(row[0]==='*'?'B'+(++bonus):++main);
       const items=parts?parts.split(';').map(id=>id[0]==='@'?{op:id.slice(1),...tools[id.slice(1)]}:{type:id}):[];
-      return {name,at,ch:i+1,phase,goal,aim,hint,sample,items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
+      return {name,at,origin:origin[at],ch:i+1,phase,goal,aim,hint,sample,items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
     });
     return {ch:i+1,topic,title,concept,setup,feedback,reward,levels};
   });
-  return {chapters,tools,levels:chapters.flatMap(c=>c.levels)};
+  const levels=chapters.flatMap(c=>c.levels);
+  // 2-1부터 기본 부품과 앞서 증명한 정리를 함께 꺼내 쓴다. 1장 보너스도 그 전이다.
+  const reuseFrom=levels.findIndex(l=>l.at==='2-1');
+  for(const [order,l] of levels.entries()){
+    l.order=order;
+    l.reuseOpen=reuseFrom>=0&&order>=reuseFrom;
+    l.sources=[...new Set(Array.from(l.sample.matchAll(/\bt(\d+)_([B]?\d+)\b/g),m=>m[1]+'-'+m[2]))];
+    l.premises=l.items.filter(x=>!x.op).map(x=>x.type);
+    l.law=l.premises.map(x=>x.includes('→')?'('+x+')':x).concat(l.goal).join('→');
+  }
+  return {chapters,tools,levels};
 })();
 if(typeof module!=='undefined')module.exports=curriculum;
 
-// 고정된 명제와 가정 번호를 사용한다. 해답의 순서와 무관하게 실제 증명 나무를 검사한다.
+// 주어진 부품, 공리, 이미 완성한 판에서 출발해 실제 조립의 결과를 재계산한다.
+// 브릭의 반복 무늬와 판정은 모두 기존 H의 치환과 합성 규칙을 쓴다.
 function natural(H){
   const arrow=(a,b)=>({k:'i',a,b});
   function read(raw){
     const s=raw.replace(/\s/g,'');
-    let depth=0;
-    for(let i=0;i<s.length;i++){
-      if(s[i]==='(')depth++;
-      if(s[i]===')')depth--;
-      if(!depth&&s[i]==='→')return arrow(read(s.slice(0,i)),read(s.slice(i+1)));
+    for(const op of ['→','∨','∧']){
+      let depth=0;
+      for(let i=0;i<s.length;i++){
+        if(s[i]==='(')depth++;
+        if(s[i]===')')depth--;
+        if(depth<0)throw Error('괄호 불일치 '+s);
+        if(!depth&&s[i]===op){
+          const lhs=read(s.slice(0,i)),rhs=read(s.slice(i+1));
+          return op==='→'?arrow(lhs,rhs):H.group(op,lhs,rhs);
+        }
+      }
+      if(depth)throw Error('괄호 불일치 '+s);
     }
     if(s[0]==='('&&s.endsWith(')'))return read(s.slice(1,-1));
-    if(!s||depth!==0)throw Error('잘못된 식 '+s);
-    return s==='⊥'?H.F:{k:'a',n:s};
+    if(s[0]==='¬')return H.group('¬',read(s.slice(1)));
+    if(s==='⊥')return H.F;
+    if(!/^[P-W]$/.test(s))throw Error('잘못된 부품 '+s);
+    return {k:'a',n:s};
   }
   const eq=(a,b)=>H.key(a)===H.key(b);
-  function rules(level){
+  const identity=H.parse('A>A');
+  // 전제를 모두 받고 결론을 낸다. 전제와 결론의 치환표는 반드시 공유한다.
+  const theorem=l=>H.generalize([read(l.law)])[0];
+  const name=at=>'t'+at.replace('-','_');
+  function rules(level,earned,allowJoin=false){
     const facts=level.items.map(t=>read(t.type)),goal=read(level.goal);
-    const inputs=[],nodes=new WeakMap();
-    const typeOf=(t,open=[])=>({f:t,open,signature:H.key(t)+'@'+open.join('.')});
-    // 각 부품의 출처와 아직 닫지 않은 입력을 재귀적으로 계산한다.
+    const laws=new Map();
+    if(level.reuseOpen){
+      for(const source of earned){
+        if(source.order<level.order)laws.set(source.at,theorem(source));
+      }
+    }
+    const nodes=new WeakMap();
+    const pivot=laws.get('4-6');
+    const composition=allowJoin&&level.ch>4&&pivot?{id:'join',ins:[pivot.a,pivot.b.a],out:pivot.b.b}:null;
     function check(term){
       if(!term||typeof term!=='object')return null;
       if(nodes.has(term))return nodes.get(term);
       const {op,i,a,b}=term;
-      let r=null;
-      if(op==='fact'&&facts[i])r=typeOf(facts[i]);
-      if(op==='var'&&inputs[i])r=typeOf(inputs[i],[i]);
-      if(op==='lam'&&inputs[i]){
-        const x=check(a);
-        if(x)r=typeOf(arrow(inputs[i],x.f),x.open.filter(j=>j!==i));
-      }
+      let f;
+      if(op==='fact'&&Number.isInteger(i))f=facts[i];
+      if(op==='ident'&&level.reuseOpen)f=identity;
+      if(op==='theorem')f=laws.get(i);
       if(op==='app'||op==='join'){
         const x=check(a),y=check(b);
         if(x&&y){
-          const open=[...new Set([...x.open,...y.open])].sort((a,b)=>a-b);
-          if(op==='app'&&x.f.k==='i'&&eq(x.f.a,y.f))r=typeOf(x.f.b,open);
-          if(op==='join'&&x.f.k==='i'&&y.f.k==='i'&&eq(x.f.b,y.f.a))r=typeOf(arrow(x.f.a,y.f.b),open);
+          if(op==='app')f=H.detach(x.f,y.f)?.f;
+          else if(composition)f=H.useRule(composition,[x.f,y.f])?.f;
         }
       }
+      const r=f?{f,signature:H.key(f)}:null;
       Object.freeze(term);nodes.set(term,r);
       return r;
     }
-    const fact=i=>({op:'fact',i}), variable=i=>({op:'var',i}),close=(i,a)=>({op:'lam',i,a});
+    const fact=i=>({op:'fact',i}),law=i=>({op:'theorem',i});
+    const ident=level.reuseOpen?{op:'ident'}:null;
     const apply=(a,b)=>({op:'app',a,b}),join=(a,b)=>({op:'join',a,b});
     function accepts(term){
-      const r=check(term);return !!r&&!r.open.length&&eq(r.f,goal);
+      const r=check(term);
+      return !!r&&H.fits(r.f,goal);
     }
-    // 힌트는 한 가지 제작법만 저장한다. 괄호 안의 추가 가정도 별도의 입력이 된다.
-    const tokens=level.sample.match(/=>|[a-zA-Z_]+|[()]/g);
-    let at=0;
-    const take=()=>tokens[at++];
-    const expect=k=>{if(take()!==k)throw Error('예상한 기호 '+k+' / '+level.at)};
-    function parse(env,target){
-      if(tokens[at]==='fun'){
-        take();const bind=[];let inner={...env};
-        while(tokens[at]!=='=>'){
-          if(!target||target.k!=='i')throw Error('입력과 식의 불일치 '+level.at);
-          const i=inputs.push(target.a)-1;
-          inner[take()]=variable(i);bind.push(i);target=target.b;
-        }
-        expect('=>');
-        return bind.reverse().reduce((t,j)=>close(j,t),parse(inner,target));
-      }
+    // 참고 풀이를 읽어 한 수 힌트로만 쓴다. 플레이어의 풀이와 일치시킬 필요는 없다.
+    const tokens=level.sample.match(/=>|[a-zA-Z_][a-zA-Z_0-9]*|[()]/g);
+    const env=new Map();
+    if(ident)env.set('ident',ident);
+    for(const at of laws.keys())env.set(name(at),law(at));
+    const expect=value=>{if(tokens.shift()!==value)throw Error('예상 기호 '+value+' / '+level.at)};
+    // 시작 재료가 없는 주문은 기본 부품 자체가 하나의 완전한 증명이다.
+    if(facts.length){
+      expect('fun');
+      facts.forEach((_,i)=>env.set(tokens.shift(),fact(i)));
+      expect('=>');
+    }
+    const steps=[];
+    function parse(){
       let body=null;
-      while(at<tokens.length&&tokens[at]!==')'){
-        const name=take();
+      while(tokens.length&&tokens[0]!==')'){
+        const t=tokens.shift();
         let part;
-        if(name==='('){
-          part=parse(env,body?check(body).f.a:target);expect(')');
-        }else part=env[name];
-        body=body?apply(body,part):part;
-        if(!check(body))throw Error('조립 불일치 '+level.at+' '+name);
+        if(t==='('){part=parse();expect(')');}
+        else part=env.get(t);
+        if(!part)throw Error(level.at+' 사용할 수 없는 재료 '+t);
+        if(!body)body=part;
+        else{
+          body=apply(body,part);
+          if(!check(body))throw Error(level.at+' 조립 불일치 '+level.sample);
+          steps.push(body);
+        }
       }
       return body;
     }
-    const env={};
-    if(facts.length){
-      expect('fun');
-      facts.forEach((_,i)=>{env[take()]=fact(i)});
-      if(tokens[at]==='=>')take();else tokens.splice(at,0,'fun');
-    }
-    const example=parse(env,goal);
-    if(at!==tokens.length||!accepts(example))throw Error('참고 풀이 불일치 '+level.at);
-    // 목표와 주어진 기계의 필요한 홈에서도 실제로 사용 가능한 입력을 고른다.
-    const add=f=>{if(!inputs.some(x=>eq(x,f)))inputs.push(f)};
-    if(level.ch>=2&&goal.k==='i')add(goal.a);
-    if(level.at==='4-2')add(read('P'));
-    const steps=[];
-    function list(t){if(t.a)list(t.a);if(t.b)list(t.b);if(t.a)steps.push(t)}
-    list(example);
-    return {facts,goal,inputs,fact,variable,apply,join,close,check,accepts,example,steps};
+    const example=parse();
+    if(tokens.length||!accepts(example))throw Error('참고 풀이 불일치 '+level.at);
+    return {facts,goal,laws,ident,law,fact,apply,join,composition,check,accepts,example,steps};
   }
-  return {read,eq,rules};
+  return {read,eq,rules,theorem,identity,name};
 }
 if(typeof module!=='undefined')module.exports=natural;
 
 const ND=natural(H), LEVELS=newCourse?curriculum.levels:classic.LEVELS;
 const {NOTES,AXIOMS}=classic;
-let nd=null, trial=false;
+let nd=null;
 document.documentElement.classList.toggle('logic',newCourse);
 </script>
 <script>// ===== 저장 (Claude) =====
@@ -1356,7 +2032,7 @@ document.documentElement.classList.toggle('logic',newCourse);
 // 옮긴 판은 기존 번호로 읽고 쓴다. 시작 부품이나 목표가 달라진 연습판에는 기록을 넘기지 않는다.
 // 논리 편은 1-1부터 시작한다. 예전 33판을 로컬에서 열 때만 1-10까지 기본 완료다.
 const progress = (() => {
-  const KEY = newCourse ? 'qed-natural-progress-v1' : 'qed-axiom-progress', VERSION = 1;
+  const KEY = newCourse ? 'qed-laws-progress-v1' : 'qed-axiom-progress', VERSION = 1;
   const idOf = l => (l.origin || l.at) + '|' + l.facts.join(',') + '|' + l.goal;
   const ids = LEVELS.map(idOf);
   const seedEnd = newCourse ? -1 : LEVELS.findIndex(l => l.at === '1-10');
@@ -1366,7 +2042,20 @@ const progress = (() => {
       return d && d.v === VERSION ? d : null;
     } catch (e) { return null; }
   }
-  const kept = read();
+  // 개편 전과 완전히 같은 1장만 이어받는다. 이전 기록에는 쓰지 않는다.
+  function firstChapter(){
+    if(!newCourse)return null;
+    try{
+      const old=JSON.parse(localStorage.getItem('qed-natural-progress-v1'));
+      if(old?.v!==1||!Array.isArray(old.solved))return null;
+      const keep=old.solved.filter(id=>LEVELS[ids.indexOf(id)]?.ch===1);
+      const first=LEVELS.findIndex((l,i)=>!l.bonus&&!keep.includes(ids[i]));
+      const last=ids.indexOf(old.at);
+      const resume=last>=0&&LEVELS[last].ch===1&&(last<=first||keep.includes(old.at))?old.at:ids[first];
+      return {solved:keep,at:resume};
+    }catch{return null;}
+  }
+  const kept = read()||firstChapter();
   const solved = kept
     ? (kept.solved || []).map(id => ids.indexOf(id)).filter(i => i >= 0)
     : LEVELS.map((_, i) => i).filter(i => i <= seedEnd);
@@ -1477,14 +2166,18 @@ let L = 0, blocks = [], inv = [], picks = [], tab = 0, seq = 0, sel = null, won 
 const solved = new Set(progress.solved());
 const chOf = at => +LEVELS[at].at.split('-')[0];
 const joinAt = LEVELS.findIndex(level => level.at === (newCourse?'4-6':'1-10'));
-const joinOpen = () => newCourse ? LEVELS[L].ch>4&&(solved.has(joinAt)||trial) : L > joinAt && solved.has(joinAt);
-const joinRule = () => joinOpen() && (newCourse?ndCompose:invOf('t:' + joinAt));
+const joinOpen = () => newCourse ? !!nd?.composition : L > joinAt && solved.has(joinAt);
+const joinRule = () => joinOpen() && (newCourse?nd.composition:invOf('t:' + joinAt));
 const simplifyMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const pause = ms => simplifyMotion.matches ? Promise.resolve() : wait(ms);
 let hintTimer, announcement = '', lastResult = null;
 function formula(f, nested = false) {
   if (f.k === 'm') return formula(f.t, nested);
   if (f.k === 'f') return '⊥';
+  if(f.k==='c'){
+    const pieces=f.parts.map(x=>x.k==='c'||x.k==='i'?'('+formula(x)+')':formula(x));
+    return f.op==='¬'?'¬'+pieces[0]:pieces.join(f.op);
+  }
   if (f.k !== 'i') return f.n;
   const text = formula(f.a, true) + ' → ' + formula(f.b);
   return nested ? '(' + text + ')' : text;
@@ -1522,10 +2215,7 @@ function say(text = '', state = '') {
   $('tip').dataset.state = state;
 }
 function overlapsBlock(x,y,w,h,pad){
-  // 임시 번호를 단 작은 부품도 위쪽 배지와 함께 한 자리로 취급한다.
-  const d=newCourse?32:pad;
-  const span=n=>newCourse?Math.max(n,86):n;
-  return blocks.some(b=>x<b.x+span(b.w)+pad&&x+span(w)+pad>b.x&&y<b.y+b.h+d&&y+h+d>b.y);
+  return blocks.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>b.y);
 }
 function homeNear(w, h, near) {
   const c = $('canvas'), top = $('wrap').scrollTop, bottom = top + $('wrap').clientHeight;
@@ -1544,7 +2234,7 @@ function homeNear(w, h, near) {
 }
 function ensureVisible(b) {
   const wrap=$('wrap');
-  if (b.y < wrap.scrollTop+(newCourse?24:0) || b.y + b.h + 12 > wrap.scrollTop + wrap.clientHeight) {
+  if (b.y < wrap.scrollTop || b.y + b.h + 12 > wrap.scrollTop + wrap.clientHeight) {
     wrap.scrollTop = Math.max(0,b.y - (wrap.clientHeight-b.h)/2);
   }
 }
@@ -1581,11 +2271,12 @@ function clearTurn() {
   $('wrap').scrollTop=$('inv').scrollLeft=0;
   if(drag)clearDrag(drag);
 }
-function start(i) {
+function start(i,review=false) {
+  if(newCourse&&!ndUnlocked(i))return;
   clearTurn();
   calm(); L = i; seq = 0; sel = null; won = false; history = [];
-  if(newCourse){nd=ND.rules(LEVELS[L]);trial=!ndUnlocked(L);}
-  if(!trial)progress.save(solved, L);
+  if(newCourse)ndBegin(i,review);
+  if(!newCourse||!reviewing)progress.save(solved, L);
   const l = LEVELS[i];
   inv = library(i);
   blocks = [];
@@ -1593,7 +2284,7 @@ function start(i) {
   best = sol ? sol.length - 1 : 0;
   picks = newCourse?[]:recommend(sol);
   const chs = shelves();
-  tab = picks.length ? 0 : chs[chs.length - 1] || 0;
+  tab = newCourse||picks.length ? 0 : chs[chs.length - 1] || 0;
   beginBoard();
 }
 const goalF = () => P(LEVELS[L].goal);
@@ -1689,7 +2380,7 @@ function blockHtml(b, where = 'board', style = '') {
   const m = machine(b);
   const kind = m ? 'mach' : 'plain';
   const head = `${b.tag ? `<span class="tag">${b.tag}</span>` : ''}${b.fresh ? '<span class="new">새</span>' : ''}`;
-  const attr = (newCourse?ndMark(b,where):'')+(where==='board'?`data-b="${b.bid}"`:where==='inv'?`data-inv="${b.id}"`:'');
+  const attr = (where==='board'?`data-b="${b.bid}"`:where==='inv'?`data-inv="${b.id}"`:'');
   const cls = `blk ${kind} ${b.area}${b.combined ? ' combined' : ''}${where === 'inv' && blocks.some(x => x.src === b.id) ? ' inhand' : ''}`;
   if (!m) return `<div class="${cls}" ${attr} style="${style}">${head}${slot(b.shown || b.f, 'solid')}</div>`;
   const v = where === 'board' ? machView(b) : { ins: canonMany([...m.ins, m.out]).slice(0, -1), out: canonMany([...m.ins, m.out]).pop() };
@@ -1701,9 +2392,9 @@ function blockHtml(b, where = 'board', style = '') {
   return `<div class="${cls}" ${attr}${color} style="${style}">${label}${lawRow(v,where==='board'?b:null)}</div>`;
 }
 /** 결과가 기계이면 같은 방식으로 안쪽까지 그린다. 실제 입력 홈은 가장 바깥에만 둔다. */
-function lawRow(v,boardBlock) {
+function lawRow(v,boardBlock,testingFull=false) {
   const holes=v.ins.map((p,j)=>{
-    const full=boardBlock?.fill[j];
+    const full=testingFull||boardBlock?.fill[j];
     const drop=boardBlock?` data-drop="hole:${boardBlock.bid}:${j}"`:'';
     const content=slot(p,full?'solid':'ghost');
     return `<div class="hole${full?' full':''}"${drop}>${content}</div>`;
@@ -1718,6 +2409,10 @@ function lawRow(v,boardBlock) {
 /** 글자와 모순은 입력, 결과, 부품함에서 같은 도형을 쓴다. */
 function atom(u, mode, sm) {
   const c = sm ? ' sm' : '';
+  if(u.k==='c'){
+    const text=formula(u),pattern=text.replace(blankNames,n=>'<span class="blankIcon" data-blank="'+n+'"></span>');
+    return '<span class="tok compound '+mode+c+'" data-l="group" aria-label="'+blankLabel(u)+'">'+pattern+'</span>';
+  }
   if (u.k === 'v') return `<span class="tok ghost any${c}" data-blank="${u.n}" role="img" aria-label="빈칸"></span>`;
   if (u.k === 'f') return `<span class="tok ${mode}${c} contradiction" data-l="F" role="img" aria-label="모순 ⊥">
     <svg aria-hidden="true" viewBox="0 0 60 60"><title>⊥</title>
@@ -1774,8 +2469,12 @@ function taskLines({feeds,want},complete=false,example=null){
 function machineTask(test,complete=false){
   return taskLines(test,complete).join('<br>');
 }
+function benchOutline(w,h){
+  const depth=Math.min(17,Math.round((h-4)*.25));
+  return face(w-4,h-4,depth).map(([x,y])=>(x+2)+','+(y+2)).join(' ');
+}
 function benchSlot(complete,unknown=false){
-  const points=face(170,56,17).map(([x,y])=>(x+2)+','+(y+2)).join(' ');
+  const points=benchOutline(174,60);
   const label=unknown?'':complete?'<span class="pass">통과</span>':'<span>기계 놓기</span>';
   return `<div class="baySlot${unknown?' unknown':''}"><svg aria-hidden="true" viewBox="0 0 174 60" preserveAspectRatio="none"><polygon points="${points}"/></svg>${label}</div>`;
 }
@@ -1880,12 +2579,14 @@ function fitPacking(){
 function renderGoal(g){
   const goal=$('goal'),test=g.k==='i'?benchOf(g):null;
   const sequence=opt.bench&&test?.feeds.length===2;
+  // 같은 전환 단추를 검사대 옆으로 옮긴다. 선택 상태와 이벤트는 그대로 쓴다.
+  if(document.documentElement.classList.contains('room')&&$('opts').parentElement!==goal.parentElement)goal.after($('opts'));
   goal.className='goal'+(won?' won':'')+(test?' machineGoal':'')+(sequence?' twoStep':'');
   const lines=test?taskLines(test,won):[];
   const name=test&&!opt.bench?`<span class="goalName">목표 <span class="expr">${formula(g)}</span></span>`:'';
   const heading=newCourse&&test&&test.feeds.length>2?'<div class="glab"><p class="taskText">차례로 받아 '+formula(test.want)+'을 내는 기계</p></div>':test
     ? `<div class="glab">${name}<p class="taskText">${sequence?lines[0]:lines.join('<br>')}</p></div>`
-    : '<div class="glab">목표</div>';
+    : '<div class="glab">'+(newCourse?'납품할 부품':'목표')+'</div>';
   if(!test||!opt.bench){
     goal.innerHTML=heading+`<div class="gpanel">${slot(g,won?'solid':'ghost')}</div>`;
     return;
@@ -1940,6 +2641,7 @@ $('canvas').addEventListener('click',e=>{
 
 /** 몸체와 홈, 검사대와 강조선 모두 같은 네모 돌기를 쓴다. */
 function face(w,h,depth,gap=0,lip=0){
+  if(lip && document.documentElement.classList.contains('room'))lip=0;
   const l=-gap,r=w+gap,top=-gap,bottom=h+lip+gap;
   const a=h*.32,b=h*.68+lip;
   return [[l,top],[r-depth,top],[r-depth,a-gap],[r,a-gap],[r,b+gap],[r-depth,b+gap],
@@ -1950,7 +2652,10 @@ function brickDepth(row){
   return Number(css.getPropertyValue('--peg'))*Number(css.getPropertyValue('--u'));
 }
 function drawBlocks(root){
+  const flat=document.documentElement.classList.contains('room');
   for(const row of root.querySelectorAll('.blk>.row,.blk.plain:has([data-blank])'))markBlanks(row);
+  // 모든 몸체의 크기를 먼저 읽고 윤곽은 나중에 쓴다. 부품이 많은 부품함에서 배치를 부품마다 다시 계산하지 않게 한다.
+  const plans=[];
   for(const row of root.querySelectorAll('.row')){
     const w=row.offsetWidth,h=row.offsetHeight;
     if(!w||!h||row.closest('.joinCarrier'))continue;
@@ -1964,6 +2669,9 @@ function drawBlocks(root){
       const x=hole.offsetLeft+(relative?ins.offsetLeft:0),y=hole.offsetTop+(relative?ins.offsetTop:0);
       return inner.map(([u,v])=>[u+x,v+y]);
     });
+    plans.push({row,w,h,d,openings,sample:row.parentElement.classList.contains('lawSample')});
+  }
+  for(const {row,w,h,d,openings,sample} of plans){
     const polygon=points=>'polygon(evenodd,'+points.map(([x,y])=>x+'px '+y+'px').join(',')+')';
     const outline=face(w,h,d);
     function path(back){
@@ -1975,12 +2683,15 @@ function drawBlocks(root){
       }
       return polygon(points);
     }
-    // 바닥의 두께까지 감싸서 돌기 안쪽과 바깥쪽의 강조선 간격을 맞춘다.
+    // 조립실은 평면 윤곽, 이전 시안은 옆면까지 감싸는 윤곽을 쓴다.
+    const ring=(outer,inner)=>polygon([...outer,outer[0],...inner,inner[0]]);
     const rim=gap=>face(w,h,d,gap,4).map(([x,y])=>[10+x,5+y]);
-    const outer=rim(5),inner=rim(3);
-    row.style.setProperty('--rim',polygon([...outer,outer[0],...inner,inner[0]]));
+    row.style.setProperty('--rim',ring(rim(5),rim(3)));
     row.style.setProperty('--outline',path(false));
-    row.style.setProperty('--backline',path(true));
+    if(flat){
+      const width=sample?1:1.35;
+      row.style.setProperty('--keyline',ring(outline,face(w,h,d,-width)));
+    }else row.style.setProperty('--backline',path(true));
   }
 }
 /** 맞물릴 때는 본체의 높이와 돌기를 기준으로 맞춘다. 이름표는 그 위로 올라간다. */
@@ -2225,18 +2936,14 @@ function measure(){
     if(!onJoint)fitInside(el,limit);
     b.w=el.getBoundingClientRect().width;b.h=el.getBoundingClientRect().height;
     b.x=Math.max(5,Math.min(b.x,limit+12-b.w));
-    if(el.dataset.needs){
-      b.y=Math.max(25,b.y);
-      el.classList.toggle('labelRight',b.x+96>$('canvas').clientWidth);
-    }
     const scale=Number(el.style.zoom)||1;
     el.style.left=b.x/scale+'px';el.style.top=b.y/scale+'px';
   }
 }
-function fitInside(el,limit){
+function fitInside(el,limit,heightLimit=Infinity){
   if(!el)return;
   el.style.zoom='';
-  const factor=Math.min(1,limit/Math.max(1,el.offsetWidth));
+  const factor=Math.min(1,limit/Math.max(1,el.offsetWidth),heightLimit/Math.max(1,el.offsetHeight));
   if(factor<.998)el.style.zoom=factor.toFixed(3);
 }
 /** 검사대가 다음 기계로 바뀔 때 방금 시험한 실물을 윗줄에 남긴다. */
@@ -2256,18 +2963,35 @@ function fitGoal(){
   const goal=$('goal'), area=goal.querySelector('.gbench,.gpanel');
   if(!area)return;
   const bay=area.querySelector('.bay');
-  if(bay)fitInside(bay.querySelector('.bm'),bay.clientWidth-4);
+  const strip=document.documentElement.classList.contains('room');
+  if(strip){
+    // 긴 검사대에서도 양쪽 돌기를 가로로 늘리지 않는다.
+    for(const slot of area.querySelectorAll('.baySlot')){
+      const svg=slot.querySelector('svg'),w=slot.clientWidth,h=slot.clientHeight;
+      if(!w||!h)continue;
+      svg.setAttribute('viewBox','0 0 '+w+' '+h);
+      svg.querySelector('polygon').setAttribute('points',benchOutline(w,h));
+    }
+  }
+  if(bay)fitInside(bay.querySelector('.bm'),bay.clientWidth-4,strip?bay.clientHeight-2:Infinity);
   const sequential=area.classList.contains('sequence');
   if(sequential)fitSequence(area,bay);
   const style=getComputedStyle(goal);
-  const row=style.flexDirection==='row';
+  // 가로 검사대에서는 설명 열과 여백을 뺀 폭만 쓴다. 좁은 화면의 설명은 별도 행이다.
+  const row=strip?getComputedStyle(area).gridColumnStart==='2':style.flexDirection==='row';
   const label=goal.querySelector('.glab');
-  const maxW=goal.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-(row?label.offsetWidth+16:0);
+  const available=goal.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+  const maxW=available-(row?label.offsetWidth+(strip?parseFloat(style.columnGap):16):0);
   fitInside(area,Math.max(108,maxW));
+  if(strip)return;
   const maxH=$('wrap').parentElement.parentElement.clientHeight-label.offsetHeight-
     parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-parseFloat(style.rowGap)*(sequential?2:1)-
     (sequential?goal.lastElementChild.offsetHeight:0);
   if(!row&&maxH>48&&area.getBoundingClientRect().height>maxH)area.style.zoom=maxH/area.offsetHeight;
+}
+// 부품함 방향은 레이아웃이 결정한다. 회전이나 창 크기 변경도 바로 반영한다.
+function verticalStock(){
+  return newCourse&&getComputedStyle($('inv')).flexDirection==='column';
 }
 function trayButtons(){
   const inv=$('inv');
@@ -2290,6 +3014,7 @@ function jointLesson(){
   const block=f=>showBlock({f,area:'facts'});
   return '<div class="joinExample"><div class="joinPair">'+block(a)+block(b)+'</div><strong>새 법칙</strong>'+block(c)+'</div>';
 }
+let shelfHtml='',shelfSig='';
 function fitShelf(){
   fitPacking();
   const example=$('veil')?.querySelector('.joinExample');
@@ -2304,29 +3029,44 @@ function fitShelf(){
     if(width>available)pair.style.zoom=available/width;
   }
   const tray=$('tray'), inv=$('inv');
-  const width=tray.clientWidth;
-  drawBlocks(inv);
+  const width=tray.clientWidth,vertical=verticalStock();
+  const lane=vertical&&inv.querySelector('.irow');
+  const pieceWidth=vertical?(lane?lane.clientWidth-12:inv.clientWidth-40):width-104;
   const maxHeight=Math.max(78,Math.min(122,innerHeight*.34-54));
-  inv.querySelectorAll('.blk').forEach(el=>{
-    fitInside(el,Math.min(464,width-104));
-    if(el.getBoundingClientRect().height>maxHeight)el.style.zoom=maxHeight/el.offsetHeight;
-  });
+  // 논리 편의 부품함은 내용과 폭이 그대로면 윤곽과 크기를 다시 계산하지 않는다(ndShelf).
+  const sig=newCourse?pieceWidth+'|'+maxHeight:'';
+  if(!sig||sig!==shelfSig){
+  shelfSig=sig;
+  drawBlocks(inv);
+  // fitInside와 같은 계산을 읽기와 쓰기로 모아서 한다. 정리가 많아도 배치 계산은 몇 번만 일어난다.
+  const pieces=Array.from(inv.querySelectorAll('.blk')),limit=Math.min(464,pieceWidth);
+  for(const el of pieces)el.style.zoom='';
+  const widths=pieces.map(el=>el.offsetWidth);
+  pieces.forEach((el,k)=>{const factor=Math.min(1,limit/Math.max(1,widths[k]));if(factor<.998)el.style.zoom=factor.toFixed(3);});
+  const tall=pieces.map(el=>el.getBoundingClientRect().height>maxHeight?el.offsetHeight:0);
+  pieces.forEach((el,k)=>{if(tall[k])el.style.zoom=maxHeight/tall[k];});
+  }
   const total=Array.from(inv.children).reduce((n,el)=>n+el.offsetWidth,0);
-  tray.classList.toggle('overflowing',total+24>width);
+  tray.classList.toggle('overflowing',!vertical&&total+24>width);
   trayButtons();
   fitGoal();
   const v=$('veil')?.querySelector('.show > .blk');
   if(v){drawBlocks(v);fitInside(v,Math.min(innerWidth-84,438));}
 }
 
+/** 부품함 밖으로 밀려난 부품이면 부품함을 굴려 가운데에 보인다. 힌트와 튜토리얼 안내가 함께 쓴다. */
+function showInStock(el){
+  const inv=el?.closest('#inv');
+  if(!inv)return;
+  const a=el.getBoundingClientRect(),r=inv.getBoundingClientRect();
+  if(verticalStock()){
+    if(a.top<r.top+6||a.bottom>r.bottom-6)inv.scrollTop+=a.top+a.height/2-r.top-r.height/2;
+  }else if(a.left<r.left+6||a.right>r.right-6)inv.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
+}
 function revealHint(el) {
   if(!el)return;
   glow(el);
-  const inv=el.closest('#inv');
-  if(inv){
-    const a=el.getBoundingClientRect(),r=inv.getBoundingClientRect();
-    if(a.left<r.left+6||a.right>r.right-6)inv.scrollLeft+=a.left+a.width/2-r.left-r.width/2;
-  }
+  showInStock(el);
   const b=el.closest('[data-b]');
   if(b)ensureVisible(byId(b.dataset.b));
 }
@@ -2436,10 +3176,6 @@ async function drop(src, spec, at) {
   if (won || busy) return;
   const b = srcOf(src), r = tryDrop(src, spec);
   const [tk, mid, j] = spec.split(':');
-  if(newCourse&&tk==='goal'&&nd.check(b.proof)?.open.length){
-    shake($('ndInputs'));if(at)await goHome(src,at);
-    say('임시 입력 번호가 남았어요. 같은 번호의 결과 칸에 놓아 기계로 만드세요.','bad');return;
-  }
   const tEl = tk === 'goal' ? $('goal') : tk === 'inv' ? $('inv') : holeEl(mid, j);
   if (!r && tk === 'goal' && opt.bench && goalF().k === 'i' && b && isF(b) && b.f.k === 'i') {
     // 검사대는 틀린 기계도 시험해 보고, 어디서 막히는지 보여 준다.
@@ -2452,7 +3188,7 @@ async function drop(src, spec, at) {
   }
   if (!r) {
     shake(tEl);if(at)await goHome(src,at);else shake(srcEl(src));
-    say(tk==='goal'?'목표와 달라요. 글자와 화살표를 확인해요.':'판에서 만든 부품은 그대로 남아요.','bad');return;
+    say(tk==='goal'?(newCourse&&learning?'P를 넣으면 P가 나오는 기계를 통째로 놓으세요.':'목표와 달라요. 글자와 화살표를 확인해요.'):'판에서 만든 부품은 그대로 남아요.','bad');return;
   }
   sel = null; clearHint();
   const t = ++tok; busy = true;
@@ -2466,12 +3202,15 @@ async function drop(src, spec, at) {
   }
   if (r.goal) {
     if (opt.bench && goalF().k === 'i' && b.f.k === 'i') {
-      const ok = await benchRun(b.f, from, html, t);
+      const fit=newCourse?H.strip(H.subst(b.f,H.unify(b.f,goalF(),{}),false)):b.f;
+      const ok = await benchRun(fit, from, html, t);
       if (t !== tok) return;
       if (!ok) { busy = false; render(); return; }
     } else await fly(from, $('goal').querySelector('.gpanel > *, .bay').getBoundingClientRect(), html, 360, true);
     if (t !== tok) return;
-    won=true;if(!trial){solved.add(L);progress.save(solved,L);}render();await pause(pace.complete);
+    won=true;
+    if(!newCourse||!reviewing){solved.add(L);progress.save(solved,L);}
+    render();await pause(pace.complete);
     if(t===tok){busy=false;win();}
     return;
   }
@@ -2564,17 +3303,29 @@ const opt = { bench: true };
 const BAYMARK = '<span class="baymark">여기에 놓기</span>';
 /** 목표 식을 검사대로 나눈다: 차례로 넣어 볼 것들과 마지막에 나와야 할 것. */
 function benchOf(g) { const feeds = []; while (g.k === 'i') { feeds.push(g.a); g = g.b; } return { feeds, want: g }; }
-const benchMach = (a, b, full) => `<div class="blk mach rule bm"><div class="row"><div class="ins"><div class="hole${full ? ' full' : ''}">${slot(a, full ? 'solid' : 'ghost')}</div></div><div class="wire to"></div><div class="outp">${slot(b, 'ghost')}</div></div></div>`;
+// 제출 장면에 쓴 기계의 몸체를 첫 검사에서도 사용한다. 입력과 출력만 판정 결과로 채운다.
+function benchMach(a,b,full,source){
+  const body=source?source.cloneNode(false):document.createElement('div');
+  body.classList.add('blk','mach','rule','bm');
+  body.removeAttribute('data-b');
+  body.removeAttribute('data-inv');
+  body.removeAttribute('style');
+  body.innerHTML=lawRow({ins:[a],out:b},null,full);
+  return body;
+}
 /** 꽂은 기계를 시험한다: 넣어 볼 것을 차례로 넣어 돌리고, 마지막에 나온 것을 나와야 할 것과 맞춘다. 통과하면 true. */
 async function benchRun(f, from, html, t) {
   const { feeds, want } = benchOf(goalF());
   const bay = $('goal').querySelector('.bay');
   await fly(from, bay.getBoundingClientRect(), html, 320, true);
   if (t !== tok) return false;
+  const submitted=document.createElement('template');
+  submitted.innerHTML=html;
   let c = H.strip(f);
   for (let i = 0; i < feeds.length && c.k !== 'v'; i++) {
+    const source=i===0?submitted.content.firstElementChild:null;
     if (c.k !== 'i') { bay.innerHTML = slot(c, 'solid'); $('goal').classList.add('bad'); shake(bay); await pause(pace.incorrect); $('goal').classList.remove('bad'); return false; }
-    bay.innerHTML = benchMach(c.a, c.b, false);fitGoal();
+    bay.replaceChildren(benchMach(c.a,c.b,false,source));fitGoal();
     await showBenchStep(bay,i); if (t !== tok) return false;
     const fe = $('goal').querySelector(`.feed[data-i="${i}"]`), hole = bay.querySelector('.hole');
     await fly(fe.getBoundingClientRect(), hole.firstElementChild.getBoundingClientRect(), slot(feeds[i], 'solid'), 320, true);
@@ -2583,7 +3334,7 @@ async function benchRun(f, from, html, t) {
     const s = H.unify(c.a, feeds[i], {});
     if (!s) { hole.classList.add('bad'); shake(hole); await pause(pace.incorrect); return false; }
     // 들어간 자리에 넣은 것이 찍히고(바뀐 글자는 노랗게), 기계가 돈다.
-    bay.innerHTML = benchMach(H.subst(c.a, s, true), H.subst(c.b, s, true), true);
+    bay.replaceChildren(benchMach(H.subst(c.a,s,true),H.subst(c.b,s,true),true,source));
     fitGoal();
     const m = bay.querySelector('.bm');
     await pause(pace.input); if (t!==tok) return false;
@@ -2740,7 +3491,6 @@ async function combineLaws(action,origin) {
   guide();
 }
 function perform(choice,origin) {
-  if(choice.type==='close')return ndClose(choice,origin);
   if(choice.type==='join')return combineLaws(choice,origin);
   const {src,receiver,j}=choice;
   sel=null;clearHint();
@@ -2770,8 +3520,6 @@ function markCan(src){
 const clearCan=()=>document.querySelectorAll('.can,.could,.gold,.aim,.miss,.receiving').forEach(e=>e.classList.remove('can','could','gold','aim','miss','receiving'));
 function targetAt(x,y,src) {
   let el=document.elementFromPoint(x,y);
-  const binder=el?.closest('[data-bind]');
-  if(newCourse&&binder)return {el:binder,valid:true,choice:{type:'close',i:+binder.dataset.bind,src}};
   // 다른 기계의 맞물림 여백이 실제 입력 홈을 가리지 않게 한다.
   if(el?.classList.contains('edgePad')){
     el=document.elementsFromPoint(x,y).find(node=>node.matches('[data-b]>.row>.ins>.hole'))||el;
@@ -2793,6 +3541,7 @@ function targetAt(x,y,src) {
   return {};
 }
 function dragHelp(src){
+  if(newCourse&&learning&&opt.bench)return '검사대의 ‘기계 놓기’로 끌어가면 빗금에 어떤 글자가 들어갈지 보여요.';
   return srcOf(src)?.f?.k==='i'&&joinOpen()?'홈에 넣으면 입력, 양끝을 맞물리면 합성이에요.':'부품을 끌어서 기계의 홈이나 목표에 놓아요.';
 }
 function mismatch(src,dst){
@@ -2812,7 +3561,7 @@ function mismatch(src,dst){
 // 현재 손에 든 부품이 정하는 칸만 바꾼다. 포장을 합치기에 대면 처음과 끝의 빗금도 같아진다.
 // 홈의 크기나 실제 fill은 건드리지 않고, 취소하거나 다른 곳으로 옮기면 원래 무늬로 돌린다.
 let matchedRow=null;
-function previewLetters(hole){
+function previewLetters(hole,atBench=false){
   if(matchedRow){
     for(const el of matchedRow.querySelectorAll('[data-original]')){
       el.dataset.blank=el.dataset.original;
@@ -2822,11 +3571,26 @@ function previewLetters(hole){
     markBlanks(matchedRow);
     matchedRow=null;
   }
-  if(!hole)return;
-  const block=hole.closest('[data-b],[data-inv]'), f=srcOf(pieceId(block))?.f;
-  if(!f||!block.querySelector('[data-blank]'))return;
-  const m=machine({f:H.canon(f)}), s=unifyFill(m,[{f:srcOf(drag.src).f}]);
+  if(newCourse&&drag?.float){
+    for(const el of drag.float.querySelectorAll('[data-fit]'))delete el.dataset.fit;
+  }
+  if(!hole&&!atBench)return;
+  const block=hole?.closest('[data-b],[data-inv]');
+  const f=block&&srcOf(pieceId(block))?.f;
+  if(!atBench&&!f)return;
+  const source=H.canon(srcOf(drag.src).f);
+  // 첫 검사대도 입력 홈과 같은 미리보기를 쓴다. 목표와 맞는 무늬만 임시로 채운다.
+  const s=atBench?H.unify(H.rename(source,'s0'),goalF(),{}):
+    unifyFill(machine({f:H.canon(f)}),[{f:source}]);
   if(!s)return;
+  // 드래그 중인 정리도 같은 치환표를 읽는다. 보관한 원본의 무늬는 그대로 둔다.
+  if(newCourse&&drag.float){
+    for(const el of drag.float.querySelectorAll('[data-blank]')){
+      const value=H.subst(H.rename({k:'v',n:el.dataset.blank},'s0'),s);
+      if(value.k==='a')el.dataset.fit=value.n;
+    }
+  }
+  if(!block?.querySelector('[data-blank]'))return;
   matchedRow=block.querySelector(':scope>.row');
   for(const el of matchedRow.querySelectorAll('[data-blank]')){
     const n=el.dataset.blank;
@@ -2842,23 +3606,26 @@ function preview(dst){
   if(over!==dst.el){over?.classList.remove('aim','miss');over=dst.el;}
   paintJoint(dst.port);
   const hole=dst.valid&&dst.hole?dst.hole:null;
-  if(drag.hole!==hole){
+  const atBench=newCourse&&learning&&dst.spec==='goal'&&dst.valid;
+  if(drag.hole!==hole||!!drag.atBench!==atBench){
     drag.hole?.classList.remove('receiving');
     hole?.classList.add('receiving');
     drag.hole=hole;
-    previewLetters(hole);
+    drag.atBench=atBench;
+    previewLetters(hole,atBench);
     hoverSlot(srcOf(drag.src)?.f?.k==='i'?hole:null);
   }
   if(over){
     over.classList.toggle('aim',dst.valid);
     over.classList.toggle('miss',!dst.valid&&!!dst.hole);
   }
-  const text=dst.choice?.type==='close'?ndCloseText(dst.choice):!over?dragHelp(drag.src):
-    dst.spec==='goal'&&newCourse&&nd.check(srcOf(drag.src).proof)?.open.length?'아직 임시 입력에 기대고 있어요. 먼저 기계로 묶어 주세요.':
-    dst.spec==='goal'?(dst.valid?'목표에 놓으면 완성해요.':'목표와 글자가 달라요.'):
+  const text=!over?dragHelp(drag.src):
+    atBench&&drag.float?.querySelector('[data-fit]')?'같은 빗금 두 곳이 P로 바뀌었어요. 이제 놓아 보세요.':
+    dst.spec==='goal'?(dst.valid?'목표에 놓으면 완성해요.':newCourse&&learning?'P를 넣으면 P가 나오는 기계가 필요해요.':'목표와 글자가 달라요.'):
     dst.spec==='inv'?(dst.valid?'부품함으로 돌려놓아요.':'만든 부품은 판에 남아요.'):
     !dst.valid?mismatch(drag.src,dst):
     dst.port?'합성 · 두 기계를 이어서 새 기계를 만들어요.':
+    newCourse&&dst.hole&&drag.float?.querySelector('.identity [data-fit]')?'빗금 두 곳이 같은 글자로 바뀌었어요. 이제 놓아 보세요.':
     srcOf(drag.src).f.k==='i'?'입력 · 기계를 통째로 홈에 넣어요.':'입력 · 이 홈에 부품을 넣어요.';
   if(text!==announcement)say(text,dst.valid?'ok':dst.hole?'bad':'');
 }
@@ -3025,6 +3792,7 @@ function guide() {
 $('hint').onclick = hint;
 $('reset').onclick = () => {
   clearTurn();calm();
+  if(newCourse)bookChapter=0;
   history = []; sel = null; won = false; beginBoard();
 };
 $('undo').onclick = () => {
@@ -3058,7 +3826,7 @@ $('lvl').onclick = () => {
   v.querySelector('.tile.now')?.scrollIntoView({block:'center',behavior:'instant'});
   v.onclick = e => { const g = e.target.closest('[data-go]'); if (g) { v.remove(); start(+g.dataset.go); } else if (e.target.id === 'close' || e.target === v) v.remove(); };
 };
-addEventListener('resize', () => { if (!busy && !drag) { const W = $('canvas').clientWidth; blocks.forEach(b => { b.x = Math.max(4, Math.min(b.x, W - b.w - 4)); }); render(); } });
+addEventListener('resize', () => { if ((!newCourse||nd) && !busy && !drag) { const W = $('canvas').clientWidth; blocks.forEach(b => { b.x = Math.max(4, Math.min(b.x, W - b.w - 4)); }); render(); } });
 
 // ===== 겹창 =====
 function veil(html) {
@@ -3093,108 +3861,166 @@ function win() {
   if (next) v.querySelector('#next').onclick = () => { v.remove(); start(L + 1); };
   else v.querySelector('#map').onclick=()=>{v.remove();$('lvl').click();};
 }
-// 제작, 검사대, 합성은 page.html의 실제 블록, 이동, 히스토리를 공유한다.
-const ndCompose={id:'join',ins:[H.parse('A>B'),H.parse('B>C')],out:H.parse('A>C')};
+// 한 판의 시작 부품을 차례로 받는 기계를 다음 판에서 다시 쓴다.
 const ndLevel=()=>LEVELS[L];
 const ndChapter=()=>curriculum.chapters[ndLevel().ch-1];
 const ndMain=()=>LEVELS.filter(l=>!l.bonus);
-const ndDone=l=>solved.has(LEVELS.indexOf(l));
-function ndUnlocked(i){
-  const l=LEVELS[i];
-  if(solved.has(i))return true;
-  if(l.bonus)return ndDone(curriculum.chapters[l.ch-1].levels.find(t=>t.boss));
-  return LEVELS.slice(0,i).every(t=>t.bonus||ndDone(t));
+const ndDone=l=>solved.has(l.order);
+// 본편은 순서대로 열린다. 보너스는 해당 장의 보스까지만 요구한다.
+const ndBlocker=i=>LEVELS.find(l=>l.order<i&&!l.bonus&&!ndDone(l));
+const ndUnlocked=i=>!!LEVELS[i]&&!ndBlocker(i);
+let learning=false,coachFrame=0,coachTarget=null;
+// 안내문은 그 순간 실제로 잡을 부품과 놓을 홈의 위치를 따라간다.
+function scheduleCoach(){
+  cancelAnimationFrame(coachFrame);
+  coachFrame=requestAnimationFrame(updateCoach);
+}
+function clearCoach(){
+  $('coach')?.remove();
+  document.querySelectorAll('.coachPick,.coachDrop').forEach(e=>e.classList.remove('coachPick','coachDrop'));
+}
+function showCoach(pick,drop,anchor,text){
+  if(!pick||!anchor)return;
+  // 부품함에 정리가 많으면 집을 부품이 아래로 밀려 있다. 먼저 보이는 곳으로 굴린다.
+  showInStock(pick);
+  const r=anchor.getBoundingClientRect();
+  if(!r.width||!r.height||r.bottom<=0||r.top>=innerHeight)return;
+  const clip=anchor.closest('#wrap,#inv')?.getBoundingClientRect();
+  if(clip&&(r.bottom<=clip.top||r.top>=clip.bottom||r.right<=clip.left||r.left>=clip.right))return;
+  pick.classList.add('coachPick');
+  drop?.classList.add('coachDrop');
+  const note=document.createElement('div');
+  note.id='coach';note.textContent=text;
+  document.body.appendChild(note);
+  const w=note.offsetWidth,h=note.offsetHeight;
+  const x=r.left+r.width/2;
+  const x0=Math.max(9,Math.min(x-w/2,innerWidth-w-9));
+  const inStock=anchor.closest('#inv');
+  const block=(inStock?(verticalStock()?anchor:$('tray')):anchor.closest('.blk'))?.getBoundingClientRect()||r;
+  const upper=block.top-h-17,lower=block.bottom+(anchor.closest('.lessonPair')?45:17);
+  const top=(inStock?$('score').closest('header'):$('tipbar')).getBoundingClientRect().bottom+4;
+  const below=upper<top;
+  const y=below?lower:upper;
+  if(y<top||y+h>innerHeight-8){note.remove();return;}
+  const other=anchor===pick?drop:pick;
+  if(other&&!anchor.contains(other)){
+    const q=other.getBoundingClientRect();
+    if(q.left<x0+w&&q.right>x0&&q.top<y+h&&q.bottom>y){note.remove();return;}
+  }
+  note.style.left=x0+'px';note.style.top=y+'px';
+  note.style.setProperty('--arrowX',Math.max(16,Math.min(w-16,x-x0))+'px');
+  note.classList.toggle('below',below);
+}
+function updateCoach(){
+  clearCoach();
+  if(!newCourse||!nd||$('front')||busy||drag||won||bookChapter||$('veil'))return;
+  const l=ndLevel();
+  if(!lessonLevel(l)||(ndDone(l)&&!reviewing))return;
+  const action=lessonAction();
+  if(!action)return;
+  const {pick,drop,anchor,text}=lessonCue(action);
+  // 다음 부품이 가려진 경우 처음 한 번만 보여 주고, 이후에는 직접 넘긴 위치를 존중한다.
+  if(pick&&pick!==coachTarget){
+    coachTarget=pick;
+    const shelf=pick.closest('#inv');
+    if(shelf){
+      const r=pick.getBoundingClientRect(),bounds=shelf.getBoundingClientRect();
+      const hidden=verticalStock()?r.top<bounds.top||r.bottom>bounds.bottom:r.left<bounds.left||r.right>bounds.right;
+      if(hidden)revealHint(pick);
+    }
+  }
+  showCoach(pick,drop,anchor,text);
+}
+let bookChapter=0;
+function ndBegin(i,review=false){
+  const level=LEVELS[i];
+  reviewing=review&&ndDone(level);
+  if(!reviewing)journeyIndex=i;
+  clearCoach();
+  $('inv').scrollTop=0;
+  learning=level.at==='2-1';
+  bookChapter=0;
+  document.documentElement.classList.toggle('learning',learning);
+  const earlier=LEVELS.slice(0,i).filter(ndDone);
+  nd=ND.rules(level,earlier,level.ch>4);
 }
 function ndLibrary(i){
   const l=LEVELS[i];
-  const pieces=l.items.map((t,j)=>({f:nd.facts[j],id:'p:'+j,area:t.op?'special':'facts',proof:nd.fact(j),tag:t.label,source:t.source}));
-  nd.inputs.forEach((f,j)=>pieces.push({f,id:'u:'+j,area:'loan',proof:nd.variable(j),input:j}));
+  const pieces=l.items.map((t,j)=>({f:nd.facts[j],id:'p:'+j,area:t.op?'special':'facts',proof:nd.fact(j),tag:t.label}));
+  if(nd.ident)pieces.push({id:'a:I',f:ND.identity,tag:'그대로 기계',area:'identity',proof:nd.ident});
+  for(const source of LEVELS.slice(0,i)){
+    const f=nd.laws.get(source.at);
+    if(!f)continue;
+    const title=({'3-1':'포장','4-1':'뒤집기','4-6':'이어 붙이기','5-6':'합치기','6-2':'묶기','7-3':'두 경우','8-1':'마주 대기','8-3':'반대 증명'})[source.at]||source.name;
+    pieces.push({id:'t:'+source.at,f,area:'thms',proof:nd.law(source.at),source:source.at,
+      ch:source.ch,tag:source.at+' '+title});
+  }
   return pieces;
 }
 function ndFirst(){
-  return ({'1-2':'p:1','1-4':'p:2','1-5':'p:1','3-1':'p:1','4-1':'p:1','5-1':'p:0',
-    '6-1':'p:2','6-2':'p:1','7-1':'p:1','7-3':'p:3','8-1':'p:2','8-2':'p:1'})[ndLevel().at]||null;
+  if(learning)return 'a:I';
+  return ({'1-2':'p:1','1-4':'p:2','1-5':'p:1','2-2':'p:0','2-3':'p:0','2-6':'p:0',
+    '2-4':'t:1-2','3-2':'t:3-1','4-1':'p:0','4-2':'t:4-1','5-1':'p:0',
+    '6-1':'t:5-6','6-2':'p:2','6-3':'p:1','6-4':'p:1','7-1':'p:1','7-3':'p:3','8-1':'p:2','8-2':'t:4-1','8-3':'p:1'})[ndLevel().at]||null;
 }
 function ndHeader(l){
-  $('score').innerHTML='<span class="ndPhase '+(l.boss?'boss':'')+'">'+(trial?'연습':l.phase)+'</span><span class="now">'+madeCount()+'<small>수</small></span>';
-  $('lvl').title=l.at+' '+l.name+' · 판 고르기';
-}
-function ndMark(b,where){
-  if(!b.proof||where==='show')return '';
-  const r=nd.check(b.proof);
-  if(!r||!r.open.length)return '';
-  return 'data-needs="'+r.open.map(n=>n+1).join(' · ')+'" ';
+  scheduleCoach();
+  if(learning&&opt.bench&&!won){
+    $('goal').querySelector('.taskText').innerHTML='<strong>검사대</strong>에서 P를 넣어 P가 나오는지 확인해요.';
+  }
+  $('score').innerHTML='<span class="ndPhase '+(l.boss?'boss':'')+'">'+(reviewing?'복습':l.phase)+'</span><span class="now">'+madeCount()+'<small>수</small></span>';
+  $('lvl').title=l.at+' '+l.name+' · 공장 지도';
+  $('lvl').setAttribute('aria-label','공장 지도 열기 · '+l.at+' '+l.name);
 }
 function ndSame(b,proof){
-  return !newCourse||nd.check(b.proof).signature===nd.check(proof).signature;
+  return !newCourse||nd.check(b.proof)?.signature===nd.check(proof)?.signature;
 }
 function ndShelf(){
-  const t=$('ndInputs'),tray=$('inv');
-  const groups=[['시작 부품',inv.filter(b=>b.area==='facts')],['도구',inv.filter(b=>b.area==='special'&&!b.source)],['증명한 기계',inv.filter(b=>b.source)]];
-  const shelf=groups.filter(([,items])=>items.length).map(([label,items])=>
+  const tray=$('inv'),bar=$('lawNav');
+  const owned=inv.filter(t=>t.source);
+  const chapters=[...new Set(owned.map(t=>t.ch))];
+  if(!chapters.includes(bookChapter))bookChapter=0;
+  bar.hidden=!owned.length;
+  const button=(ch,title,active)=>'<button data-book="'+ch+'" aria-pressed="'+active+'">'+title+'</button>';
+  bar.innerHTML=!owned.length?'':button(0,'이번 판',!bookChapter)+button(bookChapter||chapters.at(-1),'내 정리 '+owned.length,!!bookChapter)+
+    (bookChapter?'<select id="lawChapter" aria-label="정리 챕터">'+chapters.map(ch=>'<option value="'+ch+'" '+(ch===bookChapter?'selected':'')+'>'+ch+'장</option>').join('')+'</select>':'');
+  // “부품함에는 모든 부품을 다 둬.” 풀이와 상관없이 쓸 수 있는 정리를 장 순서대로 모두 둔다.
+  const groups=bookChapter?[['증명한 정리',owned.filter(t=>t.ch===bookChapter)]]:[
+    ['시작 부품',inv.filter(b=>b.area==='facts')],
+    ['도구',inv.filter(b=>b.area==='special')],
+    ['기본 부품',inv.filter(b=>b.area==='identity')],
+    ...chapters.map(ch=>[ch+'장 정리',owned.filter(t=>t.ch===ch)])
+  ];
+  const html=groups.filter(([,items])=>items.length).map(([label,items])=>
     '<div class="grpbox"><div class="ghead"><h2>'+label+'</h2></div><div class="irow">'+
     items.map(b=>blockHtml(b,'inv')).join('')+'</div></div>').join('');
-  tray.innerHTML=shelf;$('tray').hidden=!shelf;
-  t.hidden=!nd.inputs.length;
-  document.documentElement.classList.toggle('hasLoans',!t.hidden);
-  t.innerHTML=t.hidden?'':'<div class="ndHeading">기계 만들기<small>임시 입력 · 결과</small></div><div id="ndRow">'+
-    nd.inputs.map((f,i)=>'<div class="ndPair"><div class="ndSource"><span class="seq">'+(i+1)+'</span>'+
-      blockHtml(invOf('u:'+i),'inv')+'</div><span class="ndLink" aria-hidden="true">›</span>'+
-      '<div class="binder" data-bind="'+i+'" aria-label="'+formula(f)+' 입력의 결과 놓기">결과 놓기</div></div>').join('')+'</div>';
-  drawBlocks(t);
-  ndFitInputs();
-  for(const el of tray.querySelectorAll('[data-inv]')){
-    const it=invOf(el.dataset.inv);
-    if(it.source)el.querySelector('.cap').textContent=it.source+' '+it.tag;
-  }
+  // 정리가 많아지면 다시 그리는 데 시간이 든다. 내용이 같으면 그대로 둔다.
+  if(html!==shelfHtml){tray.innerHTML=shelfHtml=html;shelfSig='';}
 }
-function ndFitInputs(){
-  const row=$('ndRow');
-  if(!row)return;
-  const count=nd.inputs.length,nodes=row.querySelectorAll('.blk');
-  row.classList.remove('stacked');
-  row.style.setProperty('--slots',count);
-  for(const el of nodes)el.style.zoom=Math.min(1,180/el.offsetWidth,58/el.offsetHeight);
-  if(row.scrollWidth<=row.clientWidth+1)return;
-  row.classList.add('stacked');
-  for(const el of nodes){
-    const width=el.closest('.ndPair').clientWidth-22;
-    el.style.zoom=Math.min(1,width/el.offsetWidth,44/el.offsetHeight);
-  }
+function ndPage(ch){
+  if(busy||drag||won)return;
+  bookChapter=ch;clearHint();scheduleCoach();ndShelf();fitShelf();$('inv').scrollTo(0,0);trayButtons();
+  say(ch?'정리를 꺼낸 다음 ‘이번 판’으로 돌아가면 시작 부품을 쓸 수 있어요.':'');
 }
-if(newCourse)window.addEventListener('resize',ndFitInputs);
 function ndEmpty(){
-  const l=ndLevel();
-  const label=({'1-1':'같은 글자를 찾아요','2-1':'입력과 결과가 같아도 돼요','2-2':'이미 가진 것을 돌려주세요','3-6':'첫 번째를 기억해요','4-6':'두 기계를 잇는 법칙','5-6':'같은 입력을 두 곳으로'})[l.at];
-  return '<b>'+(label||l.name)+'</b>'+(l.at==='1-1'?'<span>노란 P를 점선 P에 끌어 놓아요.</span>':'');
+  if(ndLevel().at==='1-1')return '';
+  return '<b>'+ndLevel().name+'</b>';
 }
 function ndInstruction(){
   if(won)return '증명을 완성했어요!';
   const l=ndLevel();
-  if(lastResult&&blocks.some(b=>b.f===lastResult&&nd.accepts(b.proof)))return '완성한 부품을 목표에 놓아 보세요.';
+  if(lastResult&&blocks.some(b=>b.f===lastResult&&nd.accepts(b.proof)))return lastResult.k==='i'&&opt.bench?'완성한 기계를 검사대에 놓아 보세요.':'완성한 부품을 목표에 놓아 보세요.';
   return ({
-    '1-1':'아래에 있는 노란 P를 점선 P로 끌어 보세요.',
-    '1-2':'P를 기계 왼쪽의 P 홈에 넣으세요.',
-    '1-3':'이번에는 나온 부품을 다른 기계에 넣어 보세요.',
+    '1-1':'P는 부품의 이름이에요. 같은 글자를 찾아보세요.',
+    '1-2':'기계는 왼쪽으로 받고 오른쪽으로 내보내요.',
+    '1-3':'기계도 작업대에 꺼내 놓을 수 있어요. P를 Q로 바꿔 보세요.',
     '1-4':'P를 넣고 나온 작은 기계에도 홈이 있어요.',
     '1-5':'쓴 부품도 다시 집을 수 있어요.',
-    '2-1':'보라색 P는 손님이 줄 부품이에요. 바로 옆 ‘결과 놓기’로 끌어 보세요.',
-    '2-2':'이번에는 처음부터 가진 Q를 임시 P 옆 결과 칸에 넣어 보세요.',
-    '2-3':'임시 P를 기계에 써 보세요. 나온 부품에도 같은 번호가 남아요.',
-    '3-2':'작은 기계부터 만들어요. 2번 Q를 2번 결과 칸에 놓아 보세요.',
-    '3-6':'두 번째로 Q를 받아도 처음 받은 P가 나오게 해 보세요.',
-    '4-1':'기계도 통째로 끌어서 다른 기계의 홈에 넣을 수 있어요.',
-    '4-3':'이번엔 손님이 기계를 줘요. 보라색 기계를 꺼내서 써 보세요.',
-    '4-6':'손님이 가져온 두 기계로 P를 R까지 바꿔 주세요.',
-    '5-1':'두 기계의 양끝을 맞물려 보세요. 홈 안에 놓으면 입력이 돼요.',
-    '5-6':'두 기계에 같은 P를 한 번씩 넣어 보세요.',
-    '6-1':'∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 담으세요.',
-    '6-2':'묶음을 통째로 넣으면 왼쪽 부품이 나와요.',
-    '7-1':'∨는 둘 중 적어도 하나가 있다는 뜻이에요. 한쪽만 있어도 담을 수 있어요.',
-    '7-3':'봉투를 먼저 넣어요. 이어서 두 경우에 쓸 기계를 한 대씩 넣어요.',
-    '8-1':'¬P는 P가 아니라는 뜻이에요. P와 만나면 빨간 마름모가 나와요.',
-    '8-2':'P를 넣으면 꼭 모순이 생겨요. 이 기계로 P가 불가능하다는 걸 보여 주세요.',
-    '8-7':'P가 있으면 Q가 나와요. 그럼 Q가 없을 때 P가 있을 수 있을까요?'
+    '2-4':'앞에서 푼 판이 기계가 됐어요. 1-2에서 얻은 정리를 써 보세요.',
+    '2-2':'이번엔 보라색 기계 한 대를 통째로 끌어 보세요.',
+    '2-3':'그대로 기계 한 대로 두 종류의 홈을 채워 보세요.',
+    '3-1':'P만 납품하세요. Q를 안 써도 주문을 완성할 수 있어요.',
+    '5-1':'두 기계의 양끝을 맞물려 보세요. 홈 안에 놓으면 입력이 돼요.'
   })[l.at]||l.aim;
 }
 function ndResult(b,same){
@@ -3202,140 +4028,483 @@ function ndResult(b,same){
   if(!r||!ND.eq(b.f,r.f))throw Error('조립 결과와 증명 불일치');
   const prefix=same?'이미 만든 부품이에요. ':'';
   if(nd.accepts(b.proof)){
-    say(prefix+(b.f.k==='i'&&opt.bench?'완성한 기계를 검사대에 놓으세요.':'목표의 점선에 놓으세요.'),'ok');
+    if(ndLevel().at==='2-2')say('기계가 홈에 딱 맞아서 Q가 나왔어요.','ok');
+    else say(prefix+(b.f.k==='i'&&opt.bench?'완성한 기계를 검사대에 놓으세요.':'목표의 점선에 놓으세요.'),'ok');
     if(ndLevel().ch<=2){glow($('goal'));glow(elOf(b.bid));}
-  }else if(r.open.length){
-    const nums=r.open.map(i=>i+1).join(', ');
-    const tip=ndLevel().at==='2-3'&&ND.eq(r.f,nd.goal.b)
-      ?'R에 1번이 남아 있어요. 1번 결과 칸에 R을 놓으면 P를 받는 기계가 돼요.'
-      :'임시 입력 '+nums+'번이 남았어요. 더 가공하거나 결과 칸에 놓아 기계로 만드세요.';
-    say(tip,'ok');
-  }else say(prefix+(b.f.k==='i'?'새 기계의 왼쪽 홈을 확인하세요.':'나온 부품도 다시 쓸 수 있어요.'),'ok');
-}
-function ndCloseText({i,src}){
-  const t=nd.check(nd.close(i,srcOf(src).proof));
-  return '기계 만들기 · '+formula(t.f);
-}
-async function ndClose({i,src},origin){
-  const item=srcOf(src),proof=nd.close(i,item.proof),r=nd.check(proof);
-  if(!r||busy||won)return;
-  const same=blocks.find(b=>ndSame(b,proof));
-  if(same){flash(elOf(same.bid));ndResult(same,true);return;}
-  const holder=document.querySelector('[data-bind="'+i+'"]'),from=holder.getBoundingClientRect();
-  const t=++tok;busy=true;clearHint();sel=null;
-  await fly(origin.rect,from,blockHtml(item,'show'),300,true);
-  if(t!==tok)return;
-  holder.classList.add('folding');
-  const nb=newBlock({f:r.f,area:'made',proof});
-  const node=document.createElement('div');
-  node.className='flyer';node.style.visibility='hidden';node.innerHTML=blockHtml(nb,'show');
-  node.firstElementChild.style.position='relative';
-  document.body.appendChild(node);fitInside(node.firstElementChild,Math.max(110,$('canvas').clientWidth-22));
-  const rect=node.getBoundingClientRect();node.remove();
-  const c=$('canvas'),wrap=$('wrap'),width=c.clientWidth;
-  const near=item.bid?item:{x:Math.max(10,(width-rect.width)*.44-26),w:0,y:wrap.scrollTop+Math.max(22,(wrap.clientHeight-rect.height)*.35)};
-  const dest=homeNear(rect.width,rect.height,near);
-  Object.assign(nb,dest,{w:rect.width,h:rect.height,home:{...dest}});
-  c.style.height=Math.max(c.offsetHeight,nb.y+nb.h+42)+'px';
-  ensureVisible(nb);
-  await pause(pace.input);
-  if(t!==tok)return;
-  const bounds=c.getBoundingClientRect();
-  await fly(from,{left:bounds.left+nb.x,top:bounds.top+nb.y,width:rect.width,height:rect.height},blockHtml(nb,'show'),310);
-  if(t!==tok)return;
-  blocks.push(nb);history.push(nb.bid);lastResult=nb.f;busy=false;render();
-  elOf(nb.bid).classList.add('land');ndResult(nb,false);
+  }else if(ndLevel().at==='2-3'&&ND.eq(b.f,ND.read('(Q→Q)→R')))say('이번엔 Q를 그대로 돌려주는 기계가 필요해요. 보라색 기계를 다시 써 보세요.','ok');
+  else if(ndLevel().at==='3-3'&&ND.eq(b.f,H.parse('A>Q')))say('무엇을 받아도 Q가 나오는 기계예요. 이 기계를 남은 홈에 넣어 보세요.','ok');
+  else say(prefix+(b.f.k==='i'?'새 기계의 왼쪽 홈을 확인하세요.':'나온 부품도 다시 쓸 수 있어요.'),'ok');
 }
 function ndGuide(){
   clearTimeout(hintTimer);
-  if(!['1-1','1-2','2-1','2-2'].includes(ndLevel().at)||history.length||won)return;
-  hintTimer=setTimeout(()=>{if(!busy&&!drag&&!$('veil')){ndHint();say();}},280);
+  scheduleCoach();
 }
 function ndHint(){
-  if(busy||won||drag||$('veil'))return;
+  if(busy||won||drag||$('veil')||$('front'))return;
+  if(bookChapter)ndPage(0);
   clearTimeout(hintTimer);clearHint();
-  const available=[...blocks,...inv];
-  const locate=term=>available.find(b=>ndSame(b,term));
-  const reveal=b=>{const node=b.bid?elOf(b.bid):invEl(b.id);if(node?.closest('#ndInputs'))node.scrollIntoView({block:'nearest',inline:'center'});revealHint(node)};
-  const ready=available.find(b=>nd.accepts(b.proof));
-  if(ready){reveal(ready);glow($('goal'));say('강조된 부품을 점선 목표에 놓으세요.');return;}
-  if(ndLevel().at==='5-1'&&joinOpen()){
-    const a=locate(nd.fact(0)),b=locate(nd.fact(1));
-    reveal(a);reveal(b);
-    say(a.bid?'두 번째 기계를 첫 기계의 오른쪽 끝에 붙이세요.':'R을 받는 첫 기계를 가운데 빈 곳에 꺼내 보세요.');return;
-  }
-  for(const step of nd.steps){
-    if(locate(step))continue;
-    const a=locate(step.a);
-    if(!a)continue;
-    if(step.op==='lam'){
-      reveal(a);
-      const dest=document.querySelector('[data-bind="'+step.i+'"]');
-      glow(dest);dest.scrollIntoView({block:'nearest',inline:'center'});
-      say('표시된 부품을 '+(step.i+1)+'번 ‘결과 놓기’로 끌어 보세요.');return;
-    }
-    const b=locate(step.b);if(!b)continue;
-    if(!a.bid){
-      reveal(a);say('표시한 기계를 가운데 빈 곳에 꺼내 보세요.');return;
-    }
-    reveal(b);revealHint(holeEl(a.bid,0));say('표시한 부품을 빛나는 홈에 끌어 넣으세요.');return;
-  }
-  say(ndLevel().hint);
+  const action=lessonAction();
+  if(!action){say(ndLevel().hint);return;}
+  const {pick,drop,anchor,text}=lessonCue(action);
+  clearCoach();
+  revealHint(pick);
+  if(action.kind==='deliver')glow($('goal'));
+  else if(drop)revealHint(drop);
+  showCoach(pick,drop,anchor,text);
+  say(lessonLevel(ndLevel())?text:ndLevel().hint);
+}
+// 장마다 조립 라인을 한 줄씩 따라간다. 보너스 구간은 본편과 달리 점선으로 잇는다.
+function mapIcon(name){
+  const paths={
+    home:'M3 10l9-8 9 8v11h-6v-7H9v7H3z',
+    book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',
+    plant:'M2 21V10l7-4v5l6-4v4l3-1V3h3l1 18ZM6 16h1m4 0h1m4 0h1',
+    check:'M4 12l5 5L20 6',
+    lock:'M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3m-4 4v2',
+    play:'M7 4l12 8-12 8z',
+    close:'M5 5l14 14M19 5L5 19',
+    boss:'M3 6l5 5 4-7 4 7 5-5-2 11H5ZM6 20h12',
+    bonus:'M2 9l5-5h10l5 5-10 12ZM2 9h20M8 9l4 12 4-12-4-5z',
+    1:'M2 14h20v5H2zM5 19v2m14-2v2M7 4h10v10H7zM12 4v4',
+    2:'M2 6h20v12H2zM9 9l-2 6m10-6-2 6',
+    3:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 4l9 5v5',
+    4:'M3 7h17l-4-4m4 4-4 4m5 6H4l4 4m-4-4 4-4',
+    5:'M9 15l6-6M7 11l-3 3a4 4 0 0 0 6 6l3-3M17 13l3-3a4 4 0 0 0-6-6l-3 3',
+    6:'M2 5h20v14H2zM12 5v14M6 10h2v4H6zm10 0h2v4h-2z',
+    7:'M2 5h20v14H2zM2 6l10 8L22 6',
+    8:'M12 2 22 12 12 22 2 12zM12 7v6m0 3v.1'
+  };
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(name==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
+}
+function mapRails(main){
+  // 세 열 배치에서 홀수 줄은 오른쪽, 짝수 줄은 왼쪽으로 간다.
+  const routes=['M100 54H300','M300 54H500','M500 54H548Q578 54 578 84V144Q578 174 548 174H500',
+    'M500 174H300','M300 174H100','M100 174H52Q22 174 22 204V264Q22 294 52 294H100'];
+  const belt=routes.slice(0,main.length-1).map((d,i)=>
+    '<g class="'+(ndDone(main[i])?'powered':'')+'"><path d="'+d+'"/><path d="'+d+'"/></g>').join('');
+  const spur=main.length===7?'M100 294H500':'M100 174H52Q22 174 22 204V264Q22 294 52 294H500';
+  return '<svg class="factoryRails" aria-hidden="true" viewBox="0 0 600 360" preserveAspectRatio="none">'+
+    belt+'<path class="branch" d="'+spur+'"/></svg>';
 }
 function ndMap(){
   if(busy||drag||$('veil'))return;
-  const c=ndChapter();
-  const list=curriculum.chapters.map(ch=>'<button class="ndTab" data-ch="'+ch.ch+'"><b>'+ch.ch+'</b><span>'+ch.title+'</span><small>'+ch.levels.filter(l=>!l.bonus&&ndDone(l)).length+' / '+ch.levels.filter(l=>!l.bonus).length+'</small></button>').join('');
-  const v=veil('<h3>논리 <small>필수 '+ndMain().filter(ndDone).length+' / '+ndMain().length+'　보너스 '+LEVELS.filter(l=>l.bonus&&ndDone(l)).length+' / 16</small><button class="btn light" id="close">닫기</button></h3><div class="ndMap"><div class="ndTabs">'+list+'</div><div id="ndList"></div></div><p class="ndFoot">보스가 본편의 마지막이에요. 보너스는 선택이에요. 아직 안 열린 판은 연습으로만 플레이할 수 있어요.</p>');
-  v.querySelector('.box').classList.add('wide','levelMap','ndBook');
+  clearCoach();
+  const all=ndMain(),bonus=LEVELS.filter(l=>l.bonus);
+  const next=all.find(l=>!ndDone(l)),count=all.filter(ndDone).length;
+  const app=frontScreen();
+  const current=$('front')?journeyTarget():L;
+  const chapters=curriculum.chapters.map(ch=>{
+    const main=ch.levels.filter(l=>!l.bonus),done=main.filter(ndDone).length;
+    return '<button class="ndTab" data-ch="'+ch.ch+'" aria-label="'+ch.ch+'장 '+ch.title+' 본편 '+done+' / '+main.length+'">'+
+      mapIcon(ch.ch)+'<b>'+ch.ch+'</b><span>'+ch.title+'</span><small>'+(done===main.length?mapIcon('check'):done+'/'+main.length)+'</small></button>';
+  }).join('');
+  const v=veil('<header class="mapBar"><h3 id="mapHeading">'+mapIcon('plant')+'공장 지도</h3>'+
+    '<div class="mapCounts"><span>본편 <b>'+count+' / '+all.length+'</b></span><span>'+mapIcon('bonus')+' 보너스 <b>'+bonus.filter(ndDone).length+' / '+bonus.length+'</b></span></div>'+
+    '<button id="close" aria-label="지도 닫기">'+mapIcon('close')+'</button></header>'+
+    '<div class="ndMap"><nav class="ndTabs" aria-label="장 선택">'+chapters+'</nav>'+
+    '<section id="ndList" aria-label="판 선택"></section></div>'+
+    '<footer class="mapFooter"><span>'+mapIcon('lock')+' 잠긴 판을 누르면 주문과 해금 조건이 보여요.</span>'+
+    (next?'<button class="mapNext" data-go="'+LEVELS.indexOf(next)+'">'+mapIcon('play')+next.at+' 이어하기</button>':'<strong>'+mapIcon('check')+' 본편 완료</strong>')+'</footer>');
+  v.querySelector('.box').classList.add('ndBook');
+  v.setAttribute('aria-labelledby','mapHeading');
+  app.inert=true;
   function show(n){
-    const ch=curriculum.chapters[n-1];
+    const ch=curriculum.chapters[n-1],main=ch.levels.filter(l=>!l.bonus);
     for(const el of v.querySelectorAll('[data-ch]'))el.setAttribute('aria-pressed',String(+el.dataset.ch===n));
-    v.querySelector('[data-ch="'+n+'"]').scrollIntoView({block:'nearest',inline:'nearest'});
-    const tile=l=>{
-      const i=LEVELS.indexOf(l),done=ndDone(l);
-      return '<button data-go="'+i+'" class="ndTile '+(done?'done ':'')+(i===L?'now ':'')+(l.boss?'boss':'')+'"><b>'+l.at+'</b><span>'+l.name+'</span><small>'+(done?'완료 ✓':ndUnlocked(i)?l.phase:'연습')+'</small></button>';
+    const tile=(l,j)=>{
+      const i=LEVELS.indexOf(l),done=ndDone(l),open=ndUnlocked(i);
+      const cell=l.bonus?Number(l.at.split('B')[1])+6:[0,1,2,5,4,3,6][j];
+      const state=!open?'잠김 · 주문 미리보기':done?'완료':'시작';
+      const extra=(l.boss?mapIcon('boss'):l.bonus?mapIcon('bonus'):'')+l.phase;
+      return '<button data-go="'+i+'" class="ndTile '+(!open?'locked':done?'done':'open')+(i===current?' now':'')+(l.boss?' boss':l.bonus?' bonus':'')+'"'+
+        ' style="grid-column:'+(cell%3+1)+';grid-row:'+(Math.floor(cell/3)+1)+'"'+(i===current?' aria-current="step"':'')+
+        ' aria-label="'+l.at+' '+l.name+' '+l.phase+' '+state+'" title="'+l.at+' '+l.name+' · '+state+'">'+
+        '<span class="stationKind">'+(i===current?'<i>현재</i>':'')+extra+'</span>'+
+        '<span class="stationFace">'+mapIcon(!open?'lock':done?'check':'play')+'<b>'+l.at+'</b></span>'+
+        '<span class="stationTitle">'+l.name+'</span></button>';
     };
-    $('ndList').innerHTML='<h4>'+n+'장　'+ch.title+'</h4><p>'+ch.concept+'</p>'+
-      ['학습','응용','보스','보너스'].map(phase=>'<div class="ndGroup"><b>'+phase+'</b><div>'+ch.levels.filter(l=>l.phase===phase).map(tile).join('')+'</div></div>').join('');
+    const bay=main.length===6?'<span class="sideTrack" aria-hidden="true">'+mapIcon('bonus')+' 보너스</span>':'';
+    $('ndList').innerHTML='<div class="sectorHead" aria-live="polite" aria-atomic="true"><span class="sectorMark">'+mapIcon(n)+'</span><div><h4><small>'+n+'장</small> '+ch.title+
+      '</h4><p>'+ch.concept+'</p></div></div>'+
+      '<div class="ndLine">'+mapRails(main)+bay+ch.levels.map(tile).join('')+'</div>';
   }
-  show(c.ch);
+  function close(){
+    app.inert=false;v.remove();
+    if($('front'))$('frontMap').focus({preventScroll:true});
+    else if(won)ndWin();
+    else{$('lvl').focus({preventScroll:true});scheduleCoach();}
+  }
+  show(LEVELS[current].ch);
   v.onclick=e=>{
     const btn=e.target.closest('button');
-    if(e.target===v||btn?.id==='close'){v.remove();return;}
-    if(btn?.dataset.ch)show(+btn.dataset.ch);
-    if(btn?.dataset.go!==undefined){v.remove();start(+btn.dataset.go);}
+    if(e.target===v||btn?.id==='close'){close();return;}
+    if(btn?.dataset.ch){show(+btn.dataset.ch);return;}
+    if(btn?.dataset.go!==undefined){
+      const i=+btn.dataset.go;
+      if(!ndUnlocked(i)){
+        // 잠긴 주문은 지도에만 표시한다. 작업대와 저장 위치는 그대로 둔다.
+        const l=LEVELS[i],needed=ndBlocker(i);
+        const head=$('ndList').querySelector('.sectorHead');
+        v.querySelector('.ndTile.preview')?.classList.remove('preview');
+        btn.classList.add('preview');
+        head.querySelector('.sectorMark').innerHTML=mapIcon('lock');
+        head.querySelector('h4').textContent=l.at+'　'+l.name;
+        head.querySelector('p').textContent='납품할 것　'+formula(ND.read(l.goal))+'　·　먼저 '+needed.at+'부터 완료하세요.';
+        head.scrollIntoView({block:'nearest'});
+        return;
+      }
+      if(!$('front')&&i===L&&!won){close();return;}
+      app.inert=false;v.remove();enterOrder(i);
+    }
   };
+  v.onkeydown=e=>{if(e.key==='Escape')close();};
+  v.querySelector('.ndTab[aria-pressed=true]').focus({preventScroll:true});
 }
 function ndWin(){
   const l=ndLevel(),c=ndChapter(),complete=ndMain().every(ndDone);
-  const next=LEVELS.findIndex((x,i)=>i>L&&!x.bonus);
+  const ahead=LEVELS.findIndex((x,i)=>i>L&&!x.bonus);
+  const next=ahead>=0&&ndUnlocked(ahead)?ahead:LEVELS.findIndex((x,i)=>!x.bonus&&ndUnlocked(i)&&!ndDone(x));
   const extra=c.levels.find(x=>x.bonus&&!ndDone(x)&&x!==l);
   const total=ndMain().filter(ndDone).length;
-  const message=({'2-1':'입력으로 받은 것을 그대로 돌려주는 첫 기계예요.','3-6':'두 번째 입력 뒤에도 처음 받은 것이 남아요. 포장을 증명했어요.',
-    '4-6':'두 기계의 중간 부품이 같으면 이을 수 있어요. 5장부터 양끝을 맞물릴 수 있어요.',
-    '5-6':'같은 P를 두 기계에 써도 돼요. 합치기를 증명했어요.',
-    '8-7':'결과가 불가능하다면 그 원인도 불가능해요. 대우를 증명했어요.'})[l.at]|| (l.boss?c.reward:'');
+  const message=({
+    '1-1':'첫 납품에 성공했어요!',
+    '1-2':'기계에 P를 넣고 오른쪽에서 나온 Q를 납품했어요.',
+    '1-7':'Q를 만들려면 이미 S가 필요했어요. P를 두 번 써서 R을 만드는 길을 찾았네요!',
+    '2-1':'P를 넣으면 P가, Q를 넣으면 Q가 나와요. 다음에는 이 기계를 다른 기계에 넣어 볼 거예요.',
+    '2-2':'보라색 기계가 P를 받아 P를 주는 자리에 꼭 맞았어요.',
+    '3-2':'먼저 넣은 Q를 담아 뒀다가 P를 받으면 꺼내 주는 기계예요.',
+    '3-1':'첫째를 돌려주고 둘째는 쓰지 않았어요. 이 조립법이 포장이에요.',
+    '4-1':'두 번째 자리를 먼저 채울 수 있는 뒤집기를 얻었어요.',
+    '4-6':'5장부터 두 기계의 끝을 맞물려 한 대로 만들 수 있어요.',
+    '5-6':'같은 부품을 두 곳에 쓰는 합치기를 얻었어요.',
+    '8-7':'P라면 Q가 되는데 Q가 불가능하니 P도 불가능해요. 대우를 증명했어요.'
+  })[l.at]|| (l.boss?c.reward:'');
+  const gain=!reviewing&&l.reuseOpen?'<div class="lawGain"><strong>내 정리　'+l.at+' '+l.name+'</strong><div class="show">'+showBlock({f:ND.theorem(l),area:'thms'})+'</div></div>':'';
   const jump=(i,name,id,light)=>'<button class="btn '+(light?'light':'')+'" id="'+id+'" data-jump="'+i+'">'+name+'</button>';
-  const v=veil('<h3 class="qed">'+(trial?'연습 성공':complete&&l.boss?'논리 편 완성':'Q.E.D.')+'</h3><p class="ndWon">'+(trial?'연습 기록은 진행에 반영되지 않아요.':l.at+'　'+l.name+'　·　'+madeCount()+'수')+'</p>'+
-    (message?'<div class="receipt">'+message+'</div>':'')+
+  const v=veil('<h3 class="qed">'+(reviewing?'복습 완료':complete&&l.boss?'논리 편 완성':l.ch===1?'납품 완료':'Q.E.D.')+'</h3><p class="ndWon">'+(l.at+'　'+l.name+(madeCount()?'　·　조립 '+madeCount()+'회':''))+'</p>'+
+    gain+(message?'<div class="receipt">'+message+'</div>':'')+
     '<p class="small">본편 '+total+' / '+ndMain().length+'　·　보너스 '+LEVELS.filter(t=>t.bonus&&ndDone(t)).length+' / 16</p><div class="ndButtons">'+
-    jump(L,'다시','again',true)+'<button class="btn light" id="map">판 고르기</button>'+
-    (extra&&(l.bonus||l.boss)&&!trial?jump(LEVELS.indexOf(extra),'보너스','extra',true):'')+
-    (next>=0&&!trial?jump(next,l.boss||l.bonus?'다음 장 ▶':'다음 판 ▶','next',false):'')+'</div>');
+    '<button class="btn light" id="homeAfter">메인</button>'+jump(L,'다시','again',true)+
+    (reviewing?'<button class="btn light" id="moreLessons">튜토리얼</button>'+jump(journeyTarget(),'본편으로','next',false):
+      '<button class="btn light" id="map">공장 지도</button>'+
+      (extra&&(l.bonus||l.boss)?jump(LEVELS.indexOf(extra),'보너스','extra',true):'')+
+      (next>=0?jump(next,next!==ahead?LEVELS[next].at+' 이어서 ▶':l.boss||l.bonus?'다음 장 ▶':'다음 판 ▶','next',false):''))+'</div>');
+  (v.querySelector('#next')||v.querySelector('#map')).focus({preventScroll:true});
   v.onclick=e=>{
     const btn=e.target.closest('button');if(!btn)return;
     v.remove();
-    if(btn.id==='map')ndMap();else start(+btn.dataset.jump);
+    if(btn.id==='map')ndMap();
+    else if(btn.id==='homeAfter')frontHome();
+    else if(btn.id==='moreLessons'){frontHome();lessonBook();}
+    else start(+btn.dataset.jump,reviewing&&btn.id==='again');
   };
 }
+function ndSettings(){
+  if(busy||drag||(won&&!$('front'))||$('veil'))return;
+  clearCoach();
+  const app=frontScreen();
+  const v=veil('<h3 id="settingsTitle">설정</h3><div id="savePanel"></div>');
+  v.setAttribute('aria-labelledby','settingsTitle');
+  v.querySelector('.box').classList.add('gameSettings');
+  app.inert=true;
+  function close(){
+    v.remove();app.inert=false;
+    ($('frontSettings')||$('settings')).focus({preventScroll:true});
+    scheduleCoach();
+  }
+  function show(confirming){
+    const panel=$('savePanel');
+    $('settingsTitle').textContent=confirming?'진행 기록을 초기화할까요?':'설정';
+    let access=false;
+    try{access=!!window.localStorage;}catch{}
+    const info=access?'푼 판과 마지막으로 연 판을 이 브라우저에 자동 저장해요.':
+      '브라우저에서 저장을 차단했어요. 이 창을 닫으면 새 진행 기록이 사라져요.';
+    panel.innerHTML=confirming?
+      '<p>이 브라우저에서 푼 판과 얻은 정리가 모두 사라지고 1-1부터 다시 시작해요. 되돌릴 수 없어요.</p>':
+      '<div class="saveInfo"><b>진행 기록</b><strong>'+solved.size+' / '+LEVELS.length+'판 완료</strong></div><p>'+info+'</p>';
+    panel.innerHTML+='<div class="saveActions"><button class="btn light" id="backSettings">'+(confirming?'취소':'닫기')+'</button>'+
+      '<button class="btn resetProgress" id="resetProgress">'+(confirming?'초기화하기':'진행 기록 초기화')+'</button></div>';
+    $('backSettings').onclick=()=>confirming?show(false):close();
+    $('resetProgress').onclick=()=>{
+      if(!confirming){show(true);return;}
+      close();
+      solved.clear();
+      // 키를 삭제하면 이전 버전의 1장 기록이 복원된다. 첫 판 진입 시 빈 진도를 저장한다.
+      enterOrder(0,false,true);
+    };
+    $('backSettings').focus({preventScroll:true});
+  }
+  v.onclick=e=>{if(e.target===v)close();};
+  v.onkeydown=e=>{
+    if(e.key==='Escape')close();
+    if(e.key==='Tab'){
+      e.preventDefault();
+      (document.activeElement===$('backSettings')?$('resetProgress'):$('backSettings')).focus();
+    }
+  };
+  show(false);
+}
 if(newCourse){
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&$('ndList'))$('veil')?.remove();
-  });
+  document.title='P is P';
+  $('reset').title='현재 판 다시 시작';
+  const settings=document.createElement('button');
+  settings.id='settings';settings.className='tool';settings.title='설정';
+  settings.setAttribute('aria-label','설정');settings.setAttribute('aria-haspopup','dialog');
+  settings.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.6 2.8 2.1 1.3 2.8-.8 2 3.4-2.1 2v2.6l2.1 2-2 3.4-2.8-.8-2.1 1.3L14 22h-4l-.6-2.8-2.1-1.3-2.8.8-2-3.4 2.1-2v-2.6l-2.1-2 2-3.4 2.8.8 2.1-1.3Z"/><circle cx="12" cy="12" r="3.5"/></svg>';
+  settings.onclick=ndSettings;
+  $('hint').after(settings);
+  document.addEventListener('pointerdown',()=>{if(drag)clearCoach()});
+  for(const event of ['pointerup','pointercancel'])document.addEventListener(event,scheduleCoach);
+  // 세로 서랍에서는 좌우 넘김 핸들러 대신 브라우저의 기본 세로 스크롤을 쓴다.
+  $('inv').addEventListener('wheel',e=>{
+    if(verticalStock()&&Math.abs(e.deltaY)>Math.abs(e.deltaX))e.stopImmediatePropagation();
+  },{capture:true,passive:true});
+  for(const area of [$('wrap'),$('inv')])area.addEventListener('scroll',scheduleCoach,{passive:true});
+  $('lawNav').onclick=e=>{const btn=e.target.closest('[data-book]');if(btn)ndPage(+btn.dataset.book)};
+  $('lawNav').onchange=e=>{if(e.target.id==='lawChapter')ndPage(+e.target.value)};
+
 }
 
-start(progress.resume());
+// 홈은 작업대를 가린다. 같은 판으로 돌아오면 놓아 둔 부품을 유지한다.
+let journeyIndex=0,reviewing=false;
+const lessonLevel=l=>l.phase==='학습'||l.at==='1-5';
+const frontScreen=()=>$('front')||document.querySelector('.app');
+function journeyTarget(){
+  if(nd&&!reviewing&&!won)return L;
+  if(ndUnlocked(journeyIndex)&&!solved.has(journeyIndex))return journeyIndex;
+  const next=LEVELS.find(l=>!l.bonus&&!ndDone(l))||LEVELS.find(l=>!ndDone(l));
+  return next?.order??journeyIndex;
+}
+function enterOrder(i,review=false,restart=false){
+  if(!ndUnlocked(i))return;
+  const same=nd&&L===i&&!won&&!restart&&reviewing===review;
+  $('front')?.remove();
+  const app=document.querySelector('.app');
+  app.inert=false;
+  document.documentElement.classList.remove('atHome');
+  if(same){fitShelf();scheduleCoach();}
+  else start(i,review);
+  $('lvl').focus({preventScroll:true});
+}
+
+function factorySign(){
+  const p=slot(ND.read('P'),'solid');
+  return `<h1 class="factorySign" aria-label="P is P">
+    <svg class="signRoof" viewBox="0 0 500 94" fill="none" aria-hidden="true">
+      <g fill="#266b61" stroke="#12483f" stroke-width="4" stroke-linejoin="round">
+        <path d="M42 92L48 13H83L89 92M105 92L109 37H138L143 92"/>
+        <path fill="#ffc159" d="M43 7H88V20H43zM104 32H143V43H104z"/>
+        <path fill="#e3f4da" stroke="none" d="M49 29H82L83 40H48zM110 50H137L138 59H109z"/>
+        <path fill="#277d70" d="M20 91V79L136 49V76L235 34V76L329 34V76L422 34V76H480V91Z"/>
+        <path d="M452 73V48H463V73M444 47H471"/>
+      </g>
+      <path fill="#bee7d1" d="M190 70L224 55V70ZM284 70L318 55V70ZM378 70L411 55V70Z"/>
+      <path d="M30 84H470" stroke="#459987" stroke-width="5"/>
+      <path d="M177 80H228M269 80H320M362 80H413" stroke="#ffe4a2" stroke-width="4"/>
+    </svg>
+    <span aria-hidden="true" class="factoryPlate">
+      <span class="plateInner">${p}<i></i><strong>is</strong><i></i>${p}</span>
+    </span>
+    <span class="signBelt" aria-hidden="true"></span>
+    ${document.documentElement.classList.contains('room')?'<span class="pins" aria-hidden="true"></span><span class="pins end" aria-hidden="true"></span>':''}
+  </h1>`;
+}
+function factoryHorizon(){
+  if(document.documentElement.classList.contains('room'))return '<div class="millHall" aria-hidden="true"><div class="nodes"></div></div>';
+  return `<svg class="factoryHorizon" viewBox="0 0 1440 310" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <pattern id="plantWindows" width="28" height="34" patternUnits="userSpaceOnUse">
+        <path fill="#e4f2db" d="M5 6h15v19H5z"/>
+      </pattern>
+      <pattern id="plantTrack" width="64" height="25" patternUnits="userSpaceOnUse">
+        <path stroke="#508c78" stroke-width="10" d="M20 25L40 0M52 25L72 0M-12 25L8 0"/>
+      </pattern>
+      <g id="sideMill">
+        <path fill="#badcc9" d="M0 264V101H55V65H86V101H145V171H193V141H231V122H259V142H280V199H380V151H422V123H437V151H473V202H531V178H566V214H637V264Z"/>
+        <g fill="none" stroke="#77ad97" stroke-width="9"><path d="M0 81H109Q121 81 121 93V193M0 58H121Q145 58 145 82V195M249 245V167Q249 156 260 156H330Q341 156 341 168V248"/></g>
+        <path fill="#398371" d="M60 216L69 38H98L107 216ZM166 225L171 88H195L200 225Z"/>
+        <path fill="#fff1be" d="M68 58H99L100 73H67ZM66 95H101L102 110H65ZM170 108H196V121H170Z"/>
+        <path fill="#296959" d="M63 30H104V46H63ZM165 81H201V94H165Z"/>
+        <path fill="#76b79d" d="M0 262V180L99 136V180L202 136V180H235V200L306 162V210H368V255H436V268Z"/>
+        <path fill="url(#plantWindows)" d="M0 188H218V244H0Z"/>
+        <g fill="#f9d788"><path d="M33 210h15v19H33zM145 210h15v19H145zM173 210h15v19H173z"/></g>
+        <path fill="#397d6b" d="M0 267V244H238V211H322V235H393V253H516V277Z"/>
+        <path stroke="#255f54" stroke-width="6" fill="none" d="M0 177L100 133V177L203 133V177H233M233 201L309 160V207H343"/>
+        <path fill="#bee4cb" d="M249 224H264V239H249ZM273 224H288V239H273ZM297 224H312V239H297Z"/>
+      </g>
+    </defs>
+    <use href="#sideMill"/><use href="#sideMill" transform="translate(1440 18) scale(-1 .94)"/>
+    <path d="M0 254H1440V310H0Z" fill="#194f47"/><path d="M0 258H1440" stroke="#85c4a8" stroke-width="6"/>
+    <path d="M0 270H1440V295H0Z" fill="url(#plantTrack)"/>
+    <path stroke="#0e3934" stroke-width="9" d="M0 305H1440"/>
+  </svg>`;
+}
+
+function frontHome(){
+  if(drag||busy||$('veil')||$('front'))return;
+  clearTimeout(hintTimer);clearHint();clearCoach();
+  const app=document.querySelector('.app');
+  app.inert=true;
+  document.documentElement.classList.add('atHome');
+  const i=journeyTarget(),level=LEVELS[i];
+  const fresh=!solved.size&&!nd;
+  const main=ndMain(),count=main.filter(ndDone).length;
+  const complete=solved.size===LEVELS.length;
+  const title=complete?'다시 플레이':fresh?'게임 시작':'이어하기';
+  const home=document.createElement('main');
+  home.id='front';home.setAttribute('aria-label','P is P 메인 화면');
+  home.innerHTML=factoryHorizon()+`
+    <button class="frontGear" id="frontSettings" aria-haspopup="dialog">${$('settings').innerHTML}설정</button>
+    <div class="frontCenter">
+      ${factorySign()}
+      <p class="frontPitch">부품을 조립해 수학의 법칙을 증명하세요</p>
+      <nav class="frontActions" aria-label="시작 메뉴">
+        <button id="frontPlay">${mapIcon('play')}<span>${title}</span>${fresh?'':'<small>'+level.at+'　'+level.name+'</small>'}</button>
+        <button id="frontMap" aria-haspopup="dialog">${mapIcon('map')}공장 지도</button>
+        <button id="frontLessons" aria-haspopup="dialog">${mapIcon('book')}튜토리얼</button>
+      </nav>
+      ${fresh?'':'<div class="frontStats"><span>본편 <b>'+count+' / '+main.length+'</b></span><span>보너스 <b>'+(solved.size-count)+' / '+(LEVELS.length-main.length)+'</b></span></div>'}
+    </div>`;
+  document.body.appendChild(home);
+  $('frontPlay').onclick=()=>enterOrder(i);
+  $('frontMap').onclick=ndMap;
+  $('frontSettings').onclick=ndSettings;
+  $('frontLessons').onclick=lessonBook;
+  if(nd)$('frontPlay').focus({preventScroll:true});
+}
+
+function frontInit(){
+  // 별도 비교판에서만 바깥 프레임이 디자인을 선택한다.
+  document.documentElement.classList.toggle('room',!document.documentElement.hasAttribute('data-mill'));
+  journeyIndex=progress.resume();
+  L=journeyTarget();
+  const corner=document.createElement('div');
+  corner.className='boardNav';
+  $('lvl').before(corner);
+  const back=document.createElement('button');
+  back.className='tool';back.id='frontBack';back.title='메인 화면';
+  back.setAttribute('aria-label','메인 화면으로 돌아가기');
+  back.innerHTML=mapIcon('home');back.onclick=frontHome;
+  corner.append(back,$('lvl'));
+  frontHome();
+}
+
+// 튜토리얼은 해금한 실제 판을 안내와 함께 연다. 복습 중에는 마지막 본편 위치를 바꾸지 않는다.
+function lessonBook(){
+  if($('veil')||drag||busy)return;
+  const home=$('front');
+  if(!home)return;
+  const chapters=curriculum.chapters,focus=LEVELS[journeyTarget()].ch;
+  const groups=chapters.map(ch=>{
+    const lessons=ch.levels.filter(lessonLevel),finished=lessons.filter(ndDone).length;
+    const rows=lessons.map(l=>{
+      const ready=ndUnlocked(l.order),done=ndDone(l);
+      return '<button data-lesson="'+l.order+'" '+(ready?'':'disabled')+'><b>'+l.at+'</b><span>'+l.name+'</span><small>'+
+        (ready?(done?'다시 배우기':'시작'):'잠김')+'</small>'+mapIcon(ready?(done?'check':'play'):'lock')+'</button>';
+    }).join('');
+    return '<details '+(ch.ch===focus?'open':'')+'><summary>'+mapIcon(ch.ch)+'<strong>'+ch.ch+'장　'+ch.title+'</strong><small>'+finished+' / '+lessons.length+'</small></summary>'+rows+'</details>';
+  }).join('');
+  const v=veil('<div class="lessonHead"><h3 id="lessonTitle">튜토리얼</h3><button class="btn light" id="lessonsClose">닫기</button></div>'+
+    '<p>앞 판을 깨면 다음 안내가 열려요. 이미 납품한 판은 이어하기 위치를 바꾸지 않고 복습할 수 있어요.</p>'+
+    '<div class="lessonRows">'+groups+'</div>');
+  const box=v.querySelector('.box');
+  box.classList.add('lessonBook');v.setAttribute('aria-labelledby','lessonTitle');home.inert=true;
+  function close(){
+    v.remove();home.inert=false;
+    $('frontLessons').focus({preventScroll:true});
+  }
+  v.onclick=e=>{
+    if(e.target===v||e.target.closest('#lessonsClose')){close();return;}
+    const button=e.target.closest('[data-lesson]');
+    if(!button)return;
+    const i=+button.dataset.lesson;
+    if(!ndUnlocked(i))return;
+    close();enterOrder(i,solved.has(i));
+  };
+  v.onkeydown=e=>{if(e.key==='Escape')close();};
+  $('lessonsClose').focus({preventScroll:true});
+  if(focus>1){
+    const open=box.querySelector('details[open]'),list=box.querySelector('.lessonRows');
+    list.scrollTop=open.offsetTop-list.offsetTop;
+  }
+}
+
+// 장의 첫 조작에만 가까운 곳에서 짧게 안내한다. 순서와 정답을 제한하지 않는다.
+const lessonNotes={
+  '1-1':['노란 P를 잡고 점선 P까지 끌어 놓아요.'],
+  '1-2':['노란 P를 기계 왼쪽 홈에 넣어 보세요.'],
+  '1-3':['먼저 P를 넣어 Q를 꺼내세요.','방금 나온 Q를 이 기계의 왼쪽 홈에 넣어요.'],
+  '1-4':['P를 넣으면 작은 기계가 나와요.','작은 기계에 Q를 넣어 보세요.'],
+  '1-5':['첫 번째 홈에 P를 넣어 보세요.','처음 쓴 P가 남아 있어요. 한 번 더 넣어요.'],
+  '2-2':['P를 받아 P를 내는 기계가 들어갈 홈이에요.'],
+  '2-3':['보라색 기계를 첫 홈에 넣어요.','이번엔 Q가 필요해요. 같은 기계를 다시 써 보세요.'],
+  '2-4':['1-2에서 얻은 기계에 R을 먼저 넣어 보세요.'],
+  '3-1':['주문은 P 하나예요. Q는 남겨 두세요.'],
+  '3-2':['Q를 넣어 두면 나중에 꺼내 주는 기계가 나와요.'],
+  '3-3':['Q를 포장하세요.','방금 만든 기계를 통째로 이 홈에 넣어요.'],
+  '4-1':['받은 순서와 달라도 돼요. 기계가 기다리는 P부터 넣어요.','남은 홈에 Q를 넣어요.'],
+  '4-2':['두 개를 받는 기계를 뒤집기에 넣으세요.','이제 두 번째 재료인 Q부터 넣을 수 있어요.'],
+  '4-3':['뒤집기에 원래 기계를 넣어요.','Q를 먼저 채워요.','남은 기계를 통째로 넣어 보세요.'],
+  '6-1':['두 개를 받는 기계를 합치기에 먼저 넣어요.','다른 기계를 여기 넣으면 두 기계가 P를 함께 써요.'],
+  '6-2':['먼저 묶을 P를 넣어요.','Q를 넣어 한 묶음으로 만들어요.'],
+  '6-3':['묶음을 통째로 넣으면 왼쪽 P만 나와요.'],
+  '6-4':['이번에는 오른쪽 Q를 꺼내 보세요.'],
+  '7-1':['P만 있어도 봉투를 만들 수 있어요.'],
+  '7-2':['먼저 R로 Q를 만들어요.','오른쪽 담기에 방금 만든 Q를 넣어요.'],
+  '7-3':['봉투부터 넣어요.','P가 들었을 때 쓸 기계를 넣어요.','Q가 들어 있어도 R이 나오게 해요.'],
+  '8-1':['먼저 P를 넣어요.','반대를 뜻하는 ¬P를 넣어 보세요.'],
+  '8-2':['마주 대기 기계를 뒤집기에 넣어요.','¬Q를 먼저 준비해 두세요.'],
+  '8-3':['P를 넣으면 모순이 생기는 기계를 넣어요.']
+};
+function lessonAction(){
+  const available=[...blocks,...inv.filter(b=>invEl(b.id))];
+  const locate=term=>available.find(b=>ndSame(b,term));
+  const ready=available.find(b=>nd.accepts(b.proof));
+  if(ready)return {kind:'deliver',item:ready};
+  const at=ndLevel().at;
+  let completedSteps=0;
+  if((at==='5-1'||at==='5-2')&&joinOpen()){
+    const left=locate(nd.fact(0)),right=locate(nd.fact(1));
+    if(left&&right){
+      const link=blocks.find(b=>ndSame(b,nd.steps[1]));
+      if(!link)return left.bid?{kind:'join',item:right,receiver:left}:{kind:'place',item:left};
+      completedSteps=2;
+    }
+  }
+  for(const [stepNo,step] of nd.steps.entries()){
+    if(stepNo<completedSteps||locate(step))continue;
+    const receiver=locate(step.a),item=locate(step.b);
+    if(!receiver||!item)continue;
+    if(!receiver.bid)return {kind:'place',item:receiver,stepNo};
+    return {kind:'feed',receiver,item,stepNo};
+  }
+  return null;
+}
+function lessonCue(action){
+  const {kind,item,receiver,stepNo}=action;
+  const pick=item.bid?elOf(item.bid):invEl(item.id);
+  const at=ndLevel().at,notes=lessonNotes[at];
+  if(kind==='deliver'){
+    const drop=$('goal').querySelector('.bay,.gpanel');
+    let text=item.f.k==='i'?(opt.bench?'기계 전체를 검사대에 놓으세요.':'기계 전체를 목표에 놓으세요.'):'나온 부품을 같은 모양의 점선 칸에 놓아요.';
+    if(at==='1-1'||at==='3-1')text=notes[0];
+    if(at==='1-2')text='오른쪽에서 나온 Q를 점선 Q에 놓아요.';
+    if(learning)text=opt.bench?'양쪽 빗금이 같으면 넣은 게 그대로 나와요. 이 기계를 ‘기계 놓기’로 끌어 보세요.':'같은 빗금은 같은 부품이에요. 이 기계를 목표에 놓으세요.';
+    return {pick,drop,anchor:pick,text};
+  }
+  if(kind==='place'){
+    const text=at==='1-3'&&stepNo===1?'Q를 받는 기계도 작업대로 꺼내세요.':'이 기계를 가운데 빈 작업대로 끌어 놓아요.';
+    return {pick,drop:null,anchor:pick,text};
+  }
+  const machine=elOf(receiver.bid);
+  if(kind==='join')return {pick,drop:machine,anchor:machine,text:'두 기계의 Q를 이어요. 다른 기계의 왼쪽 끝을 이 기계의 오른쪽 끝에 붙이세요.'};
+  const drop=holeEl(receiver.bid,0);
+  return {pick,drop,anchor:drop,text:notes?.[stepNo]||'강조된 부품을 이 홈에 넣어 보세요.'};
+}
+
+if(newCourse)frontInit();
+else start(progress.resume());
 </script>
 </body>
 </html>
