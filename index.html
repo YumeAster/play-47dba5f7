@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QED · 증명 공방 | 1~2장</title>
+<title>P is P</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -849,12 +849,28 @@
  .logic .irow{padding-block:3px}
 }
 
+.game-heading{display:flex;align-items:center;gap:16px;min-width:0}
+.game-heading .lvl{min-width:0}
+.game-name{margin:0;white-space:nowrap;font:900 25px/1 "Bahnschrift",Arial,sans-serif;color:var(--green)}
+.game-name i{font:italic 700 .82em/1 Georgia,serif;color:var(--ink)}
+@media(max-width:760px),(orientation:portrait) and (max-width:1000px){
+  .game-heading{gap:9px}
+  .game-name{font-size:19px}
+}
+@media(max-width:420px){
+  .game-heading{gap:6px}
+  .game-name{font-size:16px}
+  .game-heading .lvl{padding-inline:7px;gap:4px}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <button class="lvl" id="lvl" title="판 고르기"></button>
+    <div class="game-heading">
+      <h1 class="game-name">P <i>is</i> P</h1>
+      <button class="lvl" id="lvl" title="판 고르기"></button>
+    </div>
     <div class="score" id="score"></div>
     <div class="tools">
       <button class="tool" id="undo" title="되돌리기">↶</button>
@@ -3314,7 +3330,6 @@ function ndWin(){
   };
 }
 if(newCourse){
-  document.title='QED · 논리';
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&$('ndList'))$('veil')?.remove();
   });
