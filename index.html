@@ -174,6 +174,14 @@
       var(--shoulder) 100%,0 100%,0 68%,var(--cut) 68%,var(--cut) 32%,0 32%)}
   .hole:has(>.chip),.chip:not(.blk *),.outp>.chip,.chip .grp{clip-path:var(--brick)}
   .hole:has(>.chip){height:auto;min-height:var(--well)}
+  /* 기계를 받는 빈 홈은 기계 몸체와 같은 홈과 돌기를 가진 점선 브릭이다(lawRow, drawBlocks). 상태 색은 윤곽에 칠한다. */
+  .hole.machSlot{clip-path:none;padding-inline:calc(var(--peg) * .7px * var(--u));background:transparent!important;box-shadow:none!important}
+  .hole.machSlot>.slotBrick{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}
+  .hole.machSlot>.slotBrick polygon{fill:var(--slot-fill,var(--socket));stroke:var(--slot-edge,currentColor);stroke-width:2;stroke-dasharray:7 4;stroke-linejoin:round}
+  .hole.machSlot:is(.can,.hint,.ok){--slot-fill:#144d45;--slot-edge:#ffc657}
+  .hole.machSlot.coachDrop{--slot-fill:#142d38;--slot-edge:#ffb650}
+  .blk.aim .hole.machSlot.receiving{--slot-fill:#103730;--slot-edge:var(--amber)}
+  .hole.machSlot.bad{--slot-fill:#ffcfba;--slot-edge:#8b2b16}
   .chip,.chip .grp{gap:calc(5px * var(--u));padding:0 calc(12px * var(--u));font:650 calc(27px * var(--u))/1 var(--face)}
   .hole>.chip,.chip:not(.blk *),.outp>.chip{min-height:var(--well,calc(60px * var(--u)))}
   .chip:has(>.grp){padding-inline:calc(14px * var(--u));padding-block:calc(6px * var(--u))}
@@ -1398,10 +1406,11 @@
 .room :is(.chip,.grp)>:is(.tok.sm,.mkd):last-child:not(.any,.contradiction):not(:has(.any,.contradiction)){
  background:var(--part-face);color:var(--part-ink);box-shadow:inset 0 0 0 1px var(--part-rim)
 }
+/* 빈 기계 홈 안의 글자는 들어갈 것을 알리는 한 색(하늘색)으로 쓴다. “안의 글자도 한 색으로” */
 .room .hole:not(.full)>.chip>:is(.tok.sm,.mkd):not(.any,.contradiction):not(:has(.any,.contradiction)){
- background:transparent;box-shadow:none
+ background:transparent;box-shadow:none;color:inherit
 }
-.room .hole:not(.full)>.chip>:is(.tok.sm,.mkd):last-child:not(.any,.contradiction){color:var(--part-ink)}
+.room .hole:not(.full)>.chip>:is(.tok.sm,.mkd):last-child:not(.any,.contradiction){color:inherit}
 .room :is(.feed,.gpanel,.flyer)>.chip:not(:has(.grp))>.mw{
  display:inline-block;width:.54em;height:.15em;background:repeating-linear-gradient(90deg,#9bebff 0 24%,transparent 24% 38%)
 }
@@ -1431,6 +1440,14 @@
 .room .app #inv .irow{flex-direction:column;padding:13px 3px 4px;gap:22px;align-items:center}
 .room .app #inv .ghead{margin:0;align-self:stretch;width:100%;justify-content:start;height:34px;border-bottom:1px solid var(--room-line);padding:0 8px}
 .room .app #inv .ghead h2{color:var(--room-title);letter-spacing:.02em}
+/* 이번 판에만 쓰는 부품(시작 부품, 도구)과 계속 쓰는 부품(기본 부품, 정리)을 바탕색이 다른 두 칸으로 나눈다(ndShelf). */
+.room .app #inv .stockPart{margin:0 0 12px;padding:4px 5px 1px;border-radius:6px}
+.room .app #inv .stockPart.now{background:#2a221d;border:1px solid #6b5533}
+.room .app #inv .stockPart.keep{background:#0f2b3b;border:1px solid #2f6276}
+.room .app #inv .stockTitle{margin:4px 4px 8px;font-size:13px;font-weight:800;letter-spacing:.02em}
+.room .app #inv .now>.stockTitle{color:var(--room-gold)}
+.room .app #inv .keep>.stockTitle{color:var(--room-title)}
+.room .app #inv .stockPart>.grpbox:last-child{margin-bottom:5px}
 .room #tray .turn{display:none}
 .room .app #lawNav{min-width:0;flex-wrap:wrap;padding:6px 4px;border-right:1px solid var(--room-line)}
 .room #lawNav :is(button,select){background:var(--room-case);color:var(--room-text);border:1px solid var(--room-line);border-radius:4px}
@@ -1784,15 +1801,14 @@ const LEVELS = [
 if (typeof module !== 'undefined') module.exports = { AXIOMS, NOTES, LEVELS };
 
 return {LEVELS,NOTES,AXIOMS}})();
-// 판별 공식과 목표는 한 파일에서 읽는다. 마지막 열은 힌트용 증명이며 통과 조건으로 쓰지 않는다.
+// 판별 공식과 목표는 한 파일에서 읽는다. 여섯째 열은 힌트용 증명이며 통과 조건으로 쓰지 않는다.
+// 일곱째 열이 있는 판만 완료했을 때 그 이름의 정리를 준다. 이어 붙이기 판을 완료하면 5장부터 맞물림이 열린다.
 const curriculum = (() => {
   const operations=`pq|묶기|P→Q→P∧Q|And.intro
 lp|왼쪽 꺼내기|P∧Q→P|And.left
 rq|오른쪽 꺼내기|P∧Q→Q|And.right
 lor|왼쪽 담기|P→P∨Q|Or.inl
 ror|오른쪽 담기|Q→P∨Q|Or.inr
-rv|오른쪽 담기|P→Q∨P|Or.inr
-lv|왼쪽 담기|Q→Q∨P|Or.inl
 case|두 경우|P∨Q→(P→R)→(Q→R)→R|Or.elim
 contra|마주 대기|P→¬P→⊥|fun p n => n p
 ex|모순에서 꺼내기|⊥→Q|False.elim
@@ -1800,111 +1816,116 @@ negP|반대 증명|(P→⊥)→¬P|fun n => n`.split('\n').map(row=>row.split('|
   const tools=Object.fromEntries(operations.map(([id,label,type,lean,source])=>[id,{label,type,lean,source}]));
   // 화면 번호가 바뀐 판의 저장 기록은 개편 전 번호와 원래 부품·목표로 찾는다.
   const origin={
-    '2-2':'2-1','2-3':'2-2','2-6':'2-3','2-7':'2-6',
-    '3-3':'3-2','3-4':'3-3','3-5':'3-4','3-B1':'3-5',
-    '5-2':'5-3','5-3':'5-2',
-    '6-2':'6-1','6-3':'6-2','6-6':'6-5','6-7':'6-6',
-    '7-4':'7-5','7-5':'7-6','7-6':'7-4',
-    '8-2':'8-6','8-3':'8-2','8-4':'8-3','8-6':'8-4','8-B1':'8-5',
+    '2-2':'2-1',
+    '3-3':'3-2','3-4':'3-3','3-5':'3-4','3-7':'3-5','3-B1':'3-B2',
+    '4-3':'4-6','4-4':'4-3','4-5':'4-4','4-6':'5-4',
+    '5-2':'5-3','5-3':'5-6','5-4':'6-1',
+    '6-3':'6-4','6-4':'6-5','6-6':'6-B1','6-7':'6-6',
+    '7-4':'7-5','7-B1':'7-B2',
+    '8-4':'8-5','8-5':'8-4','8-6':'8-7','8-8':'8-B2',
   };
   const chapters=`조립의 기초|첫 조립 라인|노란 부품을 옮기고, 기계에서 나온 것을 다음 기계에 넣어요. 쓴 부품은 다시 집을 수 있어요.|첫 판에서는 납품 자리 하나만 비워 둔다. 두 번째 판부터 입력 홈이 있는 기계를 보인다.|이미 만든 부품을 버리거나 새로 만들려고 한다면 원본이 그대로 남아 있는 모습을 확인하게 한다.|같은 출구가 여럿일 때 지금 가진 부품으로 시작할 수 있는 길을 고른다.
 +첫 납품|P|P|가진 P를 주문 칸으로 옮긴다.|P와 점선 P의 모양을 비교한다.|fun p => p
 +첫 가공|P;P→Q|Q|P를 받아 Q를 내는 기계가 한 대 있다.|꺼낸 Q를 직접 옮긴다. 기계와 결과는 따로 남는다.|fun p f => f p
 +받아서 한 번 더|P;P→Q;Q→R|R|방금 얻은 것도 다음 기계의 재료로 쓴다.|P를 받는 기계부터 찾는다.|fun p f g => g (f p)
 +기계가 나오는 기계|P;Q;P→Q→R|R|첫 가공에서 작은 기계가 나오면 거기에 다시 넣는다.|첫 기계의 출구에 그려진 작은 기계를 본다.|fun p q f => f p q
-=다시 쓰는 P|P;P→P→Q|Q|P가 한 장뿐인데 두 번 요구된다.|한 번 쓴 뒤 원래 P가 어디에 남아 있는지 본다.|fun p f => f p p
++다시 쓰는 P|P;P→P→Q|Q|P가 한 장뿐인데 두 번 요구된다.|한 번 쓴 뒤 원래 P가 어디에 남아 있는지 본다.|fun p f => f p p
 =두 번 쓰는 결과|P;P→Q;Q→R;Q→R→S|S|처음에는 없는 Q를 두 곳에서 기다려요.|Q를 만든 뒤 같은 Q를 두 기계에 넣어요.|fun p f g h => h (f p) (g (f p))
-!두 개의 출구|P;P→Q→S;P→R→S;S→Q;P→P→R|S|S가 나오는 기계가 두 대예요. 지금 가진 P로 어느 쪽을 완성할 수 있을까요?|Q를 만들려면 벌써 S가 있어야 해요. P를 두 번 받는 기계를 찾아보세요.|fun p _ g _ h => g p (h p p)
-*두 가지 주문|P;P→Q;Q→P→R;P→R|R|같은 주문을 끝내는 두 길 중 하나를 골라 보세요.|목표 R이 그려진 출구를 찾아보세요.|fun p _ _ h => h p
+!두 개의 출구|P;P→Q→S;P→R→S;S→Q;P→T;T→P→R|S|S가 나오는 기계가 두 대예요. 어느 쪽을 완성할 수 있을까요?|Q를 만들려면 벌써 S가 있어야 해요. R로 가는 길을 찾아보세요.|fun p _ g _ t h => g p (h (t p) p)
+*두 번 먹는 기계|P;P→Q;Q→Q→R;R→P→S|S|같은 Q를 한 기계에 두 번 넣어요.|만든 Q는 남아 있어요.|fun p f g h => h (g (f p) (f p)) p
 *되돌아온 P|Q;P→R;Q→P;R→Q→S|S|출구를 거꾸로 따라가면 첫 재료가 보여요.|Q를 P로 바꾼 뒤 원래 Q도 다시 써요.|fun q f g h => h (f (g q)) q
 
-기본 부품과 정리|그대로 기계|같은 빗금은 같은 부품을 뜻해요. 먼저 그대로 기계를 검사대에 놓고, 다음에는 다른 기계에 넣어 봐요.|그대로 기계를 통째로 넣는다.|같은 보라색 기계를 다른 종류에 쓴다.|부품이 바뀌어도 같은 조립법을 쓸 수 있다.
+기본 부품|그대로 기계|같은 빗금은 같은 부품을 뜻해요. 먼저 그대로 기계를 검사대에 놓고, 다음에는 다른 기계에 넣어 봐요.|그대로 기계를 통째로 넣는다.|같은 보라색 기계를 크기가 다른 홈에 쓴다.|부품이 바뀌어도 같은 조립법을 쓸 수 있다.
 +첫 기계 납품||P→P|빗금은 어떤 부품이든 될 수 있는 와일드카드예요.|보라색 그대로 기계를 통째로 검사대의 ‘기계 놓기’에 끌어 놓으세요.|ident
 +그대로 통과|(P→P)→Q|Q|P를 받아 그대로 P를 내는 기계가 필요해요. ‘그대로 기계’를 통째로 왼쪽 홈에 넣으세요.|빗금 두 곳이 모두 P에 맞아요.|fun f => f ident
-+두 홈에 한 대|(P→P)→(Q→Q)→R|R|같은 보라색 기계를 이번엔 두 종류의 홈에 넣어 보세요.|처음에는 P에, 다음에는 Q에 맞아요.|fun f => f ident ident
-+정리 꺼내기|R|(R→S)→S|1-2에서 만든 정리에 R만 넣어 보세요. 두 번째 홈이 남아요.|1-2는 부품을 받고, 그 부품을 쓸 기계를 기다려요.|fun r => t1_2 r
-=마지막 홈|Q;((Q→R)→R)→S|S|마지막 홈에 들어갈 기계를 1-2로 만드세요.|1-2에 Q를 먼저 넣어 보세요.|fun q h => h (t1_2 q)
-=기계도 그대로|((P→Q)→P→Q)→S|S|이번 홈은 기계를 받아 그대로 돌려주는 기계를 기다려요.|같은 무늬 한 칸에 기계 한 대도 들어가요.|fun f => f ident
-!기계의 배달|(P→P)→Q;((Q→R)→R)→S|S|그대로 기계로 부품을 얻고 이미 만든 정리로 마지막 홈을 채우세요.|Q를 얻고 1-2의 첫 홈에 놓으세요.|fun f h => h (t1_2 (f ident))
++두 홈에 한 대|(P→P)→((Q→R)→Q→R)→S|S|같은 보라색 기계를 크기가 다른 두 홈에 넣어 보세요.|빗금에는 기계 한 대도 들어가요.|fun f => f ident ident
++만든 기계 납품|(P→P)→Q→R|Q→R|만든 기계도 검사대에 놓을 수 있어요.|홈을 하나 채우면 작은 기계가 나와요.|fun f => f ident
+=남은 기계 납품|(P→P)→Q;Q→(R→R)→S→T|S→T|마지막 S는 채우지 않아요.|Q를 만든 다음 그대로 기계를 넣어요.|fun f g => g (f ident) ident
+!거울의 공장|(P→P)→Q;Q→((R→S)→R→S)→T;T→Q→U|U|Q는 처음과 마지막에 모두 필요해요.|큰 홈에도 그대로 기계가 들어가요.|fun f g h => h (g (f ident) ident) (f ident)
 *거울 한 쌍|(P→P)→Q;(Q→Q)→R;Q→R→S|S|같은 기계 한 대로 두 가지 주문을 처리하세요.|그대로 기계는 몇 번이든 쓸 수 있어요.|fun f g h => h (f ident) (g ident)
-*거울 속 기계|((P→P)→P→P)→Q;(Q→Q)→Q→R|R|두 홈이 기다리는 기계의 크기가 달라요.|하나는 기계를, 하나는 Q를 그대로 돌려줘요.|fun f g => g ident (f ident)
+*거울 속 기계|((P→P)→P→P)→Q;(Q→Q)→Q→R;R→S|S|두 홈이 기다리는 기계의 크기가 달라요.|하나는 기계를, 하나는 Q를 그대로 돌려줘요.|fun f g h => h (g ident (f ident))
 
 포장|포장 작업장|먼저 받은 물건을 보관했다가 다른 부품을 받으면 꺼내 줘요. 기계도 포장할 수 있어요.|재료 둘을 주고 첫째를 돌려받는다.|포장에 기계를 넣어 본다.|원하는 물건을 나중에 꺼내는 기계를 만든다.
-+포장의 발견|P;Q|P|두 부품 중 P만 납품하세요. Q는 그대로 두어도 돼요.|첫 번째로 받은 P를 목표에 놓아요.|fun p _ => p
++포장의 발견|P;Q|P|두 부품 중 P만 납품하세요. Q는 그대로 두어도 돼요.|첫 번째로 받은 P를 목표에 놓아요.|fun p _ => p|포장
 +첫 포장|Q|P→Q|P를 받으면 보관해 둔 Q를 꺼내는 기계를 납품하세요.|3-1 포장에 Q를 넣고 나온 기계를 검사대에 놓으세요.|fun q => t3_1 q
 +포장한 기계 쓰기|Q;(P→Q)→R|R|방금 얻은 포장에 Q를 넣으세요. 무엇을 받아도 Q를 주는 기계가 나와요.|새 기계를 P를 기다리는 홈에 통째로 넣어요.|fun q h => h (t3_1 q)
-=기계까지 포장|P→Q|R→P→Q|P를 받는 기계 앞에 새 홈을 하나 붙이세요.|기계도 포장할 수 있어요.|fun f => t3_1 f
++기계까지 포장|P→Q|R→P→Q|P를 받는 기계 앞에 새 홈을 하나 붙이세요.|기계도 포장할 수 있어요.|fun f => t3_1 f
 =가공한 뒤 포장|R;R→Q;(P→Q)→S|S|처음 있는 R과 마지막에 필요한 Q를 비교해 보세요.|R을 먼저 Q로 바꾼 뒤 포장하세요.|fun r f h => h (t3_1 (f r))
-!원본과 포장본|P→Q;(R→P→Q)→P;Q→S|S|기계를 포장해도 원래 기계는 남아요.|포장한 기계로 P를 얻고 원본에 P를 넣으세요.|fun f g h => h (f (g (t3_1 f)))
-*두 겹의 상자|R;(P→Q→R)→S|S|R이 나오기 전에 두 부품을 받는 기계가 필요해요.|한 번 포장한 기계를 다시 포장하세요.|fun r h => h (t3_1 (t3_1 r))
+=그대로 기계 포장|(R→P→P)→Q;Q→S|S|R을 받으면 그대로 기계를 주는 기계가 필요해요.|그대로 기계를 포장해 보세요.|fun f g => g (f (t3_1 ident))
+=두 겹의 상자|R;(P→Q→R)→S|S|R이 나오기 전에 두 부품을 받는 기계가 필요해요.|한 번 포장한 기계를 다시 포장하세요.|fun r h => h (t3_1 (t3_1 r))
+!원본과 포장본|P→Q;(R→P→Q)→P;Q→(T→Q)→S|S|기계를 포장해도 원래 기계는 남아요.|포장한 기계로 P를 얻고 원본에 P를 넣으세요.|fun f g h => h (f (g (t3_1 f))) (t3_1 (f (g (t3_1 f))))
 *같은 내용물|S;(P→S)→Q;(R→S)→Q→P|P|하나의 포장 결과를 두 가지 홈에서 쓰세요.|S를 한 번만 포장해도 돼요.|fun s f g => g (t3_1 s) (f (t3_1 s))
+*포장 기계 포장|(R→P→Q→P)→S;(S→S)→S→T|T|포장 기계 자체도 포장할 수 있어요.|포장을 포장의 홈에 넣어 보세요.|fun f g => g ident (f (t3_1 t3_1))
 
-입력 순서|순서 조정실|두 번째 홈에 넣을 부품부터 도착했어요. 기계가 받는 순서를 바꿔 보세요.|시작 부품의 순서와 새 기계의 모양을 연결한다.|두 기계를 먼저 받고 마지막으로 재료를 받는다.|두 기계를 맞물려 중간 가공을 한 번에 처리할 수 있다.
-+뒤집기의 발견|P→Q→R;Q;P|R|Q를 먼저 받았어도 기계가 기다리는 P부터 넣으세요.|P를 먼저 쓰고 Q를 넣으세요.|fun f q p => f p q
+입력 순서|순서 조정실|두 번째 홈에 넣을 부품부터 도착했어요. 기계가 받는 순서를 바꿔 보세요.|시작 부품의 순서와 새 기계의 모양을 연결한다.|두 기계를 먼저 받고 마지막으로 재료를 받는다.|두 기계를 이어 중간 가공을 한 번에 처리할 수 있다.
++뒤집기의 발견|P→Q→R;Q;P|R|Q를 먼저 받았어도 기계가 기다리는 P부터 넣으세요.|P를 먼저 쓰고 Q를 넣으세요.|fun f q p => f p q|뒤집기
 +두 번째 자리부터|P→Q→R;Q|P→R|4-1의 뒤집기에 기계와 Q를 넣으세요. P의 홈만 남아요.|뒤집기에는 원본 기계를 먼저 넣어요.|fun f q => t4_1 f q
-+나중에 쓸 기계|Q;P→Q→R;(P→R)→S|S|뒤집기로 만든 작은 기계도 재료가 돼요.|Q를 먼저 채운 기계를 마지막 홈에 넣으세요.|fun q f h => h (t4_1 f q)
++이어 붙이기의 발명|P→Q;Q→R;P|R|두 기계를 받은 뒤에 도착한 P를 R로 바꿔 주세요.|두 기계 사이에 건넬 Q를 먼저 만들어요.|fun f g p => g (f p)|이어 붙이기
+=나중에 쓸 기계|Q;P→Q→R;(P→R)→S|S|뒤집기로 만든 작은 기계도 재료가 돼요.|Q를 먼저 채운 기계를 마지막 홈에 넣으세요.|fun q f h => h (t4_1 f q)
 =두 번째 재료 만들기|P→R→S;Q;Q→R|P→S|첫 홈은 비워 두고 두 번째 재료를 만들어 채우세요.|Q를 R로 바꾼 다음 4-1로 R을 먼저 채워요.|fun f q g => t4_1 f (g q)
-=마지막 한 칸|P;P→Q|(Q→R)→R|1-3 정리에서 마지막 기계만 비워 두세요.|1-3에 P와 첫 기계를 차례로 넣어요.|fun p f => t1_3 p f
-!이어 붙이기의 발명|P→Q;Q→R;P|R|두 기계를 받은 뒤에 도착한 P를 R로 바꿔 주세요.|두 기계 사이에 건넬 Q를 먼저 만들어요.|fun f g p => g (f p)
+=한 칸 비워 잇기|P→Q;Q→R→S;R|P→S|두 번째 기계에서 R을 먼저 채우고 이어 보세요.|4-1 뒤집기로 R을 먼저 넣어요.|fun f g r => t4_3 f (t4_1 g r)
+!늦게 오는 재료|P→Q;Q→R→S;T→R;T|P→S|R은 T에서 만들어야 해요.|R을 먼저 채운 기계를 P→Q 뒤에 이어 붙여요.|fun f g h t => t4_3 f (t4_1 g (h t))
 *거꾸로 포장|P→Q→R;Q;(S→P→R)→S|S|자리를 바꾼 뒤에 한 겹 포장하세요.|Q만 채운 기계를 포장해요.|fun f q h => h (t3_1 (t4_1 f q))
-*순서가 다른 두 홈|P→Q→R;(Q→P→R)→S|S|기계를 기다리는 홈에서 두 글자의 순서를 살펴보세요.|4-1에 원본만 넣으면 받는 순서가 바뀌어요.|fun f h => h (t4_1 f)
+*거꾸로 받는 기계|P→Q→R→S|R→Q→P→S|세 홈의 순서를 거꾸로 바꾸세요.|먼저 앞의 두 홈을 바꿔요.|fun f => t4_1 (t4_3 (t4_1 f) t4_1)
 
-합성과 합치기|기계 연결동|앞 기계의 출구와 뒤 기계의 입구가 같으면 양끝을 붙일 수 있어요. 같은 재료를 두 곳에서 쓰는 방법도 찾아봐요.|맞물림은 4장 보스 이후다.|같은 재료를 쓰는 기계와 차이가 있다.|같은 입력을 두 곳에서 쓰는 합치기를 얻는다.
-+첫 맞물림|R→Q;Q→P|R→P|Q를 받는 기계를 첫 기계의 오른쪽 끝에 붙이세요.|출구와 홈이 같은 Q예요.|fun f g => t4_6 f g
-+연결한 기계 넣기|P→Q;Q→R;(P→R)→S|S|맞물린 기계를 통째로 마지막 홈에 넣으세요.|P와 R 사이의 Q를 연결하세요.|fun f g h => h (t4_6 f g)
-=남은 홈 하나|P→Q;Q→R→S|P→R→S|두 끝을 맞물리면 작은 기계가 그대로 남아요.|Q가 만나는 부분을 찾으세요.|fun f g => t4_6 f g
-=한 칸 비워 잇기|P→Q;Q→R→S;R|P→S|두 번째 기계에서 R을 먼저 채우고 이어 보세요.|4-1 뒤집기로 R을 먼저 넣어요.|fun f g r => t4_6 f (t4_1 g r)
-=두 곳에 쓰는 P|P;P→Q;P→Q→R→S|R→S|P를 양쪽에 쓰고 마지막 R을 기다리는 기계를 만드세요.|한쪽에서 Q를 만들어 다른 쪽의 두 번째 홈에 넣어요.|fun p g f => f p (g p)
-!합치기의 발명|P→Q→R;P→Q;P|R|두 기계 모두 P를 받아요. 한쪽에서 나온 Q를 다른 쪽에 쓰세요.|P를 두 기계에 한 번씩 넣으세요.|fun f g p => f p (g p)
-*기계로 끝내기|P→Q;Q→R;R→S|P→S|세 대를 한 대로 만드세요.|중간 두 곳을 차례로 이어요.|fun f g h => t4_6 (t4_6 f g) h
-*맞는 순서|Q→R;P→Q;(P→R)→S→P|S→P|맞물릴 순서와 홈에 넣을 자리를 구별하세요.|앞 기계는 P로 시작해요.|fun g f h => h (t4_6 f g)
+합성과 합치기|기계 연결동|앞 기계의 출구와 뒤 기계의 입구가 같으면 양끝을 붙일 수 있어요. 같은 재료를 두 곳에서 쓰는 방법도 찾아봐요.|맞물림은 4장에서 이어 붙이기를 만든 뒤부터다.|같은 재료를 쓰는 기계와 차이가 있다.|같은 입력을 두 곳에서 쓰는 합치기를 얻는다.
++첫 맞물림|R→Q;Q→P|R→P|Q를 받는 기계를 첫 기계의 오른쪽 끝에 붙이세요.|출구와 홈이 같은 Q예요.|fun f g => t4_3 f g
++연결한 기계 넣기|P→Q;Q→R;(P→R)→S|S|맞물린 기계를 통째로 마지막 홈에 넣으세요.|P와 R 사이의 Q를 연결하세요.|fun f g h => h (t4_3 f g)
++합치기의 발명|P→Q→R;P→Q;P|R|두 기계 모두 P를 받아요. 한쪽에서 나온 Q를 다른 쪽에 쓰세요.|P를 두 기계에 한 번씩 넣으세요.|fun f g p => f p (g p)|합치기
++합치기 첫 가동|P→Q→R;P→Q|P→R|P 한 개로 두 기계를 쓸 수 있게 조립하세요.|합치기에 홈이 두 개인 기계를 먼저 넣어요.|fun f g => t5_3 f g
+=같은 P를 두 길에|P→Q;Q→R;P→R→S|P→S|P는 R을 만드는 데도, 마지막 기계에도 필요해요.|두 기계를 이은 다음 합치기에 넣어요.|fun f g h => t5_3 h (t4_3 f g)
+=두 번 먹는 기계|R→P;P→P→Q|R→Q|P를 두 번 먹는 기계를 한 번만 먹게 바꾸세요.|합치기의 두 번째 홈에 그대로 기계를 넣어요.|fun h f => t4_3 h (t5_3 f ident)
+!고리 끝의 P|T→P;P→Q;Q→R;R→P→S|T→S|맨 끝 기계는 R과 함께 처음의 P를 다시 기다려요.|세 대를 이은 다음 합치기와 그대로 기계를 써요.|fun k f g h => t4_3 k (t5_3 (t4_3 (t4_3 f g) h) ident)
+*기계로 끝내기|P→Q;Q→R;R→S→T;S|P→T|네 부품으로 기계 한 대를 만드세요.|S를 먼저 채운 기계를 맨 끝에 이어요.|fun f g h s => t4_3 (t4_3 f g) (t4_1 h s)
+*세 갈래|P→Q→R→S;P→Q;P→R|P→S|세 홈이 모두 P에서 시작해요.|합치기를 두 번 써요.|fun f g h => t5_3 (t5_3 f g) h
 
-합치기와 묶음|공동 조립실|합치기는 한 입력을 두 기계에 나눠 줘요. 묶기는 두 부품을 한 묶음으로 만들어요.|묶고 꺼내 본다.|합치기와 묶기를 구분한다.|묶음을 나누어 바꾼 뒤 다시 묶을 수 있다.
-+합치기 첫 가동|P→Q→R;P→Q|P→R|P 한 개로 두 기계를 쓸 수 있게 조립하세요.|5-6 합치기에 홈이 두 개인 기계를 먼저 넣고 P를 Q로 바꾸는 기계를 넣어요.|fun f g => t5_6 f g
-+같이 납품|P;Q;@pq|P∧Q|∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 넣으세요.|묶기 기계를 쓰세요.|fun p q pair => pair p q
-+왼쪽만|P∧Q;@lp|P|묶음을 통째로 넣으면 왼쪽이 나와요.|왼쪽 꺼내기를 쓰세요.|fun m left => left m
-+오른쪽만|P∧Q;@rq|Q|이번에는 묶음의 오른쪽 부품을 꺼내세요.|오른쪽 꺼내기에 묶음을 통째로 넣어요.|fun m right => right m
-=묶음 뒤집기|P∧Q|Q∧P|한 묶음에서 두 부품을 꺼내 순서를 바꾸세요.|6-4와 6-3으로 꺼낸 뒤 6-2로 묶어요.|fun m => t6_2 (t6_4 m) (t6_3 m)
-=원본도 함께|P→Q|P→P∧Q|P를 넣으면 원래의 P와 새로 만든 Q가 함께 나와야 해요.|5-6에 6-2 묶기와 P를 바꾸는 기계를 넣어 보세요.|fun f => t5_6 t6_2 f
-!양쪽 모두 교체|P→R;Q→S;P∧Q|R∧S|두 부품을 꺼내 서로 다르게 가공한 뒤 다시 묶으세요.|6-3으로 꺼낸 P는 R로, 6-4로 꺼낸 Q는 S로 바꿔요.|fun f g m => t6_2 (f (t6_3 m)) (g (t6_4 m))
-*두 홈을 한 홈으로|P→Q→R|P∧Q→R|두 번 받는 기계를 묶음 하나 받는 기계로 바꾸세요.|6-3과 원본을 이은 기계와 6-4를 5-6으로 합쳐요.|fun f => t5_6 (t4_6 t6_3 f) t6_4
-*한 홈을 두 홈으로|P∧Q→R;P|Q→R|묶음을 받는 기계에 P만 먼저 준비하세요.|6-2에 P를 넣고 나온 기계를 원본에 이어요.|fun f p => t4_6 (t6_2 p) f
+묶음|공동 조립실|묶기는 두 부품을 한 묶음으로 만들어요. 꺼내기로 다시 나눌 수 있어요.|묶고 꺼내 본다.|묶음 전체와 그 안의 부품을 구분한다.|묶음을 나누어 바꾼 뒤 다시 묶을 수 있다.
++같이 납품|P;Q;@pq|P∧Q|∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 넣으세요.|묶기 기계를 쓰세요.|fun p q pair => pair p q|묶기
++왼쪽만|P∧Q;@lp|P|묶음을 통째로 넣으면 왼쪽이 나와요.|왼쪽 꺼내기를 쓰세요.|fun m left => left m|왼쪽 꺼내기
++오른쪽만|P∧Q;@rq|Q|이번에는 묶음의 오른쪽 부품을 꺼내세요.|오른쪽 꺼내기에 묶음을 통째로 넣어요.|fun m right => right m|오른쪽 꺼내기
+=묶음 뒤집기|P∧Q|Q∧P|한 묶음에서 두 부품을 꺼내 순서를 바꾸세요.|꺼낸 Q부터 묶기에 넣어요.|fun m => t6_1 (t6_3 m) (t6_2 m)
+=결론 두 개|P→Q;P→R|P→Q∧R|P를 넣으면 Q와 R이 함께 나와야 해요.|P→Q를 묶기에 이은 다음 합치기에 넣어요.|fun f g => t5_3 (t4_3 f t6_1) g
+=두 홈을 한 홈으로|P→Q→R|P∧Q→R|두 번 받는 기계를 묶음 하나 받는 기계로 바꾸세요.|왼쪽 꺼내기와 원본을 이은 기계와 오른쪽 꺼내기를 합쳐요.|fun f => t5_3 (t4_3 t6_2 f) t6_3
+!양쪽 모두 교체|P→R;Q→S;P∧Q|R∧S|두 부품을 꺼내 서로 다르게 가공한 뒤 다시 묶으세요.|꺼낸 P는 R로, Q는 S로 바꿔요.|fun f g m => t6_1 (f (t6_2 m)) (g (t6_3 m))
+*결론 나누기|P→Q∧R|(P→Q)∧(P→R)|묶음을 내는 기계 한 대를 두 대로 나눠 묶으세요.|원본에 두 꺼내기를 각각 이어요.|fun f => t6_1 (t4_3 f t6_2) (t4_3 f t6_3)
+*순서가 다른 묶음 홈|P∧Q→R|Q∧P→R|Q∧P 묶음을 받아도 R이 나오게 하세요.|묶음 뒤집기를 기계로 먼저 만들어요.|fun f => t4_3 (t5_3 (t4_3 t6_3 t6_1) t6_2) f
 
 두 경우|봉투 분류소|봉투 안에 왼쪽과 오른쪽 중 적어도 하나가 있어요. 어느 쪽이 와도 같은 결과가 나게 해 보세요.|담기와 두 경우를 사용한다.|두 경우 모두 목적지가 같아야 한다.|두 길의 끝을 같게 만들 수 있다.
-+한쪽이면 충분해|P;@lor|P∨Q|∨는 둘 중 적어도 하나가 있다는 뜻이에요. P만 있어도 담을 수 있어요.|왼쪽 담기에 P를 넣어요.|fun p i => i p
-+오른쪽이 확실해|R;R→Q;@ror|P∨Q|이번에는 Q를 만들어 담으세요.|P는 없어도 돼요.|fun r f i => i (f r)
-+어느 쪽이 와도|P∨Q;P→R;Q→R;@case|R|봉투를 먼저 넣고 양쪽에 쓸 기계를 한 대씩 넣으세요.|두 경우 모두 R이 나와요.|fun h f g c => c h f g
++한쪽이면 충분해|P;@lor|P∨Q|∨는 둘 중 적어도 하나가 있다는 뜻이에요. P만 있어도 담을 수 있어요.|왼쪽 담기에 P를 넣어요.|fun p i => i p|왼쪽 담기
++오른쪽이 확실해|Q;@ror|P∨Q|이번에는 Q를 오른쪽에 담으세요.|P는 없어도 돼요.|fun q i => i q|오른쪽 담기
++어느 쪽이 와도|P∨Q;P→R;Q→R;@case|R|봉투를 먼저 넣고 양쪽에 쓸 기계를 한 대씩 넣으세요.|두 경우 모두 R이 나와요.|fun h f g c => c h f g|두 경우
 =같은 글자 둘|P∨P|P|어느 쪽이든 P라면 어떤 기계를 쓰면 될까요?|7-3에 봉투를 넣고 그대로 기계를 두 번 써 보세요.|fun h => t7_3 h ident ident
-=봉투 뒤집기|P∨Q;@rv;@lv|Q∨P|두 담기 기계도 한쪽을 처리하는 기계로 쓸 수 있어요.|7-3의 각 홈에 담기 기계를 넣어요.|fun h a b => t7_3 h a b
-=한쪽 길 잇기|P∨Q;P→R;Q→S;S→R|R|오른쪽 길을 이어서 양쪽의 결과를 맞추세요.|7-3에 봉투와 두 기계를 넣어요.|fun h f g k => t7_3 h f (t4_6 g k)
-!두 길의 종착점|P∨Q;P→R;Q→S;R→T;S→T|T|한쪽은 R, 다른 쪽은 S를 거쳐요. 양쪽 모두 T에 닿게 하세요.|두 길을 각각 이은 다음 7-3의 두 홈에 넣어요.|fun m f g h k => t7_3 m (t4_6 f h) (t4_6 g k)
-*같은 결과의 두 쓰임|P∨Q;P→R;Q→R;R→S|R∧S|어느 쪽이 와도 R과 S를 한 묶음으로 납품하세요.|7-3에서 나온 R과 그 R로 만든 S를 6-2로 묶어요.|fun m f g h => t6_2 (t7_3 m f g) (h (t7_3 m f g))
+=봉투 뒤집기|P∨Q|Q∨P|두 담기 기계도 한쪽을 처리하는 기계로 쓸 수 있어요.|두 경우의 각 홈에 담기 기계를 넣어요.|fun h => t7_3 h t7_2 t7_1
+=한쪽만 바꿔 담기|P∨Q;P→R|R∨Q|왼쪽에 든 P만 R로 바꿔 다시 봉투에 담으세요.|P→R을 왼쪽 담기에 이어요.|fun h f => t7_3 h (t4_3 f t7_1) t7_2
+!두 길의 종착점|P∨Q;P→R;Q→S;R→T;S→T|T|한쪽은 R, 다른 쪽은 S를 거쳐요. 양쪽 모두 T에 닿게 하세요.|두 길을 각각 이은 다음 7-3의 두 홈에 넣어요.|fun m f g h k => t7_3 m (t4_3 f h) (t4_3 g k)
 *봉투를 만드는 기계|S→P∨Q;P→R;Q→R;S|R|봉투부터 만들어야 해요.|S로 봉투를 만든 다음 7-3에 넣어요.|fun a f g s => t7_3 (a s) f g
+*봉투를 받는 기계|P→R;Q→R|P∨Q→R|봉투를 받으면 R을 내는 기계를 만드세요.|봉투가 마지막에 들어오도록 두 경우를 뒤집어요.|fun f g => t4_1 (t4_1 t7_3 f) g
 
-모순과 부정|최종 검사실|¬P는 P가 성립할 수 없다는 뜻이에요. P와 ¬P가 만나면 빨간 마름모 ⊥가 나와요.|마주 대기와 반대 증명을 쓴다.|¬와 ⊥를 구별한다.|원인에서 결과로 가는 법칙을 반대 방향에서 읽는 대우를 만든다.
-+부딪치기|P;¬P;@contra|⊥|¬P는 P가 아니라는 뜻이에요. P와 만나면 빨간 마름모가 나와요.|마주 대기에 P와 ¬P를 차례로 넣어요.|fun p n c => c p n
-+반대에서 모순으로|¬Q|Q→⊥|¬Q를 먼저 넣어 Q가 들어올 홈만 남기세요.|4-1 뒤집기에 8-1과 ¬Q를 넣어요.|fun n => t4_1 t8_1 n
-+모순에서 반대로|P→⊥;@negP|¬P|P를 넣으면 꼭 모순이 생겨요. 이 기계로 P가 불가능하다는 걸 보여 주세요.|기계 전체를 반대 증명 홈에 넣어요.|fun f n => n f
-=모순의 출구|P;¬P;@ex|Q|처음 두 부품은 함께 있을 수 없어요. 모순을 먼저 만드세요.|8-1로 빨간 마름모를 만드세요.|fun p n e => e (t8_1 p n)
-=막다른 길|P→Q;¬Q|P→⊥|P에서 출발해 모순에 이르는 기계를 만드세요.|8-2에 ¬Q를 넣고 나온 기계를 P의 출구 뒤에 이어요.|fun f n => t4_6 f (t8_2 n)
-=스스로 막히는 P|P→¬P|¬P|P를 넣을 때마다 그 반대가 나와요. P가 불가능함을 보이세요.|5-6으로 8-1과 주어진 기계를 합친 뒤 8-3에 넣으세요.|fun f => t8_3 (t5_6 t8_1 f)
-!대우의 발견|P→Q|¬Q→¬P|P라면 Q가 돼요. Q가 불가능할 때 P도 불가능함을 보이세요.|8-5에 원본을 넣고 나온 기계와 8-3을 이어요.|fun f => t4_6 (t8_5 f) t8_3
-*남는 쪽|P∨Q;¬P;@ex|Q|한쪽은 불가능하고 다른 쪽은 그대로 쓰면 돼요.|8-2에 ¬P를 넣고 모순의 출구를 이어요. 반대쪽은 그대로 기계를 써요.|fun m n e => t7_3 m (t4_6 (t8_2 n) e) ident
-*어느 쪽도 안 돼|¬P;¬Q;P∨Q|⊥|두 경우가 모두 막혀 있어요.|8-2를 각각 사용하고 7-3으로 합쳐요.|fun n m h => t7_3 h (t8_2 n) (t8_2 m)`.split('\n\n').map((s,i)=>{
+모순과 부정|최종 검사실|¬P는 P가 성립할 수 없다는 뜻이에요. P와 ¬P가 만나면 빨간 마름모 ⊥가 나와요.|마주 대기와 반대 증명을 쓴다.|¬와 ⊥를 구별한다.|두 길이 모두 막히면 모순이 남는다.
++부딪치기|P;¬P;@contra|⊥|¬P는 P가 아니라는 뜻이에요. P와 만나면 빨간 마름모가 나와요.|마주 대기에 P와 ¬P를 차례로 넣어요.|fun p n c => c p n|마주 대기
++모순에서 반대로|P→⊥;@negP|¬P|P를 넣으면 꼭 모순이 생겨요. 이 기계로 P가 불가능하다는 걸 보여 주세요.|기계 전체를 반대 증명 홈에 넣어요.|fun f n => n f|반대 증명
++모순의 출구|P;¬P;@ex|Q|처음 두 부품은 함께 있을 수 없어요. 모순을 먼저 만드세요.|8-1로 빨간 마름모를 만드세요.|fun p n e => e (t8_1 p n)|무엇이든 꺼내기
+=막다른 길|P→Q;¬Q|P→⊥|P에서 출발해 모순에 이르는 기계를 만드세요.|마주 대기를 뒤집어 ¬Q를 먼저 넣어요.|fun f n => t4_3 f (t4_1 t8_1 n)
+=스스로 막히는 P|P→¬P|¬P|P를 넣을 때마다 그 반대가 나와요. P가 불가능함을 보이세요.|합치기로 마주 대기와 주어진 기계를 합쳐요.|fun f => t8_2 (t5_3 t8_1 f)
+=대우의 발견|P→Q|¬Q→¬P|P라면 Q가 돼요. Q가 불가능할 때 P도 불가능함을 보이세요.|P→Q를 마주 대기에 이은 다음 뒤집어요.|fun f => t4_3 (t4_1 (t4_3 f t8_1)) t8_2|대우
+=남는 쪽|P∨Q;¬P|Q|한쪽은 불가능하고 다른 쪽은 그대로 쓰면 돼요.|무엇이든 꺼내기에 ¬P를 먼저 넣어요.|fun m n => t7_3 m (t4_1 t8_3 n) ident
+!어느 쪽도 안 돼|¬P;¬Q;P∨Q|⊥|두 경우가 모두 막혀 있어요.|마주 대기를 뒤집어 ¬P와 ¬Q를 각각 넣어요.|fun n m h => t7_3 h (t4_1 t8_1 n) (t4_1 t8_1 m)
+*둘 다 아니다|¬(P∨Q)|¬P∧¬Q|봉투에 둘 다 없을 수밖에 없어요.|담기 기계를 막다른 길에 이어요.|fun n => t6_1 (t8_2 (t4_3 t7_1 (t4_1 t8_1 n))) (t8_2 (t4_3 t7_2 (t4_1 t8_1 n)))
+*부딪치는 두 갈래|P→Q;P→¬Q|¬P|P에서 Q와 ¬Q가 함께 나와요.|P→Q를 마주 대기에 이은 다음 합치기에 넣어요.|fun f g => t8_2 (t5_3 (t4_3 f t8_1) g)`.split('\n\n').map((s,i)=>{
     const [head,...lines]=s.split('\n');
     const [topic,title,concept,setup,feedback,reward]=head.split('|');
     let main=0,bonus=0;
     const levels=lines.map(row=>{
-      const [name,parts,goal,aim,hint,sample]=row.slice(1).split('|');
+      const [name,parts,goal,aim,hint,sample,thm]=row.slice(1).split('|');
       const phase={'+':'학습','=':'응용','!':'보스','*':'보너스'}[row[0]];
       const at=(i+1)+'-'+(row[0]==='*'?'B'+(++bonus):++main);
       const items=parts?parts.split(';').map(id=>id[0]==='@'?{op:id.slice(1),...tools[id.slice(1)]}:{type:id}):[];
-      return {name,at,origin:origin[at],ch:i+1,phase,goal,aim,hint,sample,items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
+      return {name,at,origin:origin[at],ch:i+1,phase,goal,aim,hint,sample,thm:thm||'',join:thm==='이어 붙이기',items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
     });
     return {ch:i+1,topic,title,concept,setup,feedback,reward,levels};
   });
   const levels=chapters.flatMap(c=>c.levels);
-  // 2-1부터 기본 부품과 앞서 증명한 정리를 함께 꺼내 쓴다. 1장 보너스도 그 전이다.
+  // 2-1부터 기본 부품과 앞서 등록한 정리를 함께 꺼내 쓴다. 1장 보너스도 그 전이다.
   const reuseFrom=levels.findIndex(l=>l.at==='2-1');
   for(const [order,l] of levels.entries()){
     l.order=order;
@@ -1951,12 +1972,14 @@ function natural(H){
     const facts=level.items.map(t=>read(t.type)),goal=read(level.goal);
     const laws=new Map();
     if(level.reuseOpen){
+      // 정리는 등록하는 판(course.js 일곱째 열)만 준다. 1·2장과 나머지 판은 정리를 남기지 않는다.
       for(const source of earned){
-        if(source.order<level.order)laws.set(source.at,theorem(source));
+        if(source.thm&&source.order<level.order)laws.set(source.at,theorem(source));
       }
     }
     const nodes=new WeakMap();
-    const pivot=laws.get('4-6');
+    // 맞물림의 기준은 이어 붙이기 판의 정리다.
+    const pivot=laws.get(earned.find(s=>s.join&&s.thm&&s.order<level.order)?.at);
     const composition=allowJoin&&level.ch>4&&pivot?{id:'join',ins:[pivot.a,pivot.b.a],out:pivot.b.b}:null;
     function check(term){
       if(!term||typeof term!=='object')return null;
@@ -2165,7 +2188,7 @@ function canonMany(list) {
 let L = 0, blocks = [], inv = [], picks = [], tab = 0, seq = 0, sel = null, won = false, best = 0, history = [], busy = false, tok = 0;
 const solved = new Set(progress.solved());
 const chOf = at => +LEVELS[at].at.split('-')[0];
-const joinAt = LEVELS.findIndex(level => level.at === (newCourse?'4-6':'1-10'));
+const joinAt = LEVELS.findIndex(level => newCourse ? level.join : level.at === '1-10');
 const joinOpen = () => newCourse ? !!nd?.composition : L > joinAt && solved.has(joinAt);
 const joinRule = () => joinOpen() && (newCourse?nd.composition:invOf('t:' + joinAt));
 const simplifyMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2397,7 +2420,10 @@ function lawRow(v,boardBlock,testingFull=false) {
     const full=testingFull||boardBlock?.fill[j];
     const drop=boardBlock?` data-drop="hole:${boardBlock.bid}:${j}"`:'';
     const content=slot(p,full?'solid':'ghost');
-    return `<div class="hole${full?' full':''}"${drop}>${content}</div>`;
+    // “처음부터 기계 모양” 기계를 받는 빈 홈은 점선 브릭으로 그린다. 윤곽의 크기는 drawBlocks가 맞춘다.
+    const mach=!full&&(p.k==='m'?p.t:p).k==='i';
+    const brick=mach?'<svg class="slotBrick" aria-hidden="true"><polygon/></svg>':'';
+    return `<div class="hole${full?' full':''}${mach?' machSlot':''}"${drop}>${content}${brick}</div>`;
   }).join('');
   const f=v.out.k==='m'?v.out.t:v.out;
   const next=machine({f});
@@ -2669,9 +2695,17 @@ function drawBlocks(root){
       const x=hole.offsetLeft+(relative?ins.offsetLeft:0),y=hole.offsetTop+(relative?ins.offsetTop:0);
       return inner.map(([u,v])=>[u+x,v+y]);
     });
-    plans.push({row,w,h,d,openings,sample:row.parentElement.classList.contains('lawSample')});
+    const slots=Array.from(row.querySelectorAll(':scope > .ins > .hole.machSlot'),hole=>
+      ({hole,w:hole.offsetWidth,h:hole.offsetHeight,cut:parseFloat(getComputedStyle(hole).paddingLeft)||0}));
+    plans.push({row,w,h,d,openings,slots,sample:row.parentElement.classList.contains('lawSample')});
   }
-  for(const {row,w,h,d,openings,sample} of plans){
+  for(const {row,w,h,d,openings,slots,sample} of plans){
+    for(const s of slots){
+      const shape=s.hole.querySelector(':scope > .slotBrick');
+      if(!shape||!s.w||!s.h)continue;
+      shape.setAttribute('viewBox','0 0 '+s.w+' '+s.h);
+      shape.firstElementChild.setAttribute('points',face(s.w,s.h,s.cut,-1).map(p=>p.join(',')).join(' '));
+    }
     const polygon=points=>'polygon(evenodd,'+points.map(([x,y])=>x+'px '+y+'px').join(',')+')';
     const outline=face(w,h,d);
     function path(back){
@@ -3951,7 +3985,8 @@ function ndLibrary(i){
   for(const source of LEVELS.slice(0,i)){
     const f=nd.laws.get(source.at);
     if(!f)continue;
-    const title=({'3-1':'포장','4-1':'뒤집기','4-6':'이어 붙이기','5-6':'합치기','6-2':'묶기','7-3':'두 경우','8-1':'마주 대기','8-3':'반대 증명'})[source.at]||source.name;
+    // 정리 이름은 등록하는 판(course.js 일곱째 칸)에 적는다.
+    const title=source.thm||source.name;
     pieces.push({id:'t:'+source.at,f,area:'thms',proof:nd.law(source.at),source:source.at,
       ch:source.ch,tag:source.at+' '+title});
   }
@@ -3959,9 +3994,9 @@ function ndLibrary(i){
 }
 function ndFirst(){
   if(learning)return 'a:I';
-  return ({'1-2':'p:1','1-4':'p:2','1-5':'p:1','2-2':'p:0','2-3':'p:0','2-6':'p:0',
-    '2-4':'t:1-2','3-2':'t:3-1','4-1':'p:0','4-2':'t:4-1','5-1':'p:0',
-    '6-1':'t:5-6','6-2':'p:2','6-3':'p:1','6-4':'p:1','7-1':'p:1','7-3':'p:3','8-1':'p:2','8-2':'t:4-1','8-3':'p:1'})[ndLevel().at]||null;
+  return ({'1-2':'p:1','1-4':'p:2','1-5':'p:1','2-2':'p:0','2-3':'p:0','2-4':'p:0',
+    '3-2':'t:3-1','3-4':'t:3-1','4-1':'p:0','4-2':'t:4-1','4-3':'p:0','5-1':'p:0','5-4':'t:5-3',
+    '6-1':'p:2','6-2':'p:1','6-3':'p:1','7-1':'p:1','7-2':'p:1','7-3':'p:3','8-1':'p:2','8-2':'p:1','8-3':'t:8-1'})[ndLevel().at]||null;
 }
 function ndHeader(l){
   scheduleCoach();
@@ -3985,15 +4020,15 @@ function ndShelf(){
   bar.innerHTML=!owned.length?'':button(0,'이번 판',!bookChapter)+button(bookChapter||chapters.at(-1),'내 정리 '+owned.length,!!bookChapter)+
     (bookChapter?'<select id="lawChapter" aria-label="정리 챕터">'+chapters.map(ch=>'<option value="'+ch+'" '+(ch===bookChapter?'selected':'')+'>'+ch+'장</option>').join('')+'</select>':'');
   // “부품함에는 모든 부품을 다 둬.” 풀이와 상관없이 쓸 수 있는 정리를 장 순서대로 모두 둔다.
-  const groups=bookChapter?[['증명한 정리',owned.filter(t=>t.ch===bookChapter)]]:[
-    ['시작 부품',inv.filter(b=>b.area==='facts')],
-    ['도구',inv.filter(b=>b.area==='special')],
-    ['기본 부품',inv.filter(b=>b.area==='identity')],
-    ...chapters.map(ch=>[ch+'장 정리',owned.filter(t=>t.ch===ch)])
-  ];
-  const html=groups.filter(([,items])=>items.length).map(([label,items])=>
-    '<div class="grpbox"><div class="ghead"><h2>'+label+'</h2></div><div class="irow">'+
-    items.map(b=>blockHtml(b,'inv')).join('')+'</div></div>').join('');
+  // “계속 쓸 수 있는 부품과 아닌 부품을 구분.” 이번 판에만 쓰는 것과 다음 판에도 남는 것을 두 칸으로 나눈다.
+  const filled=list=>list.filter(([,items])=>items.length);
+  const box=([label,items])=>'<div class="grpbox"><div class="ghead"><h2>'+label+'</h2></div><div class="irow">'+
+    items.map(b=>blockHtml(b,'inv')).join('')+'</div></div>';
+  const part=(kind,title,list)=>'<section class="stockPart '+kind+'"><h3 class="stockTitle">'+title+'</h3>'+list.map(box).join('')+'</section>';
+  const now=filled([['시작 부품',inv.filter(b=>b.area==='facts')],['도구',inv.filter(b=>b.area==='special')]]);
+  const keep=filled([['기본 부품',inv.filter(b=>b.area==='identity')],...chapters.map(ch=>[ch+'장 정리',owned.filter(t=>t.ch===ch)])]);
+  const html=bookChapter?filled([['증명한 정리',owned.filter(t=>t.ch===bookChapter)]]).map(box).join(''):
+    now.length&&keep.length?part('now','이번 판에만',now)+part('keep','계속 쓰는 부품',keep):[...now,...keep].map(box).join('');
   // 정리가 많아지면 다시 그리는 데 시간이 든다. 내용이 같으면 그대로 둔다.
   if(html!==shelfHtml){tray.innerHTML=shelfHtml=html;shelfSig='';}
 }
@@ -4016,7 +4051,6 @@ function ndInstruction(){
     '1-3':'기계도 작업대에 꺼내 놓을 수 있어요. P를 Q로 바꿔 보세요.',
     '1-4':'P를 넣고 나온 작은 기계에도 홈이 있어요.',
     '1-5':'쓴 부품도 다시 집을 수 있어요.',
-    '2-4':'앞에서 푼 판이 기계가 됐어요. 1-2에서 얻은 정리를 써 보세요.',
     '2-2':'이번엔 보라색 기계 한 대를 통째로 끌어 보세요.',
     '2-3':'그대로 기계 한 대로 두 종류의 홈을 채워 보세요.',
     '3-1':'P만 납품하세요. Q를 안 써도 주문을 완성할 수 있어요.',
@@ -4031,7 +4065,7 @@ function ndResult(b,same){
     if(ndLevel().at==='2-2')say('기계가 홈에 딱 맞아서 Q가 나왔어요.','ok');
     else say(prefix+(b.f.k==='i'&&opt.bench?'완성한 기계를 검사대에 놓으세요.':'목표의 점선에 놓으세요.'),'ok');
     if(ndLevel().ch<=2){glow($('goal'));glow(elOf(b.bid));}
-  }else if(ndLevel().at==='2-3'&&ND.eq(b.f,ND.read('(Q→Q)→R')))say('이번엔 Q를 그대로 돌려주는 기계가 필요해요. 보라색 기계를 다시 써 보세요.','ok');
+  }else if(ndLevel().at==='2-3'&&ND.eq(b.f,ND.read('((Q→R)→Q→R)→S')))say('이번엔 Q→R 기계를 그대로 돌려주는 기계가 필요해요. 보라색 기계를 다시 써 보세요.','ok');
   else if(ndLevel().at==='3-3'&&ND.eq(b.f,H.parse('A>Q')))say('무엇을 받아도 Q가 나오는 기계예요. 이 기계를 남은 홈에 넣어 보세요.','ok');
   else say(prefix+(b.f.k==='i'?'새 기계의 왼쪽 홈을 확인하세요.':'나온 부품도 다시 쓸 수 있어요.'),'ok');
 }
@@ -4170,17 +4204,18 @@ function ndWin(){
   const message=({
     '1-1':'첫 납품에 성공했어요!',
     '1-2':'기계에 P를 넣고 오른쪽에서 나온 Q를 납품했어요.',
-    '1-7':'Q를 만들려면 이미 S가 필요했어요. P를 두 번 써서 R을 만드는 길을 찾았네요!',
+    '1-7':'Q를 만들려면 이미 S가 필요했어요. T를 거쳐 R을 만드는 길을 찾았네요!',
     '2-1':'P를 넣으면 P가, Q를 넣으면 Q가 나와요. 다음에는 이 기계를 다른 기계에 넣어 볼 거예요.',
     '2-2':'보라색 기계가 P를 받아 P를 주는 자리에 꼭 맞았어요.',
     '3-2':'먼저 넣은 Q를 담아 뒀다가 P를 받으면 꺼내 주는 기계예요.',
     '3-1':'첫째를 돌려주고 둘째는 쓰지 않았어요. 이 조립법이 포장이에요.',
     '4-1':'두 번째 자리를 먼저 채울 수 있는 뒤집기를 얻었어요.',
-    '4-6':'5장부터 두 기계의 끝을 맞물려 한 대로 만들 수 있어요.',
-    '5-6':'같은 부품을 두 곳에 쓰는 합치기를 얻었어요.',
-    '8-7':'P라면 Q가 되는데 Q가 불가능하니 P도 불가능해요. 대우를 증명했어요.'
+    '4-3':'5장부터 두 기계의 끝을 맞물려 한 대로 만들 수 있어요.',
+    '5-3':'같은 부품을 두 곳에 쓰는 합치기를 얻었어요.',
+    '8-6':'P라면 Q가 되는데 Q가 불가능하니 P도 불가능해요. 대우를 증명했어요.'
   })[l.at]|| (l.boss?c.reward:'');
-  const gain=!reviewing&&l.reuseOpen?'<div class="lawGain"><strong>내 정리　'+l.at+' '+l.name+'</strong><div class="show">'+showBlock({f:ND.theorem(l),area:'thms'})+'</div></div>':'';
+  // 정리는 등록하는 판에서만 얻는다.
+  const gain=!reviewing&&l.thm?'<div class="lawGain"><strong>내 정리　'+l.at+' '+l.thm+'</strong><div class="show">'+showBlock({f:ND.theorem(l),area:'thms'})+'</div></div>':'';
   const jump=(i,name,id,light)=>'<button class="btn '+(light?'light':'')+'" id="'+id+'" data-jump="'+i+'">'+name+'</button>';
   const v=veil('<h3 class="qed">'+(reviewing?'복습 완료':complete&&l.boss?'논리 편 완성':l.ch===1?'납품 완료':'Q.E.D.')+'</h3><p class="ndWon">'+(l.at+'　'+l.name+(madeCount()?'　·　조립 '+madeCount()+'회':''))+'</p>'+
     gain+(message?'<div class="receipt">'+message+'</div>':'')+
@@ -4268,7 +4303,7 @@ if(newCourse){
 
 // 홈은 작업대를 가린다. 같은 판으로 돌아오면 놓아 둔 부품을 유지한다.
 let journeyIndex=0,reviewing=false;
-const lessonLevel=l=>l.phase==='학습'||l.at==='1-5';
+const lessonLevel=l=>l.phase==='학습';
 const frontScreen=()=>$('front')||document.querySelector('.app');
 function journeyTarget(){
   if(nd&&!reviewing&&!won)return L;
@@ -4438,24 +4473,26 @@ const lessonNotes={
   '1-4':['P를 넣으면 작은 기계가 나와요.','작은 기계에 Q를 넣어 보세요.'],
   '1-5':['첫 번째 홈에 P를 넣어 보세요.','처음 쓴 P가 남아 있어요. 한 번 더 넣어요.'],
   '2-2':['P를 받아 P를 내는 기계가 들어갈 홈이에요.'],
-  '2-3':['보라색 기계를 첫 홈에 넣어요.','이번엔 Q가 필요해요. 같은 기계를 다시 써 보세요.'],
-  '2-4':['1-2에서 얻은 기계에 R을 먼저 넣어 보세요.'],
+  '2-3':['보라색 기계를 첫 홈에 넣어요.','이번엔 Q→R 기계가 필요해요. 같은 보라색 기계를 다시 써 보세요.'],
+  '2-4':['보라색 기계를 첫 홈에 넣어요.'],
   '3-1':['주문은 P 하나예요. Q는 남겨 두세요.'],
   '3-2':['Q를 넣어 두면 나중에 꺼내 주는 기계가 나와요.'],
   '3-3':['Q를 포장하세요.','방금 만든 기계를 통째로 이 홈에 넣어요.'],
+  '3-4':['기계를 통째로 포장에 넣어요.'],
   '4-1':['받은 순서와 달라도 돼요. 기계가 기다리는 P부터 넣어요.','남은 홈에 Q를 넣어요.'],
   '4-2':['두 개를 받는 기계를 뒤집기에 넣으세요.','이제 두 번째 재료인 Q부터 넣을 수 있어요.'],
-  '4-3':['뒤집기에 원래 기계를 넣어요.','Q를 먼저 채워요.','남은 기계를 통째로 넣어 보세요.'],
-  '6-1':['두 개를 받는 기계를 합치기에 먼저 넣어요.','다른 기계를 여기 넣으면 두 기계가 P를 함께 써요.'],
-  '6-2':['먼저 묶을 P를 넣어요.','Q를 넣어 한 묶음으로 만들어요.'],
-  '6-3':['묶음을 통째로 넣으면 왼쪽 P만 나와요.'],
-  '6-4':['이번에는 오른쪽 Q를 꺼내 보세요.'],
+  '4-3':['P를 첫 기계에 넣어 Q를 만들어요.','방금 만든 Q를 다음 기계에 넣어요.'],
+  '5-3':['P를 홈이 두 개인 기계에 먼저 넣어요.','다른 기계에도 P를 넣어 Q를 만들어요.','방금 만든 Q를 남은 홈에 넣어요.'],
+  '5-4':['두 개를 받는 기계를 합치기에 먼저 넣어요.','다른 기계를 여기 넣으면 두 기계가 P를 함께 써요.'],
+  '6-1':['먼저 묶을 P를 넣어요.','Q를 넣어 한 묶음으로 만들어요.'],
+  '6-2':['묶음을 통째로 넣으면 왼쪽 P만 나와요.'],
+  '6-3':['이번에는 오른쪽 Q를 꺼내 보세요.'],
   '7-1':['P만 있어도 봉투를 만들 수 있어요.'],
-  '7-2':['먼저 R로 Q를 만들어요.','오른쪽 담기에 방금 만든 Q를 넣어요.'],
+  '7-2':['오른쪽 담기에 Q를 넣어요.'],
   '7-3':['봉투부터 넣어요.','P가 들었을 때 쓸 기계를 넣어요.','Q가 들어 있어도 R이 나오게 해요.'],
   '8-1':['먼저 P를 넣어요.','반대를 뜻하는 ¬P를 넣어 보세요.'],
-  '8-2':['마주 대기 기계를 뒤집기에 넣어요.','¬Q를 먼저 준비해 두세요.'],
-  '8-3':['P를 넣으면 모순이 생기는 기계를 넣어요.']
+  '8-2':['P를 넣으면 모순이 생기는 기계를 넣어요.'],
+  '8-3':['마주 대기에 P를 넣어요.','¬P를 넣어 빨간 마름모를 만들어요.','빨간 마름모를 모순에서 꺼내기에 넣어요.']
 };
 function lessonAction(){
   const available=[...blocks,...inv.filter(b=>invEl(b.id))];
