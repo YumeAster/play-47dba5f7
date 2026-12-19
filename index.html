@@ -1168,7 +1168,10 @@
   --room-case:#0c1725;--room-panel:#142a39;--room-work:#102334;
   --room-title:#9af4f1;--room-beam:#6ae4e1;--room-text:#dceff5;
   --room-line:#345262;--room-gold:#ffd188;--room-key:#155869;
-  --room-dots:radial-gradient(#86b5be2b 1.15px,transparent 1.4px) center/23px 23px
+  --room-dots:radial-gradient(#86b5be2b 1.15px,transparent 1.4px) center/23px 23px;
+  /* 신호색: 놓을 곳·안내·힌트·누를 곳. 금색(부품)과 구별되는 진한 주황 하나만 쓴다. 2026-12-19 색 2안 */
+  --room-signal:#ff8f3f;--room-signal-soft:#ffc193;--room-signal-deep:#4b250f;
+  --room-signal-dim:#c2622a;--room-signal-on:#2a1405;--room-signal-edge:#93441a
 }
 .room body{background:var(--room-case)}
 .room #front{
@@ -1201,7 +1204,7 @@
 .room #front{overflow-x:hidden}
 .room #front .frontPitch{color:var(--room-text);margin:clamp(27px,5.4dvh,60px) 0 clamp(24px,4.4dvh,49px)}
 .room #front .frontGear,.room #front .frontActions button{color:var(--room-title);border:1px solid var(--room-line);background:var(--room-panel);box-shadow:none;border-radius:4px}
-.room #front #frontPlay{background:linear-gradient(105deg,#ffb651 0 86%,#e69a3b 86%);border:1px solid #ffcb84;border-bottom:4px solid #a76221;color:#172538}
+.room #front #frontPlay{background:linear-gradient(105deg,var(--room-signal) 0 86%,var(--room-signal-dim) 86%);border:1px solid var(--room-signal-soft);border-bottom:4px solid var(--room-signal-edge);color:var(--room-signal-on)}
 .room #frontPlay small{color:inherit}
 .room #front .frontStats{color:var(--room-text);text-shadow:none}
 .room #front .frontStats b{color:var(--room-gold)}
@@ -1231,16 +1234,22 @@
   box-shadow:none;border-radius:4px
 }
 .room .top .lvl b,.room .top .lvl .ic,.room .top .score .now{color:var(--room-text)}
-.room .top #hint{color:var(--room-gold)}
+.room .top #hint{background:var(--room-signal);border-color:var(--room-signal-dim);box-shadow:0 2px var(--room-signal-dim);color:var(--room-signal-on)}
 .room .top :is(.tool,.lvl):not(:disabled):hover{border-color:var(--room-beam)}
 .room #tipbar{background:#0c1e2b;border-bottom:1px solid var(--room-line);box-shadow:inset 0 -3px #081520}
 .room #tip{color:var(--room-text)}
 .room #tip[data-state=ok]{color:#7bffcb}
-.room #tip[data-state=bad]{color:#ffc388}
+.room #tip[data-state=bad]{color:#ff9a8c}
 .room .boardbox{background:var(--room-dots),radial-gradient(ellipse at 50% 45%,#15394a,#102635 90%);box-shadow:inset 0 0 0 6px #0d1f2c,inset 0 0 0 7px #2a5662}
 .room .boardbox:before,.room .boardbox:after{content:"";pointer-events:none;position:absolute;inset:6% auto auto 0;width:15%;height:26%;background:repeating-linear-gradient(0deg,#70ffee 0 2px,transparent 2px 12px) left 2px top 0/100% 60% no-repeat;opacity:.18;clip-path:polygon(0 0,100% 0,0 73%)}
 .room .boardbox:after{inset:auto 0 6% auto;transform:rotate(180deg)}
 .room .boardhint b{color:#96b2c6}
+/* 예전 밝은 화면의 단추가 남은 곳 */
+.room #joinBadge,.room .boardhint .findPart,.room .packHelp button{background:var(--room-panel);color:var(--room-title);border-color:var(--room-line)}
+.room .packHelp button:hover{background:#1b4b61}
+.room .joinView span.joinNote{background:var(--room-case);color:var(--room-title)}
+.room.learning #score .ndPhase{background:#2d1f37;color:#e7b9e7;border-color:#6d4a75}
+.room .top .ndPhase.boss{background:#3a2810;color:#ffc770;box-shadow:inset 0 0 0 1px #8a5e22}
 
 /* 납품할 때도 검사할 때도 같은 자리다. 안내 열과 부품함의 경계를 맞춘다. */
 .room .app{
@@ -1284,10 +1293,11 @@
 .room #goal>.gpanel,.room #goal>.gbench{grid-column:2;grid-row:1;justify-self:center}
 .room #goal>.gpanel{
  position:relative;padding:9px 15px;min-width:76px;min-height:70px;background:#171b23;
- border:1px solid #df9a5a;box-shadow:0 0 0 5px #372d28,0 0 0 6px #544943;border-radius:4px
+ border:1px solid #c39a46;box-shadow:0 0 0 5px #372d28,0 0 0 6px #544943;border-radius:4px
 }
-.room #goal .gpanel.coachDrop,.room #goal.hint .gpanel{outline:3px dashed var(--room-gold);outline-offset:8px}
-.room #goal:is(.aim,.can) .gpanel{outline:3px solid #ffb657;outline-offset:5px;background:#79502c}
+.room #goal .gpanel.coachDrop,.room #goal.hint .gpanel{outline:3px dashed var(--room-signal);outline-offset:8px}
+.room #goal:is(.aim,.can) .gpanel{outline:3px solid var(--room-signal);outline-offset:5px}
+.room #goal.aim .gpanel{background:var(--room-signal-deep)}
 .room #goal .gpanel:has(>.contradiction){border:none;background:none;box-shadow:none}
 .room #goal :is(.gpanel,.want)>.tok.ghost:not(.contradiction,.any){
  color:#ffce7f;outline:2px dashed #e2b663;outline-offset:-2px;background:#312d28
@@ -1302,8 +1312,8 @@
 .room #goal .baySlot polygon{vector-effect:non-scaling-stroke;stroke-linejoin:miter}
 .room #goal .baySlot.unknown{--plate:#102333;--line:#578291}
 .room #goal .baySlot.unknown polygon{stroke-width:1.5}
-.room #goal .bay.coachDrop,.room #goal:is(.hint,.can) .bay{--plate:#443729;--line:#ffbd58;color:#ffe5ab}
-.room #goal.aim .bay{--plate:var(--part-rim);--line:#ffe9ad;color:var(--part-face)}
+.room #goal .bay.coachDrop,.room #goal:is(.hint,.can) .bay{--plate:#312d28;--line:var(--room-signal);color:var(--room-signal-soft)}
+.room #goal.aim .bay{--plate:var(--room-signal);--line:var(--room-signal-soft);color:var(--room-signal-on)}
 .room #goal.aim .baySlot:not(.unknown) polygon{stroke-dasharray:none}
 .room #goal.won .bay{--plate:#11423c;--line:#6af1c1;color:#bcffe5}
 .room #goal .want.ok>.tok.ghost:not(.contradiction){background:#103e36;color:#adffe1;outline:2px solid #70ecbc}
@@ -1332,6 +1342,7 @@
 .room #goal .sequence.next .handoff{color:var(--room-beam);--pass-color:var(--part-ink)}
 .room #goal .sequence .intermediate .unknown{inset:3px 6px}
 .room #goal .sequence :is(.feed,.want)>.tok:not(.sm){--size:clamp(40px,3.8vw,52px)}
+.room .sequence .bm .outp>.chip>:is(.tok,.mkd,.grp):first-child{background:var(--well-face);color:var(--well-ink)}
 .room .dock #opts{right:14px;bottom:auto;top:50%;transform:translateY(-50%);z-index:2}
 .room #opts button{
  display:flex;align-items:center;gap:7px;white-space:nowrap;padding:7px 11px;background:var(--room-case);
@@ -1349,7 +1360,7 @@
 .room .blk{--socket:var(--well-face);--socket-ink:var(--well-ink);--recess:inset 0 0 0 2px #55c4e7}
 .room .blk.mach:not(.identity,.thms,.special,[data-axiom],.joinLeft,.joinRight){--alloy:var(--machine-face)}
 .room .blk.identity{--alloy:#945994}
-.room .blk.thms{--alloy:#336e99}
+.room .blk.thms{--alloy:#2a78b4}
 .room .blk.special{--alloy:#3c8063}
 .room .blk .row::before{box-shadow:none}
 .room .blk .row::after{
@@ -1365,6 +1376,23 @@
 .room .flyer.lawFlight>.blk,.room .contradiction svg,.room .goal.won .baySlot,
 .room .blk>.row>.outp>.lawSample{filter:none}
 .room .blk:is(.lift,.joinLeft,.joinRight){filter:none!important}
+/* 놓을 곳·안내·힌트는 신호색(진한 주황) 하나로 보인다. 금색은 부품(글자판, 채운 홈)에만 둔다. */
+.room .blk.could:not(.joinTarget,.joinLeft,.joinRight){--edge:var(--room-signal-dim)}
+.room .blk:is(.hint,.aim):not(.joinTarget,.joinLeft,.joinRight){--edge:var(--room-signal)}
+.room .blk.gold:not(.joinTarget,.joinLeft,.joinRight){--edge:transparent}
+.room .hole.can,.room .hole.hint,.room .hole.ok{background:var(--well-face);color:var(--room-signal-soft);box-shadow:inset 0 0 0 2px var(--room-signal)}
+.room .hole:is(.can,.hint,.ok):not(.morphing)>.tok.any{box-shadow:inset 0 0 0 3px var(--room-signal)}
+.room .hole.machSlot:is(.can,.hint,.ok),.room .hole.machSlot.coachDrop{--slot-fill:var(--well-face);--slot-edge:var(--room-signal)}
+.room .blk.aim .hole.machSlot.receiving{--slot-fill:var(--room-signal-deep);--slot-edge:var(--room-signal)}
+.room .blk.aim .hole.receiving:not(.morphing){background:var(--room-signal-deep);color:#fff;box-shadow:inset 0 0 0 3px var(--room-signal)}
+.room .hole.coachDrop>.tok.any{color:var(--room-signal-soft)}
+.room .hint:not(.blk,.hole,.goal){animation-name:roomHint}
+@keyframes roomHint{50%{filter:drop-shadow(0 0 5px var(--room-signal)) drop-shadow(0 0 2px var(--room-signal))}}
+.room .flash{animation-name:roomFlash}
+@keyframes roomFlash{30%{filter:drop-shadow(0 0 6px var(--room-signal)) drop-shadow(0 0 3px var(--room-signal))}}
+/* 틀린 홈은 연한 살구색 대신 검사대의 오류와 같은 짙은 빨강 */
+.room .hole.bad{background:#511f2b;color:#ffd1c3}
+.room .hole.machSlot.bad{--slot-fill:#511f2b;--slot-edge:#ff796e}
 .room .blk.lift:not(.joinLeft,.joinRight,.joinTarget){--edge:#9bebff;transform:none}
 .room .blk.joinLeft>.row>.outp>.tok:not(.any),
 .room .blk.joinRight>.row>.ins>.hole:not(.full,.bad,.morphing),
@@ -1379,7 +1407,7 @@
 .room .blk>.row>.wire{background:#9bebff}
 .room .blk>.row>.outp{--ready-y:0px;--ready-alpha:.6}
 .room .blk .cap{color:var(--room-text)}
-.room .blk .new{color:#ffc372}
+.room .blk .new{color:var(--room-signal-soft)}
 .room #inv .blk.inhand{opacity:.72}
 .room :is(.flyer,.feed,.blk.plain,.gpanel,.want,.bay)>.tok.solid[data-l]:not(.contradiction),
 .room .blk.plain>.mkd>.tok.solid[data-l]:not(.contradiction),
@@ -1420,10 +1448,25 @@
 .room .blk.floating>.row>.outp>.tok[data-fit]::after{
  background:var(--part-face);color:var(--part-ink);box-shadow:inset 0 0 0 2px var(--part-rim)
 }
-.room .blk.plain.coachPick>.tok{outline-color:#ffd07e}
-.room .blk.coachPick.mach{--edge:#ffb252}
-.room .blk .hole.coachDrop:not(.full,.morphing){color:#fff1c2;background:#142d38;box-shadow:inset 0 0 0 3px #ffb650}
-.room .blk.mach.coachDrop>.row>.outp{outline:3px solid #ffcb60;outline-offset:3px}
+.room .blk.plain.coachPick>.tok{outline-color:var(--room-signal)}
+.room .blk.coachPick.mach{--edge:var(--room-signal)}
+.room .blk .hole.coachDrop:not(.full,.morphing){color:#fff;background:var(--well-face);box-shadow:inset 0 0 0 3px var(--room-signal)}
+.room .blk.mach.coachDrop>.row>.outp{outline:3px solid var(--room-signal);outline-offset:3px}
+/* 빗금에 부품을 대면 보이는 글자는 실제 부품(또는 입력 홈)과 같은 배색이다. */
+.room .tok[data-fit]::after,.room .compound .blankIcon[data-fit]::after{background:var(--part-face);color:var(--part-ink)}
+.room .blk>.row>.ins>.hole>.tok.any[data-fit]::after{background:var(--well-face);color:var(--well-ink)}
+/* 빗금 네 색은 부품 색(금색 글자판, 민트 기계, 보라 그대로 기계, 빨간 모순)과 겹치지 않는다.
+   1 흰색, 2 연두, 3 분홍, 4 연보라파랑. 홈 안에서는 어두운 바탕에 같은 색 선이다. */
+.room [data-blank]{--ink-in:#e9f4f8;--well-in:#1b3443}
+.room [data-match="2"]{--ink-in:#d6f398;--well-in:#31431a}
+.room [data-match="3"]{--ink-in:#ffc6e8;--well-in:#4d2141}
+.room [data-match="4"]{--ink-in:#cdd0ff;--well-in:#2e3268}
+.room [data-blank][data-match],.room .lawSample .row .tok.any,.room .chip .tok.any.sm[data-match]{background:#e4eef3;color:#1d3a4a}
+.room [data-blank][data-match="2"],.room .lawSample .row .tok.any[data-match="2"],.room .chip .tok.any.sm[data-match="2"]{background:#cdeb7d;color:#33470b}
+.room [data-blank][data-match="3"],.room .lawSample .row .tok.any[data-match="3"],.room .chip .tok.any.sm[data-match="3"]{background:#ffb8e0;color:#651f4b}
+.room [data-blank][data-match="4"],.room .lawSample .row .tok.any[data-match="4"],.room .chip .tok.any.sm[data-match="4"]{background:#c0c3ff;color:#2c3076}
+.room :is(.hole:not(.full)>.chip>.tok.sm.any,.chip .tok.sm.any:first-child,.lawSample .row .ins>.hole>.tok.any){color:var(--ink-in);background:var(--well-in)}
+.room .hole.morphing>.tok.any{background:none}
 .room .lessonPair>.blk>.row>.ins::after{color:#96e6ff}
 .room .lessonPair>.blk>.row>.outp::after{color:#ffca74}
 
@@ -1514,13 +1557,13 @@
 .room .veil .box{border-radius:6px;border-color:#284658;box-shadow:0 6px #0a1725,0 22px 45px #0a142955}
 .room .veil .box:is(.lessonBook,.ndBook){background:var(--room-case);color:var(--room-text)}
 .room .ndBook .mapBar,.room .lessonBook details[open] summary{background:#284658;border-bottom:3px solid var(--room-beam);color:#f7f9f7}
-.room .ndBook .ndTabs,.room .ndBook .mapFooter,.room .ndBook .ndTab:not([aria-pressed=true]),.room .lessonRows summary{
+.room .ndBook .ndTabs,.room .ndBook .mapFooter,.room .ndBook .ndTab:not([aria-pressed=true]),.room .ndTabs .ndTab:not([aria-pressed=true]),.room .lessonRows summary{
  background:var(--room-panel);color:var(--room-text);border-color:var(--room-line)
 }
 .room .ndBook #ndList{background:radial-gradient(#45889548 1px,transparent 1.5px) center/18px 18px,#0c2030}
 .room .ndBook :is(h4,.stationKind,.stationTitle,.locked .stationTitle,.mapFooter span),.room .veil .lessonBook p,.room .ndBook #ndList p,.room .veil .lessonBook h3{color:var(--room-text)}
 .room .ndBook .ndTab:not([aria-pressed=true]) :is(b,svg),.room .ndBook h4 small{color:var(--room-gold)}
-.room .ndBook .ndTab[aria-pressed=true],.room .ndBook .mapNext{background:var(--room-key);color:#fff;border-color:var(--room-line)}
+.room .ndBook .ndTab[aria-pressed=true],.room .ndBook .mapNext,.room .ndTabs .ndTab[aria-pressed=true],.room .mapFooter .mapNext{background:var(--room-key);color:#fff;border-color:var(--room-line)}
 .room .ndBook .ndTab[aria-pressed=true]{border-left:3px solid #79e6c7}
 .room .ndBook .ndTab:hover,.room .lessonRows button:enabled:hover,.room .lessonRows summary:hover{background:#1b4b61;color:white}
 .room .ndBook .ndTab,.room .ndBook .stationFace,.room .ndBook .mapNext,.room .box .btn,.room .lessonRows{border-radius:4px}
@@ -1533,6 +1576,43 @@
 .room .lessonRows button:not(:disabled) small{color:var(--room-title)}
 .room .box .btn:not(.light,.resetProgress){background:var(--room-key);color:white}
 .room .box .lawGain .cap,.room .box .show .cap{color:#254e4a}
+/* 지도 노선판도 짙은 판이다. 밝은 판 위의 밝은 판 이름이 보이지 않았다(대비 1.04:1). */
+.room .ndBook .ndLine{background-color:#0d2231;background-image:radial-gradient(#5d97a63d 1px,transparent 1.1px);box-shadow:inset 0 3px 0 #08161f;border-color:#2b4c5c}
+.room .ndBook .sideTrack{background:#0d2231;color:#c9b8ee}
+.room .factoryRails path{stroke:#20394a}
+.room .factoryRails g path+path{stroke:#33566a}
+.room .factoryRails g.powered path{stroke:#1f7566}
+.room .factoryRails g.powered path+path{stroke:#7fdcc0}
+.room .factoryRails .branch{stroke:#a08bd3}
+.room .ndBook .ndTile .stationFace{background:#183443;color:#a9c4cf;border-color:#3e6474;box-shadow:0 4px #0a1c27}
+.room .ndBook .ndTile.done .stationFace{background:#136b5d;border-color:#0e5248;color:#fff;box-shadow:0 4px #073a33}
+.room .ndBook .ndTile.open .stationFace{background:#ffca76;border-color:#aa6313;color:#312510;box-shadow:0 0 0 2px #173240,0 0 0 4px #eeae61}
+.room .ndBook .ndTile.bonus.locked .stationFace{background:#241f38;border-color:#6c5a92;color:#cdbcf0;box-shadow:0 4px #15112a}
+.room .ndBook .ndTile .stationTitle{color:var(--room-text)}
+.room .ndBook .ndTile.locked .stationTitle{color:#8ea8b4}
+.room .ndBook .ndTile .stationKind{color:#8fb0bd}
+.room .ndBook .ndTile.boss .stationKind{color:#ffbf73}
+.room .ndBook .ndTile.bonus :is(.stationKind,.stationTitle){color:#c9b8ee}
+.room .ndBook .sectorMark{background:var(--room-panel);color:var(--room-title);border-color:var(--room-line);box-shadow:0 3px #08161f}
+.room .ndBook .mapNext{box-shadow:0 3px #0a2f3a}
+/* 완료·설정·포장 설명 겹창도 크림색 종이 대신 조립실 판이다. */
+.room .veil .box:not(.lessonBook,.ndBook){background:var(--room-panel);color:var(--room-text);box-shadow:0 0 0 1px #2f5362,0 6px #0a1725,0 22px 45px #0a142955}
+.room .veil .box:not(.lessonBook,.ndBook) h3{color:var(--room-text)}
+.room .veil .box:not(.lessonBook,.ndBook) h3.qed{color:var(--room-title)}
+.room .veil .box:not(.lessonBook,.ndBook) p{color:var(--room-text)}
+.room .veil .box:not(.lessonBook,.ndBook) .small{color:#8ea8b4}
+.room .veil .box .ndWon{color:#a9c4cf}
+.room .veil .box .receipt{color:var(--room-title)}
+.room .veil .box .lawGain{background:#0f2b3b;color:var(--room-title);box-shadow:inset 0 0 0 1px #2f6276}
+.room .veil .box .lawGain .cap,.room .veil .box .show .cap{color:var(--room-text)}
+.room .veil .box .btn.light{background:#1d3a4b;color:var(--room-text);box-shadow:0 3px #0a1a24}
+.room .veil .box .btn:not(.light,.resetProgress){box-shadow:0 3px #0a2f3a}
+.room .gameSettings .saveInfo{background:#0c1e2b;color:var(--room-title)}
+.room .veil .box .packStory p{color:var(--room-text)}
+.room .packStory .packFigure{background:#0c1e2b}
+.room .packStory .packLabel,.room .packStory .packMatch strong,.room .joinExample strong{color:var(--room-title)}
+.room .packStory .packArrow{color:#85c7d1}
+.room .packStory .packMatch{border-top-color:var(--room-line)}
 
 </style>
 </head>
@@ -1804,25 +1884,40 @@ return {LEVELS,NOTES,AXIOMS}})();
 // 판별 공식과 목표는 한 파일에서 읽는다. 여섯째 열은 힌트용 증명이며 통과 조건으로 쓰지 않는다.
 // 일곱째 열이 있는 판만 완료했을 때 그 이름의 정리를 준다. 이어 붙이기 판을 완료하면 5장부터 맞물림이 열린다.
 const curriculum = (() => {
-  const operations=`pq|묶기|P→Q→P∧Q|And.intro
-lp|왼쪽 꺼내기|P∧Q→P|And.left
-rq|오른쪽 꺼내기|P∧Q→Q|And.right
-lor|왼쪽 담기|P→P∨Q|Or.inl
-ror|오른쪽 담기|Q→P∨Q|Or.inr
-case|두 경우|P∨Q→(P→R)→(Q→R)→R|Or.elim
-contra|마주 대기|P→¬P→⊥|fun p n => n p
-ex|모순에서 꺼내기|⊥→Q|False.elim
-negP|반대 증명|(P→⊥)→¬P|fun n => n`.split('\n').map(row=>row.split('|'));
-  const tools=Object.fromEntries(operations.map(([id,label,type,lean,source])=>[id,{label,type,lean,source}]));
+  // 기본 부품(공리). 작업대 조립으로는 만들 수 없어서 처음 필요한 판에서 더하고, 그 뒤 모든 판에서 쓴다.
+  // 그대로 기계(2-1)와 같은 빗금 무늬다. 열: id|이름|식|Lean 증명|처음 주는 판|소개 창 문구
+  const basicRows=`pack|포장|P→Q→P|fun a _ => a|3-1|받은 것을 보관했다가, 다음에 무엇을 받든 처음 것을 돌려줘요.
+pq|묶기|P→Q→P∧Q|And.intro|6-1|두 부품을 받아 한 묶음으로 만들어요.
+lp|왼쪽 꺼내기|P∧Q→P|And.left|6-2|묶음을 받아 왼쪽 부품을 꺼내요.
+rq|오른쪽 꺼내기|P∧Q→Q|And.right|6-3|묶음을 받아 오른쪽 부품을 꺼내요.
+lor|왼쪽 담기|P→P∨Q|Or.inl|7-1|부품 하나를 봉투의 왼쪽에 담아요.
+ror|오른쪽 담기|Q→P∨Q|Or.inr|7-2|부품 하나를 봉투의 오른쪽에 담아요.
+case|두 경우|P∨Q→(P→R)→(Q→R)→R|fun h f g => Or.elim h f g|7-3|봉투와 양쪽에 쓸 기계를 받아, 어느 쪽이 들었든 같은 것을 내요.
+contra|마주 대기|P→¬P→⊥|fun p n => n p|8-1|P와 ¬P를 함께 받으면 모순이 나와요.
+neg|반대 증명|(P→⊥)→¬P|fun n => n|8-2|P를 넣으면 모순이 나오는 기계를 받아 ¬P를 내요.
+ex|모순에서 꺼내기|⊥→Q|False.elim|8-3|모순을 받으면 무엇이든 꺼내 줘요.`.split('\n').map(row=>row.split('|'));
+  const basics=basicRows.map(([id,label,type,lean,at,what])=>({id,label,type,lean,at,what}));
   // 화면 번호가 바뀐 판의 저장 기록은 개편 전 번호와 원래 부품·목표로 찾는다.
   const origin={
     '2-2':'2-1',
-    '3-3':'3-2','3-4':'3-3','3-5':'3-4','3-7':'3-5','3-B1':'3-B2',
+    '3-1':'3-2','3-5':'3-6','3-6':'3-5','3-7':'3-8','3-B1':'3-B2',
     '4-3':'4-6','4-4':'4-3','4-5':'4-4','4-6':'5-4',
     '5-2':'5-3','5-3':'5-6','5-4':'6-1',
-    '6-3':'6-4','6-4':'6-5','6-6':'6-B1','6-7':'6-6',
+    '6-4':'6-5','6-6':'6-B1','6-7':'6-6',
     '7-4':'7-5','7-B1':'7-B2',
     '8-4':'8-5','8-5':'8-4','8-6':'8-7','8-8':'8-B2',
+  };
+  // 도구를 기본 부품으로 바꾼 판은 시작 부품과 목표가 같다. 도구가 있던 때의 저장 이름을 그대로 쓴다.
+  const saveId={
+    '6-1':'6-1|P,Q,P→Q→P∧Q|P∧Q',
+    '6-2':'6-2|P∧Q,P∧Q→P|P',
+    '6-3':'6-4|P∧Q,P∧Q→Q|Q',
+    '7-1':'7-1|P,P→P∨Q|P∨Q',
+    '7-2':'7-2|Q,Q→P∨Q|P∨Q',
+    '7-3':'7-3|P∨Q,P→R,Q→R,P∨Q→(P→R)→(Q→R)→R|R',
+    '8-1':'8-1|P,¬P,P→¬P→⊥|⊥',
+    '8-2':'8-2|P→⊥,(P→⊥)→¬P|¬P',
+    '8-3':'8-3|P,¬P,⊥→Q|Q',
   };
   const chapters=`조립의 기초|첫 조립 라인|노란 부품을 옮기고, 기계에서 나온 것을 다음 기계에 넣어요. 쓴 부품은 다시 집을 수 있어요.|첫 판에서는 납품 자리 하나만 비워 둔다. 두 번째 판부터 입력 홈이 있는 기계를 보인다.|이미 만든 부품을 버리거나 새로 만들려고 한다면 원본이 그대로 남아 있는 모습을 확인하게 한다.|같은 출구가 여럿일 때 지금 가진 부품으로 시작할 수 있는 길을 고른다.
 +첫 납품|P|P|가진 P를 주문 칸으로 옮긴다.|P와 점선 P의 모양을 비교한다.|fun p => p
@@ -1845,17 +1940,16 @@ negP|반대 증명|(P→⊥)→¬P|fun n => n`.split('\n').map(row=>row.split('|
 *거울 한 쌍|(P→P)→Q;(Q→Q)→R;Q→R→S|S|같은 기계 한 대로 두 가지 주문을 처리하세요.|그대로 기계는 몇 번이든 쓸 수 있어요.|fun f g h => h (f ident) (g ident)
 *거울 속 기계|((P→P)→P→P)→Q;(Q→Q)→Q→R;R→S|S|두 홈이 기다리는 기계의 크기가 달라요.|하나는 기계를, 하나는 Q를 그대로 돌려줘요.|fun f g h => h (g ident (f ident))
 
-포장|포장 작업장|먼저 받은 물건을 보관했다가 다른 부품을 받으면 꺼내 줘요. 기계도 포장할 수 있어요.|재료 둘을 주고 첫째를 돌려받는다.|포장에 기계를 넣어 본다.|원하는 물건을 나중에 꺼내는 기계를 만든다.
-+포장의 발견|P;Q|P|두 부품 중 P만 납품하세요. Q는 그대로 두어도 돼요.|첫 번째로 받은 P를 목표에 놓아요.|fun p _ => p|포장
-+첫 포장|Q|P→Q|P를 받으면 보관해 둔 Q를 꺼내는 기계를 납품하세요.|3-1 포장에 Q를 넣고 나온 기계를 검사대에 놓으세요.|fun q => t3_1 q
-+포장한 기계 쓰기|Q;(P→Q)→R|R|방금 얻은 포장에 Q를 넣으세요. 무엇을 받아도 Q를 주는 기계가 나와요.|새 기계를 P를 기다리는 홈에 통째로 넣어요.|fun q h => h (t3_1 q)
-+기계까지 포장|P→Q|R→P→Q|P를 받는 기계 앞에 새 홈을 하나 붙이세요.|기계도 포장할 수 있어요.|fun f => t3_1 f
-=가공한 뒤 포장|R;R→Q;(P→Q)→S|S|처음 있는 R과 마지막에 필요한 Q를 비교해 보세요.|R을 먼저 Q로 바꾼 뒤 포장하세요.|fun r f h => h (t3_1 (f r))
-=그대로 기계 포장|(R→P→P)→Q;Q→S|S|R을 받으면 그대로 기계를 주는 기계가 필요해요.|그대로 기계를 포장해 보세요.|fun f g => g (f (t3_1 ident))
-=두 겹의 상자|R;(P→Q→R)→S|S|R이 나오기 전에 두 부품을 받는 기계가 필요해요.|한 번 포장한 기계를 다시 포장하세요.|fun r h => h (t3_1 (t3_1 r))
-!원본과 포장본|P→Q;(R→P→Q)→P;Q→(T→Q)→S|S|기계를 포장해도 원래 기계는 남아요.|포장한 기계로 P를 얻고 원본에 P를 넣으세요.|fun f g h => h (f (g (t3_1 f))) (t3_1 (f (g (t3_1 f))))
-*같은 내용물|S;(P→S)→Q;(R→S)→Q→P|P|하나의 포장 결과를 두 가지 홈에서 쓰세요.|S를 한 번만 포장해도 돼요.|fun s f g => g (t3_1 s) (f (t3_1 s))
-*포장 기계 포장|(R→P→Q→P)→S;(S→S)→S→T|T|포장 기계 자체도 포장할 수 있어요.|포장을 포장의 홈에 넣어 보세요.|fun f g => g ident (f (t3_1 t3_1))
+포장|포장 작업장|먼저 받은 물건을 보관했다가 다른 부품을 받으면 꺼내 줘요. 기계도 포장할 수 있어요.|포장을 기본 부품으로 받아 Q를 넣어 본다.|포장에 기계를 넣어 본다.|원하는 물건을 나중에 꺼내는 기계를 만든다.
++첫 포장|Q|P→Q|P를 받으면 보관해 둔 Q를 꺼내는 기계를 납품하세요.|포장에 Q를 넣고 나온 기계를 검사대에 놓으세요.|fun q => a_pack q
++포장한 기계 쓰기|Q;(P→Q)→R|R|방금 얻은 포장에 Q를 넣으세요. 무엇을 받아도 Q를 주는 기계가 나와요.|새 기계를 P를 기다리는 홈에 통째로 넣어요.|fun q h => h (a_pack q)
++기계까지 포장|P→Q|R→P→Q|P를 받는 기계 앞에 새 홈을 하나 붙이세요.|기계도 포장할 수 있어요.|fun f => a_pack f
+=가공한 뒤 포장|R;R→Q;(P→Q)→S|S|처음 있는 R과 마지막에 필요한 Q를 비교해 보세요.|R을 먼저 Q로 바꾼 뒤 포장하세요.|fun r f h => h (a_pack (f r))
+=그대로 기계 포장|(R→P→P)→Q;Q→S|S|R을 받으면 그대로 기계를 주는 기계가 필요해요.|그대로 기계를 포장해 보세요.|fun f g => g (f (a_pack ident))
+=두 겹의 상자|R;(P→Q→R)→S|S|R이 나오기 전에 두 부품을 받는 기계가 필요해요.|한 번 포장한 기계를 다시 포장하세요.|fun r h => h (a_pack (a_pack r))
+!원본과 포장본|P→Q;(R→P→Q)→P;Q→(T→Q)→S|S|기계를 포장해도 원래 기계는 남아요.|포장한 기계로 P를 얻고 원본에 P를 넣으세요.|fun f g h => h (f (g (a_pack f))) (a_pack (f (g (a_pack f))))
+*같은 내용물|S;(P→S)→Q;(R→S)→Q→P|P|하나의 포장 결과를 두 가지 홈에서 쓰세요.|S를 한 번만 포장해도 돼요.|fun s f g => g (a_pack s) (f (a_pack s))
+*포장 기계 포장|(R→P→Q→P)→S;(S→S)→S→T|T|포장 기계 자체도 포장할 수 있어요.|포장을 포장의 홈에 넣어 보세요.|fun f g => g ident (f (a_pack a_pack))
 
 입력 순서|순서 조정실|두 번째 홈에 넣을 부품부터 도착했어요. 기계가 받는 순서를 바꿔 보세요.|시작 부품의 순서와 새 기계의 모양을 연결한다.|두 기계를 먼저 받고 마지막으로 재료를 받는다.|두 기계를 이어 중간 가공을 한 번에 처리할 수 있다.
 +뒤집기의 발견|P→Q→R;Q;P|R|Q를 먼저 받았어도 기계가 기다리는 P부터 넣으세요.|P를 먼저 쓰고 Q를 넣으세요.|fun f q p => f p q|뒤집기
@@ -1865,7 +1959,7 @@ negP|반대 증명|(P→⊥)→¬P|fun n => n`.split('\n').map(row=>row.split('|
 =두 번째 재료 만들기|P→R→S;Q;Q→R|P→S|첫 홈은 비워 두고 두 번째 재료를 만들어 채우세요.|Q를 R로 바꾼 다음 4-1로 R을 먼저 채워요.|fun f q g => t4_1 f (g q)
 =한 칸 비워 잇기|P→Q;Q→R→S;R|P→S|두 번째 기계에서 R을 먼저 채우고 이어 보세요.|4-1 뒤집기로 R을 먼저 넣어요.|fun f g r => t4_3 f (t4_1 g r)
 !늦게 오는 재료|P→Q;Q→R→S;T→R;T|P→S|R은 T에서 만들어야 해요.|R을 먼저 채운 기계를 P→Q 뒤에 이어 붙여요.|fun f g h t => t4_3 f (t4_1 g (h t))
-*거꾸로 포장|P→Q→R;Q;(S→P→R)→S|S|자리를 바꾼 뒤에 한 겹 포장하세요.|Q만 채운 기계를 포장해요.|fun f q h => h (t3_1 (t4_1 f q))
+*거꾸로 포장|P→Q→R;Q;(S→P→R)→S|S|자리를 바꾼 뒤에 한 겹 포장하세요.|Q만 채운 기계를 포장해요.|fun f q h => h (a_pack (t4_1 f q))
 *거꾸로 받는 기계|P→Q→R→S|R→Q→P→S|세 홈의 순서를 거꾸로 바꾸세요.|먼저 앞의 두 홈을 바꿔요.|fun f => t4_1 (t4_3 (t4_1 f) t4_1)
 
 합성과 합치기|기계 연결동|앞 기계의 출구와 뒤 기계의 입구가 같으면 양끝을 붙일 수 있어요. 같은 재료를 두 곳에서 쓰는 방법도 찾아봐요.|맞물림은 4장에서 이어 붙이기를 만든 뒤부터다.|같은 재료를 쓰는 기계와 차이가 있다.|같은 입력을 두 곳에서 쓰는 합치기를 얻는다.
@@ -1880,38 +1974,38 @@ negP|반대 증명|(P→⊥)→¬P|fun n => n`.split('\n').map(row=>row.split('|
 *세 갈래|P→Q→R→S;P→Q;P→R|P→S|세 홈이 모두 P에서 시작해요.|합치기를 두 번 써요.|fun f g h => t5_3 (t5_3 f g) h
 
 묶음|공동 조립실|묶기는 두 부품을 한 묶음으로 만들어요. 꺼내기로 다시 나눌 수 있어요.|묶고 꺼내 본다.|묶음 전체와 그 안의 부품을 구분한다.|묶음을 나누어 바꾼 뒤 다시 묶을 수 있다.
-+같이 납품|P;Q;@pq|P∧Q|∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 넣으세요.|묶기 기계를 쓰세요.|fun p q pair => pair p q|묶기
-+왼쪽만|P∧Q;@lp|P|묶음을 통째로 넣으면 왼쪽이 나와요.|왼쪽 꺼내기를 쓰세요.|fun m left => left m|왼쪽 꺼내기
-+오른쪽만|P∧Q;@rq|Q|이번에는 묶음의 오른쪽 부품을 꺼내세요.|오른쪽 꺼내기에 묶음을 통째로 넣어요.|fun m right => right m|오른쪽 꺼내기
-=묶음 뒤집기|P∧Q|Q∧P|한 묶음에서 두 부품을 꺼내 순서를 바꾸세요.|꺼낸 Q부터 묶기에 넣어요.|fun m => t6_1 (t6_3 m) (t6_2 m)
-=결론 두 개|P→Q;P→R|P→Q∧R|P를 넣으면 Q와 R이 함께 나와야 해요.|P→Q를 묶기에 이은 다음 합치기에 넣어요.|fun f g => t5_3 (t4_3 f t6_1) g
-=두 홈을 한 홈으로|P→Q→R|P∧Q→R|두 번 받는 기계를 묶음 하나 받는 기계로 바꾸세요.|왼쪽 꺼내기와 원본을 이은 기계와 오른쪽 꺼내기를 합쳐요.|fun f => t5_3 (t4_3 t6_2 f) t6_3
-!양쪽 모두 교체|P→R;Q→S;P∧Q|R∧S|두 부품을 꺼내 서로 다르게 가공한 뒤 다시 묶으세요.|꺼낸 P는 R로, Q는 S로 바꿔요.|fun f g m => t6_1 (f (t6_2 m)) (g (t6_3 m))
-*결론 나누기|P→Q∧R|(P→Q)∧(P→R)|묶음을 내는 기계 한 대를 두 대로 나눠 묶으세요.|원본에 두 꺼내기를 각각 이어요.|fun f => t6_1 (t4_3 f t6_2) (t4_3 f t6_3)
-*순서가 다른 묶음 홈|P∧Q→R|Q∧P→R|Q∧P 묶음을 받아도 R이 나오게 하세요.|묶음 뒤집기를 기계로 먼저 만들어요.|fun f => t4_3 (t5_3 (t4_3 t6_3 t6_1) t6_2) f
++같이 납품|P;Q|P∧Q|∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 넣으세요.|묶기에 P와 Q를 넣으세요.|fun p q => a_pq p q|
++왼쪽만|P∧Q|P|묶음을 통째로 넣으면 왼쪽이 나와요.|왼쪽 꺼내기를 쓰세요.|fun m => a_lp m|
++오른쪽만|P∧Q|Q|이번에는 묶음의 오른쪽 부품을 꺼내세요.|오른쪽 꺼내기에 묶음을 통째로 넣어요.|fun m => a_rq m|
+=묶음 뒤집기|P∧Q|Q∧P|한 묶음에서 두 부품을 꺼내 순서를 바꾸세요.|꺼낸 Q부터 묶기에 넣어요.|fun m => a_pq (a_rq m) (a_lp m)
+=결론 두 개|P→Q;P→R|P→Q∧R|P를 넣으면 Q와 R이 함께 나와야 해요.|P→Q를 묶기에 이은 다음 합치기에 넣어요.|fun f g => t5_3 (t4_3 f a_pq) g
+=두 홈을 한 홈으로|P→Q→R|P∧Q→R|두 번 받는 기계를 묶음 하나 받는 기계로 바꾸세요.|왼쪽 꺼내기와 원본을 이은 기계와 오른쪽 꺼내기를 합쳐요.|fun f => t5_3 (t4_3 a_lp f) a_rq
+!양쪽 모두 교체|P→R;Q→S;P∧Q|R∧S|두 부품을 꺼내 서로 다르게 가공한 뒤 다시 묶으세요.|꺼낸 P는 R로, Q는 S로 바꿔요.|fun f g m => a_pq (f (a_lp m)) (g (a_rq m))
+*결론 나누기|P→Q∧R|(P→Q)∧(P→R)|묶음을 내는 기계 한 대를 두 대로 나눠 묶으세요.|원본에 두 꺼내기를 각각 이어요.|fun f => a_pq (t4_3 f a_lp) (t4_3 f a_rq)
+*순서가 다른 묶음 홈|P∧Q→R|Q∧P→R|Q∧P 묶음을 받아도 R이 나오게 하세요.|묶음 뒤집기를 기계로 먼저 만들어요.|fun f => t4_3 (t5_3 (t4_3 a_rq a_pq) a_lp) f
 
 두 경우|봉투 분류소|봉투 안에 왼쪽과 오른쪽 중 적어도 하나가 있어요. 어느 쪽이 와도 같은 결과가 나게 해 보세요.|담기와 두 경우를 사용한다.|두 경우 모두 목적지가 같아야 한다.|두 길의 끝을 같게 만들 수 있다.
-+한쪽이면 충분해|P;@lor|P∨Q|∨는 둘 중 적어도 하나가 있다는 뜻이에요. P만 있어도 담을 수 있어요.|왼쪽 담기에 P를 넣어요.|fun p i => i p|왼쪽 담기
-+오른쪽이 확실해|Q;@ror|P∨Q|이번에는 Q를 오른쪽에 담으세요.|P는 없어도 돼요.|fun q i => i q|오른쪽 담기
-+어느 쪽이 와도|P∨Q;P→R;Q→R;@case|R|봉투를 먼저 넣고 양쪽에 쓸 기계를 한 대씩 넣으세요.|두 경우 모두 R이 나와요.|fun h f g c => c h f g|두 경우
-=같은 글자 둘|P∨P|P|어느 쪽이든 P라면 어떤 기계를 쓰면 될까요?|7-3에 봉투를 넣고 그대로 기계를 두 번 써 보세요.|fun h => t7_3 h ident ident
-=봉투 뒤집기|P∨Q|Q∨P|두 담기 기계도 한쪽을 처리하는 기계로 쓸 수 있어요.|두 경우의 각 홈에 담기 기계를 넣어요.|fun h => t7_3 h t7_2 t7_1
-=한쪽만 바꿔 담기|P∨Q;P→R|R∨Q|왼쪽에 든 P만 R로 바꿔 다시 봉투에 담으세요.|P→R을 왼쪽 담기에 이어요.|fun h f => t7_3 h (t4_3 f t7_1) t7_2
-!두 길의 종착점|P∨Q;P→R;Q→S;R→T;S→T|T|한쪽은 R, 다른 쪽은 S를 거쳐요. 양쪽 모두 T에 닿게 하세요.|두 길을 각각 이은 다음 7-3의 두 홈에 넣어요.|fun m f g h k => t7_3 m (t4_3 f h) (t4_3 g k)
-*봉투를 만드는 기계|S→P∨Q;P→R;Q→R;S|R|봉투부터 만들어야 해요.|S로 봉투를 만든 다음 7-3에 넣어요.|fun a f g s => t7_3 (a s) f g
-*봉투를 받는 기계|P→R;Q→R|P∨Q→R|봉투를 받으면 R을 내는 기계를 만드세요.|봉투가 마지막에 들어오도록 두 경우를 뒤집어요.|fun f g => t4_1 (t4_1 t7_3 f) g
++한쪽이면 충분해|P|P∨Q|∨는 둘 중 적어도 하나가 있다는 뜻이에요. P만 있어도 담을 수 있어요.|왼쪽 담기에 P를 넣어요.|fun p => a_lor p|
++오른쪽이 확실해|Q|P∨Q|이번에는 Q를 오른쪽에 담으세요.|P는 없어도 돼요.|fun q => a_ror q|
++어느 쪽이 와도|P∨Q;P→R;Q→R|R|봉투를 먼저 넣고 양쪽에 쓸 기계를 한 대씩 넣으세요.|두 경우 모두 R이 나와요.|fun h f g => a_case h f g|
+=같은 글자 둘|P∨P|P|어느 쪽이든 P라면 어떤 기계를 쓰면 될까요?|두 경우에 봉투를 넣고 그대로 기계를 두 번 써 보세요.|fun h => a_case h ident ident
+=봉투 뒤집기|P∨Q|Q∨P|두 담기 기계도 한쪽을 처리하는 기계로 쓸 수 있어요.|두 경우의 각 홈에 담기 기계를 넣어요.|fun h => a_case h a_ror a_lor
+=한쪽만 바꿔 담기|P∨Q;P→R|R∨Q|왼쪽에 든 P만 R로 바꿔 다시 봉투에 담으세요.|P→R을 왼쪽 담기에 이어요.|fun h f => a_case h (t4_3 f a_lor) a_ror
+!두 길의 종착점|P∨Q;P→R;Q→S;R→T;S→T|T|한쪽은 R, 다른 쪽은 S를 거쳐요. 양쪽 모두 T에 닿게 하세요.|두 길을 각각 이은 다음 두 경우의 두 홈에 넣어요.|fun m f g h k => a_case m (t4_3 f h) (t4_3 g k)
+*봉투를 만드는 기계|S→P∨Q;P→R;Q→R;S|R|봉투부터 만들어야 해요.|S로 봉투를 만든 다음 두 경우에 넣어요.|fun a f g s => a_case (a s) f g
+*봉투를 받는 기계|P→R;Q→R|P∨Q→R|봉투를 받으면 R을 내는 기계를 만드세요.|봉투가 마지막에 들어오도록 두 경우를 뒤집어요.|fun f g => t4_1 (t4_1 a_case f) g
 
 모순과 부정|최종 검사실|¬P는 P가 성립할 수 없다는 뜻이에요. P와 ¬P가 만나면 빨간 마름모 ⊥가 나와요.|마주 대기와 반대 증명을 쓴다.|¬와 ⊥를 구별한다.|두 길이 모두 막히면 모순이 남는다.
-+부딪치기|P;¬P;@contra|⊥|¬P는 P가 아니라는 뜻이에요. P와 만나면 빨간 마름모가 나와요.|마주 대기에 P와 ¬P를 차례로 넣어요.|fun p n c => c p n|마주 대기
-+모순에서 반대로|P→⊥;@negP|¬P|P를 넣으면 꼭 모순이 생겨요. 이 기계로 P가 불가능하다는 걸 보여 주세요.|기계 전체를 반대 증명 홈에 넣어요.|fun f n => n f|반대 증명
-+모순의 출구|P;¬P;@ex|Q|처음 두 부품은 함께 있을 수 없어요. 모순을 먼저 만드세요.|8-1로 빨간 마름모를 만드세요.|fun p n e => e (t8_1 p n)|무엇이든 꺼내기
-=막다른 길|P→Q;¬Q|P→⊥|P에서 출발해 모순에 이르는 기계를 만드세요.|마주 대기를 뒤집어 ¬Q를 먼저 넣어요.|fun f n => t4_3 f (t4_1 t8_1 n)
-=스스로 막히는 P|P→¬P|¬P|P를 넣을 때마다 그 반대가 나와요. P가 불가능함을 보이세요.|합치기로 마주 대기와 주어진 기계를 합쳐요.|fun f => t8_2 (t5_3 t8_1 f)
-=대우의 발견|P→Q|¬Q→¬P|P라면 Q가 돼요. Q가 불가능할 때 P도 불가능함을 보이세요.|P→Q를 마주 대기에 이은 다음 뒤집어요.|fun f => t4_3 (t4_1 (t4_3 f t8_1)) t8_2|대우
-=남는 쪽|P∨Q;¬P|Q|한쪽은 불가능하고 다른 쪽은 그대로 쓰면 돼요.|무엇이든 꺼내기에 ¬P를 먼저 넣어요.|fun m n => t7_3 m (t4_1 t8_3 n) ident
-!어느 쪽도 안 돼|¬P;¬Q;P∨Q|⊥|두 경우가 모두 막혀 있어요.|마주 대기를 뒤집어 ¬P와 ¬Q를 각각 넣어요.|fun n m h => t7_3 h (t4_1 t8_1 n) (t4_1 t8_1 m)
-*둘 다 아니다|¬(P∨Q)|¬P∧¬Q|봉투에 둘 다 없을 수밖에 없어요.|담기 기계를 막다른 길에 이어요.|fun n => t6_1 (t8_2 (t4_3 t7_1 (t4_1 t8_1 n))) (t8_2 (t4_3 t7_2 (t4_1 t8_1 n)))
-*부딪치는 두 갈래|P→Q;P→¬Q|¬P|P에서 Q와 ¬Q가 함께 나와요.|P→Q를 마주 대기에 이은 다음 합치기에 넣어요.|fun f g => t8_2 (t5_3 (t4_3 f t8_1) g)`.split('\n\n').map((s,i)=>{
++부딪치기|P;¬P|⊥|¬P는 P가 아니라는 뜻이에요. P와 만나면 빨간 마름모가 나와요.|마주 대기에 P와 ¬P를 차례로 넣어요.|fun p n => a_contra p n|
++모순에서 반대로|P→⊥|¬P|P를 넣으면 꼭 모순이 생겨요. 이 기계로 P가 불가능하다는 걸 보여 주세요.|기계 전체를 반대 증명 홈에 넣어요.|fun f => a_neg f|
++모순의 출구|P;¬P|Q|처음 두 부품은 함께 있을 수 없어요. 모순을 먼저 만드세요.|마주 대기로 빨간 마름모를 만든 다음 모순에서 꺼내기에 넣으세요.|fun p n => a_ex (a_contra p n)|무엇이든 꺼내기
+=막다른 길|P→Q;¬Q|P→⊥|P에서 출발해 모순에 이르는 기계를 만드세요.|마주 대기를 뒤집어 ¬Q를 먼저 넣어요.|fun f n => t4_3 f (t4_1 a_contra n)
+=스스로 막히는 P|P→¬P|¬P|P를 넣을 때마다 그 반대가 나와요. P가 불가능함을 보이세요.|합치기로 마주 대기와 주어진 기계를 합쳐요.|fun f => a_neg (t5_3 a_contra f)
+=대우의 발견|P→Q|¬Q→¬P|P라면 Q가 돼요. Q가 불가능할 때 P도 불가능함을 보이세요.|P→Q를 마주 대기에 이은 다음 뒤집어요.|fun f => t4_3 (t4_1 (t4_3 f a_contra)) a_neg|대우
+=남는 쪽|P∨Q;¬P|Q|한쪽은 불가능하고 다른 쪽은 그대로 쓰면 돼요.|무엇이든 꺼내기에 ¬P를 먼저 넣어요.|fun m n => a_case m (t4_1 t8_3 n) ident
+!어느 쪽도 안 돼|¬P;¬Q;P∨Q|⊥|두 경우가 모두 막혀 있어요.|마주 대기를 뒤집어 ¬P와 ¬Q를 각각 넣어요.|fun n m h => a_case h (t4_1 a_contra n) (t4_1 a_contra m)
+*둘 다 아니다|¬(P∨Q)|¬P∧¬Q|봉투에 둘 다 없을 수밖에 없어요.|담기 기계를 막다른 길에 이어요.|fun n => a_pq (a_neg (t4_3 a_lor (t4_1 a_contra n))) (a_neg (t4_3 a_ror (t4_1 a_contra n)))
+*부딪치는 두 갈래|P→Q;P→¬Q|¬P|P에서 Q와 ¬Q가 함께 나와요.|P→Q를 마주 대기에 이은 다음 합치기에 넣어요.|fun f g => a_neg (t5_3 (t4_3 f a_contra) g)`.split('\n\n').map((s,i)=>{
     const [head,...lines]=s.split('\n');
     const [topic,title,concept,setup,feedback,reward]=head.split('|');
     let main=0,bonus=0;
@@ -1919,22 +2013,25 @@ negP|반대 증명|(P→⊥)→¬P|fun n => n`.split('\n').map(row=>row.split('|
       const [name,parts,goal,aim,hint,sample,thm]=row.slice(1).split('|');
       const phase={'+':'학습','=':'응용','!':'보스','*':'보너스'}[row[0]];
       const at=(i+1)+'-'+(row[0]==='*'?'B'+(++bonus):++main);
-      const items=parts?parts.split(';').map(id=>id[0]==='@'?{op:id.slice(1),...tools[id.slice(1)]}:{type:id}):[];
-      return {name,at,origin:origin[at],ch:i+1,phase,goal,aim,hint,sample,thm:thm||'',join:thm==='이어 붙이기',items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
+      const items=parts?parts.split(';').map(type=>({type})):[];
+      return {name,at,origin:origin[at],saveId:saveId[at],ch:i+1,phase,goal,aim,hint,sample,thm:thm||'',join:thm==='이어 붙이기',items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
     });
     return {ch:i+1,topic,title,concept,setup,feedback,reward,levels};
   });
   const levels=chapters.flatMap(c=>c.levels);
+  const orderOf=at=>levels.findIndex(l=>l.at===at);
   // 2-1부터 기본 부품과 앞서 등록한 정리를 함께 꺼내 쓴다. 1장 보너스도 그 전이다.
   const reuseFrom=levels.findIndex(l=>l.at==='2-1');
   for(const [order,l] of levels.entries()){
     l.order=order;
     l.reuseOpen=reuseFrom>=0&&order>=reuseFrom;
+    l.basics=basics.filter(a=>orderOf(a.at)<=order);
+    l.intro=basics.filter(a=>a.at===l.at);
     l.sources=[...new Set(Array.from(l.sample.matchAll(/\bt(\d+)_([B]?\d+)\b/g),m=>m[1]+'-'+m[2]))];
     l.premises=l.items.filter(x=>!x.op).map(x=>x.type);
     l.law=l.premises.map(x=>x.includes('→')?'('+x+')':x).concat(l.goal).join('→');
   }
-  return {chapters,tools,levels};
+  return {chapters,basics,levels};
 })();
 if(typeof module!=='undefined')module.exports=curriculum;
 
@@ -1977,6 +2074,8 @@ function natural(H){
         if(source.thm&&source.order<level.order)laws.set(source.at,theorem(source));
       }
     }
+    // 기본 부품(공리)은 처음 주는 판부터 늘 쓴다. 그대로 기계처럼 빗금 무늬다.
+    const basics=new Map((level.basics||[]).map(a=>[a.id,H.generalize([read(a.type)])[0]]));
     const nodes=new WeakMap();
     // 맞물림의 기준은 이어 붙이기 판의 정리다.
     const pivot=laws.get(earned.find(s=>s.join&&s.thm&&s.order<level.order)?.at);
@@ -1989,6 +2088,7 @@ function natural(H){
       if(op==='fact'&&Number.isInteger(i))f=facts[i];
       if(op==='ident'&&level.reuseOpen)f=identity;
       if(op==='theorem')f=laws.get(i);
+      if(op==='axiom')f=basics.get(i);
       if(op==='app'||op==='join'){
         const x=check(a),y=check(b);
         if(x&&y){
@@ -2000,7 +2100,7 @@ function natural(H){
       Object.freeze(term);nodes.set(term,r);
       return r;
     }
-    const fact=i=>({op:'fact',i}),law=i=>({op:'theorem',i});
+    const fact=i=>({op:'fact',i}),law=i=>({op:'theorem',i}),axiom=i=>({op:'axiom',i});
     const ident=level.reuseOpen?{op:'ident'}:null;
     const apply=(a,b)=>({op:'app',a,b}),join=(a,b)=>({op:'join',a,b});
     function accepts(term){
@@ -2012,6 +2112,7 @@ function natural(H){
     const env=new Map();
     if(ident)env.set('ident',ident);
     for(const at of laws.keys())env.set(name(at),law(at));
+    for(const id of basics.keys())env.set('a_'+id,axiom(id));
     const expect=value=>{if(tokens.shift()!==value)throw Error('예상 기호 '+value+' / '+level.at)};
     // 시작 재료가 없는 주문은 기본 부품 자체가 하나의 완전한 증명이다.
     if(facts.length){
@@ -2039,7 +2140,7 @@ function natural(H){
     }
     const example=parse();
     if(tokens.length||!accepts(example))throw Error('참고 풀이 불일치 '+level.at);
-    return {facts,goal,laws,ident,law,fact,apply,join,composition,check,accepts,example,steps};
+    return {facts,goal,laws,basics,ident,law,axiom,fact,apply,join,composition,check,accepts,example,steps};
   }
   return {read,eq,rules,theorem,identity,name};
 }
@@ -2056,7 +2157,8 @@ document.documentElement.classList.toggle('logic',newCourse);
 // 논리 편은 1-1부터 시작한다. 예전 33판을 로컬에서 열 때만 1-10까지 기본 완료다.
 const progress = (() => {
   const KEY = newCourse ? 'qed-laws-progress-v1' : 'qed-axiom-progress', VERSION = 1;
-  const idOf = l => (l.origin || l.at) + '|' + l.facts.join(',') + '|' + l.goal;
+  // 도구를 기본 부품으로 바꾼 판은 course.js의 saveId로 예전 기록을 그대로 읽는다.
+  const idOf = l => l.saveId || (l.origin || l.at) + '|' + l.facts.join(',') + '|' + l.goal;
   const ids = LEVELS.map(idOf);
   const seedEnd = newCourse ? -1 : LEVELS.findIndex(l => l.at === '1-10');
   function read() {
@@ -3977,11 +4079,26 @@ function ndBegin(i,review=false){
   document.documentElement.classList.toggle('learning',learning);
   const earlier=LEVELS.slice(0,i).filter(ndDone);
   nd=ND.rules(level,earlier,level.ch>4);
+  // 새 기본 부품은 처음 여는 판에서 소개 창으로 보여 준다. 다시 하기와 복습에서는 띄우지 않는다.
+  if(!review&&!ndDone(level)&&level.intro.length)setTimeout(()=>{if(L===i&&!won&&!$('veil'))ndIntro(level);},0);
+}
+function ndIntro(level){
+  clearCoach();
+  const a=level.intro[0],f=nd.basics.get(a.id);
+  const v=veil('<h3>새 기본 부품</h3><div class="show">'+showBlock({f,area:'identity',tag:a.label})+'</div>'+
+    '<p><b>'+a.label+'</b>　'+a.what+'</p><p class="small">지금 부품을 아무리 조립해도 이 기계는 만들 수 없어요. 그래서 기본 부품으로 더해요.</p>'+
+    '<div class="ndButtons"><button class="btn" id="introOk">확인</button></div>');
+  const close=()=>{v.remove();scheduleCoach();};
+  v.querySelector('#introOk').onclick=close;
+  v.onkeydown=e=>{if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();close();}};
+  v.querySelector('#introOk').focus({preventScroll:true});
 }
 function ndLibrary(i){
   const l=LEVELS[i];
-  const pieces=l.items.map((t,j)=>({f:nd.facts[j],id:'p:'+j,area:t.op?'special':'facts',proof:nd.fact(j),tag:t.label}));
+  const pieces=l.items.map((t,j)=>({f:nd.facts[j],id:'p:'+j,area:'facts',proof:nd.fact(j)}));
   if(nd.ident)pieces.push({id:'a:I',f:ND.identity,tag:'그대로 기계',area:'identity',proof:nd.ident});
+  // 기본 부품은 그대로 기계 옆에 처음 준 차례대로 둔다.
+  for(const a of l.basics)pieces.push({id:'a:'+a.id,f:nd.basics.get(a.id),tag:a.label,area:'identity',proof:nd.axiom(a.id)});
   for(const source of LEVELS.slice(0,i)){
     const f=nd.laws.get(source.at);
     if(!f)continue;
@@ -3995,8 +4112,8 @@ function ndLibrary(i){
 function ndFirst(){
   if(learning)return 'a:I';
   return ({'1-2':'p:1','1-4':'p:2','1-5':'p:1','2-2':'p:0','2-3':'p:0','2-4':'p:0',
-    '3-2':'t:3-1','3-4':'t:3-1','4-1':'p:0','4-2':'t:4-1','4-3':'p:0','5-1':'p:0','5-4':'t:5-3',
-    '6-1':'p:2','6-2':'p:1','6-3':'p:1','7-1':'p:1','7-2':'p:1','7-3':'p:3','8-1':'p:2','8-2':'p:1','8-3':'t:8-1'})[ndLevel().at]||null;
+    '3-1':'a:pack','3-3':'a:pack','4-1':'p:0','4-2':'t:4-1','4-3':'p:0','5-1':'p:0','5-4':'t:5-3',
+    '6-1':'a:pq','6-2':'a:lp','6-3':'a:rq','7-1':'a:lor','7-2':'a:ror','7-3':'a:case','8-1':'a:contra','8-2':'a:neg','8-3':'a:contra'})[ndLevel().at]||null;
 }
 function ndHeader(l){
   scheduleCoach();
@@ -4025,7 +4142,7 @@ function ndShelf(){
   const box=([label,items])=>'<div class="grpbox"><div class="ghead"><h2>'+label+'</h2></div><div class="irow">'+
     items.map(b=>blockHtml(b,'inv')).join('')+'</div></div>';
   const part=(kind,title,list)=>'<section class="stockPart '+kind+'"><h3 class="stockTitle">'+title+'</h3>'+list.map(box).join('')+'</section>';
-  const now=filled([['시작 부품',inv.filter(b=>b.area==='facts')],['도구',inv.filter(b=>b.area==='special')]]);
+  const now=filled([['시작 부품',inv.filter(b=>b.area==='facts')]]);
   const keep=filled([['기본 부품',inv.filter(b=>b.area==='identity')],...chapters.map(ch=>[ch+'장 정리',owned.filter(t=>t.ch===ch)])]);
   const html=bookChapter?filled([['증명한 정리',owned.filter(t=>t.ch===bookChapter)]]).map(box).join(''):
     now.length&&keep.length?part('now','이번 판에만',now)+part('keep','계속 쓰는 부품',keep):[...now,...keep].map(box).join('');
@@ -4053,7 +4170,6 @@ function ndInstruction(){
     '1-5':'쓴 부품도 다시 집을 수 있어요.',
     '2-2':'이번엔 보라색 기계 한 대를 통째로 끌어 보세요.',
     '2-3':'그대로 기계 한 대로 두 종류의 홈을 채워 보세요.',
-    '3-1':'P만 납품하세요. Q를 안 써도 주문을 완성할 수 있어요.',
     '5-1':'두 기계의 양끝을 맞물려 보세요. 홈 안에 놓으면 입력이 돼요.'
   })[l.at]||l.aim;
 }
@@ -4066,7 +4182,7 @@ function ndResult(b,same){
     else say(prefix+(b.f.k==='i'&&opt.bench?'완성한 기계를 검사대에 놓으세요.':'목표의 점선에 놓으세요.'),'ok');
     if(ndLevel().ch<=2){glow($('goal'));glow(elOf(b.bid));}
   }else if(ndLevel().at==='2-3'&&ND.eq(b.f,ND.read('((Q→R)→Q→R)→S')))say('이번엔 Q→R 기계를 그대로 돌려주는 기계가 필요해요. 보라색 기계를 다시 써 보세요.','ok');
-  else if(ndLevel().at==='3-3'&&ND.eq(b.f,H.parse('A>Q')))say('무엇을 받아도 Q가 나오는 기계예요. 이 기계를 남은 홈에 넣어 보세요.','ok');
+  else if(ndLevel().at==='3-2'&&ND.eq(b.f,H.parse('A>Q')))say('무엇을 받아도 Q가 나오는 기계예요. 이 기계를 남은 홈에 넣어 보세요.','ok');
   else say(prefix+(b.f.k==='i'?'새 기계의 왼쪽 홈을 확인하세요.':'나온 부품도 다시 쓸 수 있어요.'),'ok');
 }
 function ndGuide(){
@@ -4207,8 +4323,7 @@ function ndWin(){
     '1-7':'Q를 만들려면 이미 S가 필요했어요. T를 거쳐 R을 만드는 길을 찾았네요!',
     '2-1':'P를 넣으면 P가, Q를 넣으면 Q가 나와요. 다음에는 이 기계를 다른 기계에 넣어 볼 거예요.',
     '2-2':'보라색 기계가 P를 받아 P를 주는 자리에 꼭 맞았어요.',
-    '3-2':'먼저 넣은 Q를 담아 뒀다가 P를 받으면 꺼내 주는 기계예요.',
-    '3-1':'첫째를 돌려주고 둘째는 쓰지 않았어요. 이 조립법이 포장이에요.',
+    '3-1':'먼저 넣은 Q를 담아 뒀다가 P를 받으면 꺼내 주는 기계예요.',
     '4-1':'두 번째 자리를 먼저 채울 수 있는 뒤집기를 얻었어요.',
     '4-3':'5장부터 두 기계의 끝을 맞물려 한 대로 만들 수 있어요.',
     '5-3':'같은 부품을 두 곳에 쓰는 합치기를 얻었어요.',
@@ -4475,10 +4590,9 @@ const lessonNotes={
   '2-2':['P를 받아 P를 내는 기계가 들어갈 홈이에요.'],
   '2-3':['보라색 기계를 첫 홈에 넣어요.','이번엔 Q→R 기계가 필요해요. 같은 보라색 기계를 다시 써 보세요.'],
   '2-4':['보라색 기계를 첫 홈에 넣어요.'],
-  '3-1':['주문은 P 하나예요. Q는 남겨 두세요.'],
-  '3-2':['Q를 넣어 두면 나중에 꺼내 주는 기계가 나와요.'],
-  '3-3':['Q를 포장하세요.','방금 만든 기계를 통째로 이 홈에 넣어요.'],
-  '3-4':['기계를 통째로 포장에 넣어요.'],
+  '3-1':['Q를 넣어 두면 나중에 꺼내 주는 기계가 나와요.'],
+  '3-2':['Q를 포장하세요.','방금 만든 기계를 통째로 이 홈에 넣어요.'],
+  '3-3':['기계를 통째로 포장에 넣어요.'],
   '4-1':['받은 순서와 달라도 돼요. 기계가 기다리는 P부터 넣어요.','남은 홈에 Q를 넣어요.'],
   '4-2':['두 개를 받는 기계를 뒤집기에 넣으세요.','이제 두 번째 재료인 Q부터 넣을 수 있어요.'],
   '4-3':['P를 첫 기계에 넣어 Q를 만들어요.','방금 만든 Q를 다음 기계에 넣어요.'],
@@ -4525,7 +4639,7 @@ function lessonCue(action){
   if(kind==='deliver'){
     const drop=$('goal').querySelector('.bay,.gpanel');
     let text=item.f.k==='i'?(opt.bench?'기계 전체를 검사대에 놓으세요.':'기계 전체를 목표에 놓으세요.'):'나온 부품을 같은 모양의 점선 칸에 놓아요.';
-    if(at==='1-1'||at==='3-1')text=notes[0];
+    if(at==='1-1')text=notes[0];
     if(at==='1-2')text='오른쪽에서 나온 Q를 점선 Q에 놓아요.';
     if(learning)text=opt.bench?'양쪽 빗금이 같으면 넣은 게 그대로 나와요. 이 기계를 ‘기계 놓기’로 끌어 보세요.':'같은 빗금은 같은 부품이에요. 이 기계를 목표에 놓으세요.';
     return {pick,drop,anchor:pick,text};
