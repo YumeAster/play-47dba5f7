@@ -620,6 +620,7 @@
     white-space:nowrap;padding-top:12px;background:linear-gradient(currentColor 0 0) top center / 2px 8px no-repeat}
   .lessonPair>.blk>.row>.ins::after{content:"넣는 곳";color:#165e57}
   .lessonPair>.blk>.row>.outp::after{content:"나오는 곳";color:#915009}
+  #canvas:has(>.joinView,>.mergeFlight)>.blk>.row>:is(.ins,.outp)::after{display:none}
   .goal.hint .gpanel{outline-style:dashed;outline-width:3px}
   .box .btn{cursor:pointer}
   /* 맞물리는 두 법칙과 놓기 전 결과 */
@@ -778,7 +779,7 @@
 #lawNav{grid-row:4;display:flex;align-items:center;justify-content:center;gap:7px;background:#e4eee9;padding:5px 10px;border-top:1px solid #bed2c9}
 #lawNav button,#lawNav select{border:1px solid #bfd2ca;border-radius:6px;background:#f8fbf7;color:#355c54;font:750 13px var(--face);padding:5px 13px;min-height:33px;cursor:pointer}
 #lawNav button[aria-pressed=true]{background:#125f54;color:white;border-color:#125f54}
-#lawNav select{width:74px;padding-inline:7px}
+#lawNav select{width:auto;min-width:74px;max-width:100%;padding-inline:7px}
 .logic .blk.identity{--alloy:#745084;--lip:#4a345d}
 .logic .blk.thms{--alloy:#25677e;--lip:#144253}
 .logic .blk.special{--alloy:#416958;--lip:#254a38}
@@ -823,6 +824,8 @@
 .logic .hole>.tok.objTok:not(.sm)>.ob{font-size:1.12em}
 .logic .blk.plain>.tok.objTok{font-size:calc(46px * var(--u))!important}
 .logic .bv{font-style:italic;font-weight:600;padding-inline:.03em}
+/* 집합 편: 집합 글자는 빈칸 글자와 구별되게 기울여 쓴다. */
+.logic .set{font-style:italic;font-weight:600;padding-inline:.04em}
 /* 공장 지도. 노선은 판 버튼과 같은 세 칸 격자에 맞춘다. */
 .logic .box.ndBook{
   --rail:#c2d2cb;--station:#135d56;--mapPaper:#f8f8ef;
@@ -847,7 +850,7 @@
 .ndBook #close{display:grid;place-items:center;border-radius:6px;width:34px;height:34px;background:#27514b;border:1px solid #66877f}
 .ndBook #close:hover{background:#38675f}
 .ndMap{display:grid;grid-template-columns:211px minmax(0,1fr)}
-.ndTabs{display:grid;grid-template-rows:repeat(11,1fr);background:#e2ebe3;border-right:1px solid #bdcfc5;padding:9px;gap:4px}
+.ndTabs{display:grid;grid-template-rows:auto repeat(var(--tabs,11),1fr);background:#e2ebe3;border-right:1px solid #bdcfc5;padding:9px;gap:4px}
 .ndBook .ndTab{min-height:43px;padding:5px 8px;gap:6px;border:1px solid transparent;
   color:#395c56;border-radius:6px;background:transparent;font-size:14px;text-align:left;white-space:nowrap}
 .ndTab>svg{width:18px;height:18px}
@@ -855,6 +858,10 @@
 .ndTab small{margin-left:auto;font-size:12px;font-weight:700}
 .ndTab small svg{display:block;width:16px;height:16px;stroke-width:3}
 .ndTab:hover{background:#f4f6ee}
+/* 논리 편과 집합 편 전환. 장 목록 위에 두 칸으로 둔다. */
+.ndBooks{display:grid;grid-template-columns:1fr 1fr;gap:4px;grid-column:1/-1;margin-bottom:3px}
+.ndBook .ndBooks button{min-height:32px;border-radius:6px;border:1px solid #bdcfc5;background:#f4f6ee;color:#395c56;font-size:13px;white-space:nowrap}
+.ndBook .ndBooks [aria-pressed=true]{background:#155d54;color:#fff;border-color:#0b463f}
 .ndBook .ndTab[aria-pressed=true]{background:#155d54;color:white;box-shadow:0 2px #0b463f}
 .ndTab[aria-pressed=true] b,.ndTab[aria-pressed=true]>svg{color:#ffda81}
 .ndBook #ndList{min-width:0;padding:15px 18px}
@@ -972,7 +979,7 @@
 }
 
 /* 조작 안내는 실제 부품을 가리키고 드래그는 아래의 부품으로 전달한다. */
-#coach{
+#coach,#tour{
   --paper-note:#fff4c9;--note-edge:#d49a35;
   position:fixed;z-index:39;isolation:isolate;pointer-events:none;
   width:max-content;max-width:min(303px,calc(100vw - 20px));box-sizing:border-box;
@@ -981,10 +988,32 @@
   font:750 15px/1.48 var(--face);word-break:keep-all;text-wrap:balance;
   box-shadow:0 3px 0 #a7792730,0 7px 12px #122c2110
 }
-#coach::after{content:'';position:absolute;z-index:-1;left:var(--arrowX);bottom:-7px;
+#coach::after,#tour::after{content:'';position:absolute;z-index:-1;left:var(--arrowX);bottom:-7px;
   width:12px;height:12px;background:var(--paper-note);border-bottom:1.5px solid var(--note-edge);
   border-right:1.5px solid var(--note-edge);transform:translateX(-50%) rotate(45deg)}
-#coach.below::after{top:-7px;bottom:auto;transform:translateX(-50%) rotate(-135deg)}
+#coach.below::after,#tour.below::after{top:-7px;bottom:auto;transform:translateX(-50%) rotate(-135deg)}
+/* 새 기본 부품 안내(natural-ui.js ndTour). 가리킨 곳만 밝히고 나머지는 덮어 조작을 막는다. 날아가는 시연 부품(.flyer)은 그 위로 지나간다. */
+#tourShade{position:fixed;inset:0;z-index:50}
+#tourSpot{position:fixed;z-index:51;pointer-events:none;border-radius:10px;box-shadow:0 0 0 200vmax #04101a9e;outline:3px solid #ffbe4d;
+  transition:left .25s,top .25s,width .25s,height .25s}
+#tour{z-index:52;pointer-events:auto;max-width:min(330px,calc(100vw - 20px));text-align:left;text-wrap:pretty;transition:left .25s,top .25s}
+#tour.alone::after{display:none}
+#tour p{margin:0}
+#tour .tourFoot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px}
+#tour .tourFoot span{font-size:12px;opacity:.72}
+#tour .btn{min-width:84px;padding:7px 14px;font-size:14px}
+#tour.withLife{max-width:min(360px,calc(100vw - 20px))}
+/* 생활 예시 칸(natural-ui.js lifeHtml). 안내 말풍선과 기본 부품 소개 창에 함께 쓴다. 글자 칸은 부품의 금색 테두리를 따른다. */
+.life{margin:10px 0 0;padding:9px 11px 10px;border-radius:8px;background:#00000024;box-shadow:inset 0 0 0 1px #ffffff26;text-align:left}
+.life .lifeHead{margin-bottom:7px;font-size:12px;font-weight:800;letter-spacing:.02em;color:#c9741f}
+.life ul{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:5px 9px;margin:0 0 7px;padding:0;list-style:none}
+.life li{display:contents;font-size:13.5px;line-height:1.3}
+.life li span{font-size:13.5px;line-height:1.3}
+.life li b{justify-self:start;min-width:26px;height:24px;padding:0 6px;display:inline-grid;place-items:center;box-sizing:border-box;
+  border:2px solid #d8a548;border-radius:4px;font-size:13px;font-weight:800;color:#d8a548;white-space:nowrap}
+.life p{margin:0;font-size:13.5px;line-height:1.5;text-wrap:pretty}
+.veil .box .life{margin:12px auto 4px;max-width:360px}
+.life li b.bot{border-color:#e0524f;color:#e0524f}
 .logic .blk.coachPick:not(.inhand),.logic .blk.coachPick.inhand{opacity:1;filter:drop-shadow(0 2px 3px #ac641b44)}
 .logic .blk.coachPick.plain>.tok{outline:3px solid #c37519;outline-offset:4px}
 .logic .blk.coachPick.mach{--edge:#b9701a}
@@ -1366,7 +1395,13 @@
 .room #opts button.on{background:var(--room-key);color:#b6fff1;border-color:#438d96}
 .room #opts button.on::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--room-key)}
 .room #opts button:hover{border-color:var(--room-beam)}
-.room #coach{--paper-note:#0d2933;--note-edge:#6ceadd;color:#e3fffb;border-radius:4px;box-shadow:0 5px 16px #06151a80}
+.room #tourSpot{outline-color:var(--room-signal)}
+.room .life{background:#091a24;box-shadow:inset 0 0 0 1px #2c5060}
+.room .life .lifeHead{color:var(--room-signal-soft)}
+.room .life li b{border-color:var(--room-gold);color:var(--room-gold);background:#1b1608}
+.room .life li b.bot{border-color:#ff5a5f;color:#ff7a7e;background:#2a0f14}
+.room .veil .box .life p,.room .life p,.room .life li{color:var(--room-text)}
+.room #coach,.room #tour{--paper-note:#0d2933;--note-edge:#6ceadd;color:#e3fffb;border-radius:4px;box-shadow:0 5px 16px #06151a80}
 
 /* 03 색상. 부품은 옆면 없이 단색 면과 닫힌 윤곽으로 그린다. */
 .room .blk{--socket:var(--well-face);--socket-ink:var(--well-ink);--recess:inset 0 0 0 2px #55c4e7}
@@ -1461,6 +1496,7 @@
  background:var(--part-face);color:var(--part-ink);box-shadow:inset 0 0 0 2px var(--part-rim)
 }
 .room .blk.plain.coachPick>.tok{outline-color:var(--room-signal)}
+.room .blk.plain.hint>.tok{outline:3px solid var(--room-signal);outline-offset:3px}
 .room .blk.coachPick.mach{--edge:var(--room-signal)}
 .room .blk .hole.coachDrop:not(.full,.morphing){color:#fff;background:var(--well-face);box-shadow:inset 0 0 0 3px var(--room-signal)}
 .room .blk.mach.coachDrop>.row>.outp{outline:3px solid var(--room-signal);outline-offset:3px}
@@ -1577,6 +1613,8 @@
 .room .ndBook .ndTab:not([aria-pressed=true]) :is(b,svg),.room .ndBook h4 small{color:var(--room-gold)}
 .room .ndBook .ndTab[aria-pressed=true],.room .ndBook .mapNext,.room .ndTabs .ndTab[aria-pressed=true],.room .mapFooter .mapNext{background:var(--room-key);color:#fff;border-color:var(--room-line)}
 .room .ndBook .ndTab[aria-pressed=true]{border-left:3px solid #79e6c7}
+.room .ndBook .ndBooks button{background:#173240;color:var(--room-text);border-color:var(--room-line);border-radius:4px}
+.room .ndBook .ndBooks [aria-pressed=true]{background:var(--room-key);color:#fff;box-shadow:inset 0 -3px var(--room-signal)}
 .room .ndBook .ndTab:hover,.room .lessonRows button:enabled:hover,.room .lessonRows summary:hover{background:#1b4b61;color:white}
 .room .ndBook .ndTab,.room .ndBook .stationFace,.room .ndBook .mapNext,.room .box .btn,.room .lessonRows{border-radius:4px}
 .room .ndBook .open .stationFace{background:#ffca76;color:#312510;box-shadow:0 0 0 2px #173240,0 0 0 4px #eeae61}
@@ -1639,7 +1677,7 @@
       <button class="tool" id="hint" title="힌트">?</button>
     </div>
   </header>
-  <div id="tipbar"><button id="joinBadge" hidden>법칙 합성</button><div id="tip" role="status"></div></div>
+  <div id="tipbar"><button id="joinBadge" hidden>이어 붙이기</button><div id="tip" role="status"></div></div>
   <div class="stage">
     <div class="boardbox">
       <div id="wrap"><div id="canvas"></div></div>
@@ -1863,6 +1901,9 @@ const H = (() => {
       if (pending) return undefined;
       return count(node, u => u.k === 'o' && u.n === '*') ? null : T0;
     }
+    // 묶을 점선 대상이 마디 밖에도 있으면 빈칸이 나중에 무엇으로 채워져도 묶을 수 없다. 기다리지 않고 거절한다.
+    const star = u => u.k === 'o' && u.n === '*';
+    if (node.op === 'gen' && count(A, star) && outside(STAR)) return null;
     eachVar(A, v => { if (!v.o && outside(v.n)) pending = true; });
     if (pending) return undefined;
     let same;
@@ -1882,8 +1923,11 @@ const H = (() => {
         same = free.map(n => u => u.k === 'v' && u.n === n);
       }
     }
-    const n = same.length;
-    eachVar(A, (v, k) => { if (!v.o && !map[v.n]) map[v.n] = freshVar(v, Math.max(v.d || 0, k) + Math.max(n, 1)); });
+    const picked = same.length;
+    eachVar(A, (v, k) => { if (!v.o && !map[v.n]) map[v.n] = freshVar(v, Math.max(v.d || 0, k) + Math.max(picked, 1)); });
+    // 집합 편: 점선 대상도 대상 빈칸도 없는 빗금 부품(그대로 기계 등)은 어느 식을 넣어도 맞는다.
+    // 그래서 빗금이 x를 품을 수 있게 바꾸고 한 번 묶는다. ∀x(□x→□x)가 되어 ∀x(x∈A→x∈A)에 맞는다.
+    const n = picked || (node.op === 'gen' && Object.keys(map).length ? 1 : 0);
     if (!n || (node.op === 'hide' && !count(A, same[0]) && !Object.keys(map).length)) return null;
     let r = abstract(replaceVars(A, map), same, n);
     for (let i = 0; i < n; i++) r = group(node.op === 'hide' ? '∃' : '∀', r);
@@ -1928,6 +1972,17 @@ const H = (() => {
     return h;
   }
   const hasEval = f => (f.k === 'm' ? hasEval(f.t) : f.k === 'i' ? hasEval(f.a) || hasEval(f.b) : f.k === 'c' && (!!EVAL[f.op] || f.parts.some(hasEval)));
+  /**
+   * 홈과 넣은 부품에 있던 계산 마디는 홈에 맞추면서 사라진다. 그 마디를 나온 식과 함께 다시 푼다.
+   * 기다리던 모두로 묶기가 홈에 맞으면서 점선 대상이 나온 기계의 입력으로 빠져나가면(모두로 묶기 뒤에 포함 접기를 이은 기계 등)
+   * 고유 대상 조건을 어긴 것이라 받지 않는다. 예에서 쓰기의 결과가 점선 대상을 품게 되는 경우도 같다.
+   */
+  function settled(list, out, s) {
+    const nodes = [];
+    const pick = g => { if (g.k === 'm') pick(g.t); else if (g.k === 'i') { pick(g.a); pick(g.b); } else if (g.k === 'c') { if (EVAL[g.op]) nodes.push(subst(g, s, false)); else g.parts.forEach(pick); } };
+    list.forEach(pick);
+    return !nodes.length || normalize(group('∧', ...nodes, out)) !== null;
+  }
 
   /** 규칙: ‘X이면 Y’의 앞부분에 Z를 놓는다. 되면 {f: 새 카드, shown: 채운 자리를 표시한 새 카드, fills: [[글자, 채운 식]]}. */
   function detach(major, minor) {
@@ -1936,7 +1991,7 @@ const H = (() => {
     const s = unify(M.a, N, {});
     if (!s) return null;
     const out = normalize(subst(M.b, s, true));
-    if (!out) return null;
+    if (!out || !settled([M.a, N], out, s)) return null;
     const shown = canon(out);
     const whole = canon({ k: 'i', a: subst(M.a, s, true), b: out });
     const fills = vars(major).map(n => [n, canon(subst({ k: 'v', n: n + '1' }, s))]).filter(([n, t]) => !(t.k === 'v'));
@@ -1945,10 +2000,11 @@ const H = (() => {
   /** 규칙 카드(앞 판의 결과): 칸마다 카드를 하나씩 넣으면 결과가 나온다. 앞 칸까지만 넣었을 때도 맞는지 볼 수 있다. */
   function useRule(rule, cards) {
     let s = {};
-    for (let i = 0; i < cards.length; i++) { s = unify(rename(rule.ins[i], 'r'), rename(cards[i], 'c' + i), s); if (!s) return null; }
+    const used = [];
+    for (let i = 0; i < cards.length; i++) { const a = rename(rule.ins[i], 'r'), b = rename(cards[i], 'c' + i); used.push(a, b); s = unify(a, b, s); if (!s) return null; }
     if (cards.length < rule.ins.length) return { partial: true };
     const out = normalize(subst(rename(rule.out, 'r'), s, true));
-    if (!out) return null;
+    if (!out || !settled(used, out, s)) return null;
     const shown = canon(out);
     return { f: strip(shown), shown };
   }
@@ -2121,10 +2177,12 @@ if (typeof module !== 'undefined') module.exports = { AXIOMS, NOTES, LEVELS };
 
 return {LEVELS,NOTES,AXIOMS}})();
 // 판별 공식과 목표는 한 파일에서 읽는다. 여섯째 열은 힌트용 증명이며 통과 조건으로 쓰지 않는다.
-// 일곱째 열이 있는 판만 완료했을 때 그 이름의 정리를 준다. 이어 붙이기를 기본 부품으로 받은 뒤 5장부터 맞물림이 열린다.
+// 일곱째 열이 있는 판만 완료했을 때 그 이름의 정리를 준다. 4-2부터 두 기계의 끝을 붙이는 동작(이어 붙이기)이 열린다.
 const curriculum = (() => {
   // 기본 부품(공리). 작업대 조립으로는 만들 수 없어서 처음 필요한 판에서 더하고, 그 뒤 모든 판에서 쓴다.
   // 그대로 기계(2-1)와 같은 빗금 무늬다. 열: id|이름|식|Lean 증명|처음 주는 판|소개 창 문구
+  // “이어붙이기 4-2에 기계로 소개하지 말고, 그냥 바로 이어붙이는 액션을 소개해줘.” chain은 부품함에 두지 않고 동작의 판정과 Lean 자료에만 쓴다.
+  const actions=['chain'];
   const basicRows=`pack|포장|P→Q→P|fun a _ => a|3-1|받은 것을 보관했다가, 다음에 무엇을 받든 처음 것을 돌려줘요.
 flip|뒤집기|(P→Q→R)→Q→P→R|fun f b a => f a b|4-1|두 부품을 받는 기계를 받아, 두 번째 부품부터 받는 기계로 바꿔요.
 chain|이어 붙이기|(P→Q)→(Q→R)→P→R|fun f g a => g (f a)|4-2|두 기계를 받아, 앞 기계에서 나온 것을 뒤 기계에 넣는 한 대로 이어요.
@@ -2146,12 +2204,114 @@ all|모두에서 꺼내기|∀x(Fx)→t→Ft|fun h t => h t|10-1|모든 대상�
 gen|모두로 묶기|F◌→∀x(Fx)|fun h => h|10-2|점선 대상에 대한 부품을 받아 모든 대상에 대한 부품으로 묶어요. 점선 대상은 아무 대상이나 뜻해요.
 some|예로 들기|t→Ft→∃x(Fx)|fun t h => ⟨t, h⟩|11-1|대상 하나와 그 대상에 대한 부품을 받아, 그런 대상이 있다는 부품을 내요.
 use|예에서 쓰기|∃x(Fx)→(F◌→C)→C|fun h g => Exists.elim h g|11-2|그런 대상이 있다는 부품과, 그 예를 점선 대상으로 받아 C를 내는 기계를 받아 C를 내요.`.split('\n').map(row=>row.split('|'));
-  const basics=basicRows.map(([id,label,type,lean,at,what])=>({id,label,type,lean,at,what}));
+  // 집합 편 기본 부품. 기호마다 펼치기와 접기를 준다(빈 집합은 펼치기만, 전체는 넣기 하나). 판 번호 앞의 S는 집합 편이다.
+  // 식 칸은 natural.js read로 읽는다. a∈A는 대상 a가 집합 A 안에 있다는 식이고, 집합 글자 A~D는 고정 글자다.
+  const setRows=`sub|포함 펼치기|A⊆B→∀x(x∈A→x∈B)|fun h => h|S1-2|A⊆B를 받아, 모든 대상에 대해 ‘A에 들면 B에 든다’는 부품을 내요.
+subi|포함 접기|∀x(x∈A→x∈B)→A⊆B|fun h => h|S1-4|모든 대상에 대해 ‘A에 들면 B에 든다’는 부품을 받아 A⊆B를 내요.
+capi|겹친 곳 접기|a∈A∧a∈B→a∈A∩B|fun h => h|S2-1|a∈A와 a∈B의 묶음을 받아 a∈A∩B를 내요.
+cap|겹친 곳 펼치기|a∈A∩B→a∈A∧a∈B|fun h => h|S2-2|a∈A∩B를 받아 a∈A와 a∈B의 묶음을 내요.
+cupi|합친 곳 접기|a∈A∨a∈B→a∈A∪B|fun h => h|S3-1|a∈A나 a∈B가 든 봉투를 받아 a∈A∪B를 내요.
+cup|합친 곳 펼치기|a∈A∪B→a∈A∨a∈B|fun h => h|S3-2|a∈A∪B를 받아 a∈A나 a∈B가 든 봉투를 내요.
+eqi|같음 접기|∀x(x∈A↔x∈B)→A=B|fun h => h|S4-1|모든 대상에 대해 ‘A에 드는 것과 B에 드는 것이 같다’는 부품을 받아 A=B를 내요.
+eq|같음 펼치기|A=B→∀x(x∈A↔x∈B)|fun h => h|S4-2|A=B를 받아, 모든 대상에 대해 ‘A에 드는 것과 B에 드는 것이 같다’는 부품을 내요.
+emp|빈 집합 펼치기|a∈∅→⊥|fun h => h|S5-1|빈 집합에 무언가 들었다는 부품을 받으면 모순이 나와요.
+univ|전체에 넣기|∀x(x∈U)|fun _ => trivial|S5-4|모든 대상은 전체 U 안에 있다는 부품이에요.
+com|바깥 펼치기|a∈Aᶜ→¬(a∈A)|fun h => h|S6-1|a∈Aᶜ를 받아 ¬(a∈A)를 내요.
+comi|바깥 접기|¬(a∈A)→a∈Aᶜ|fun h => h|S6-2|¬(a∈A)를 받아 a∈Aᶜ를 내요.
+difi|빼기 접기|a∈A∧¬(a∈B)→a∈A∖B|fun h => h|S7-1|a∈A와 ¬(a∈B)의 묶음을 받아 a∈A∖B를 내요.
+dif|빼기 펼치기|a∈A∖B→a∈A∧¬(a∈B)|fun h => h|S7-2|a∈A∖B를 받아 a∈A와 ¬(a∈B)의 묶음을 내요.`.split('\n').map(row=>row.split('|'));
+  // 집합 글자 A~D는 빈칸 이름(A~H)과 같아서 안내 글이 빗금 무늬로 바뀐다. 안내 글에서는 기울인 수학 글자로 바꿔 쓴다.
+  const setText=t=>t&&t.replace(/\b[A-D]\b/g,c=>String.fromCodePoint(0x1D434+c.charCodeAt(0)-65));
+  // “Q -> (P -> Q)가 왜 뜬금없이 튀어나오는지에 대한 설명이 없다” “그냥 시행착오로 생기게 하지 말고 온보딩 형식으로 하나하나 알려줘”
+  // 판을 열면 차례로 보여 주는 안내(natural-ui.js ndTour). 왜 필요한지 보인 뒤 ‘part’ 단계에서 부품함에 더한다.
+  // at: hole:시작 부품:홈 번호(작업대에 꺼내 둔 기계의 홈), block:시작 부품(작업대에 꺼내 둔 그 부품), inv:시작 부품, group:시작 부품(그 칸 전체), goal, part(새 부품)
+  // show: 그 시작 부품이 at으로 날아갔다가 튕겨 돌아오는 시연, join: 그 시작 부품을 at 기계의 오른쪽 끝에 붙여 한 대가 되는 시연, life: 이 단계에 생활 예시(아래 life) 칸을 붙인다
+  const tours={
+    pack:[
+      {at:'hole:p:1:0',text:'이 홈은 기계를 기다려요. P를 넣으면 Q가 나오는 기계예요.'},
+      {at:'hole:p:1:0',show:'p:0',text:'가진 건 Q 하나예요. Q는 부품이라 기계 자리에 맞지 않아요.'},
+      {at:'part',text:'그래서 기본 부품 ‘포장’을 받아요. 받은 것을 보관했다가, 다음에 무엇을 받든 보관한 것을 돌려줘요.'},
+      {at:'part',life:1,text:'포장에 Q를 넣으면, P를 넣어도 Q가 나오는 기계가 돼요. 홈이 기다리던 바로 그 기계예요.'},
+    ],
+    flip:[
+      {at:'inv:p:2',text:'이 기계의 홈은 P를 받아 R을 내는 기계를 기다려요.'},
+      {at:'hole:p:1:0',show:'p:0',text:'가진 기계는 P부터 받아요. 먼저 온 Q는 첫 홈에 들어가지 않아요.'},
+      {at:'part',text:'그래서 기본 부품 ‘뒤집기’를 받아요. 두 부품을 받는 기계를, 두 번째 부품부터 받는 기계로 바꿔요.'},
+      {at:'part',life:1,text:'뒤집은 기계에 Q를 먼저 넣으면, P를 받아 R을 내는 기계가 남아요.'},
+    ],
+  };
+  // 시스템을 처음 설명하는 판의 안내. 기본 부품 안내(tours)와 같은 방식으로 판을 처음 열 때 보인다.
+  const levelTours={
+    '1-1':[
+      {at:'inv:p:0',life:1,text:'노란 부품은 이미 아는 사실이에요.'},
+      {at:'goal',text:'점선 칸에는 보여야 할 사실이 있어요. 같은 모양의 부품을 놓으면 납품돼요.'},
+    ],
+    '1-2':[{at:'block:p:1',life:1,text:'기계는 ‘P이면 Q’라는 규칙이에요. 왼쪽 홈에 P를 넣으면 오른쪽에서 Q가 나와요.'}],
+    '1-4':[{at:'block:p:2',life:1,text:'홈이 두 개인 기계예요. P를 넣으면 Q만 기다리는 작은 기계가 나와요.'}],
+    '2-1':[{at:'block:a:I',life:1,text:'기본 부품 ‘그대로 기계’예요. 빗금 자리에는 어떤 부품이든 들어가고, 넣은 것이 그대로 나와요.'}],
+    '4-2':[
+      {at:'block:p:0',join:'p:1',text:'왼쪽 기계에서 나온 Q를 오른쪽 기계가 받아요. 끝과 끝을 붙이면 두 대가 한 대로 이어져요.'},
+      {at:'goal',life:1,text:'이어 붙인 기계는 P를 받으면 R을 내요. 목표가 찾는 바로 그 기계예요.'},
+    ],
+    'S1-1':[{at:'inv:p:0',life:1,text:'a∈A는 육각형 a가 집합 A 안에 있다는 부품이에요. 논리 편의 P처럼 기계에 넣어요.'}],
+  };
+  // “그 일상생활에서의 예시를 보여주면서 1장 튜토리얼부터 이해하기 쉽도록 해볼래? 너무 많은 단계에 넣지는 말고,
+  // 기본 부품 추가나 시스템 설명 단계에서나 추가했으면 좋겠어.” 시스템을 처음 설명하는 판(판 번호)과 기본 부품(이름)에만 둔다.
+  // 칸: 이름|글자=일상 문장;…|한 줄로 읽기. 안내(levelTours, tours)의 life 단계나 기본 부품 소개 창에 보인다.
+  const lifeRows=`1-1|P=비가 온다|창밖에 비가 오는 걸 봤다면, “비가 온다”고 그대로 말할 수 있어요.
+1-2|P=비가 온다;Q=땅이 젖는다|비가 오면 땅이 젖어요. ‘비가 온다’를 넣으면 ‘땅이 젖는다’가 나와요.
+1-4|P=우유가 있다;Q=시리얼이 있다;R=아침을 먹는다|우유와 시리얼이 있으면 아침을 먹어요. 우유를 넣으면 ‘시리얼만 있으면 아침을 먹는다’가 남아요.
+2-1|P=비가 온다|비가 오면, 비가 와요. 당연하지만 늘 맞아요. P 대신 어떤 문장을 넣어도 마찬가지예요.
+pack|Q=우산을 챙겼다;P=비가 온다|우산을 챙겼다면, 비가 오면 우산이 있어요. 비가 오든 말든 우산은 이미 가방에 있으니까요.
+flip|P=우유가 있다;Q=시리얼이 있다;R=아침을 먹는다|우유와 시리얼이 있으면 아침을 먹어요. 시리얼부터 챙겨도 마찬가지예요. 시리얼이 있으면 ‘우유만 있으면 아침을 먹는다’가 남아요.
+4-2|P=비가 온다;Q=땅이 젖는다;R=길이 미끄럽다|비가 오면 땅이 젖고, 땅이 젖으면 길이 미끄러워요. 그러니 비가 오면 길이 미끄러워요.
+merge|P=알람이 울린다;Q=잠에서 깬다;R=버스를 탄다|알람이 울리고 잠에서 깨면 버스를 타요. 알람이 울리면 잠에서 깨요. 그러니 알람만 울리면 버스를 타요.
+pq|P=숙제를 했다;Q=방을 치웠다|숙제를 했고 방도 치웠다면, ‘숙제도 하고 방도 치웠다’ 한 묶음으로 말할 수 있어요.
+lp|P=숙제를 했다;Q=방을 치웠다|‘숙제도 하고 방도 치웠다’가 맞으면, ‘숙제를 했다’만 따로 말해도 맞아요.
+rq|P=숙제를 했다;Q=방을 치웠다|‘숙제도 하고 방도 치웠다’가 맞으면, ‘방을 치웠다’만 따로 말해도 맞아요.
+lor|P=콜라가 있다;Q=사이다가 있다|콜라가 있다면 ‘콜라나 사이다가 있다’도 맞아요. 봉투에는 둘 중 하나만 들어 있으면 돼요.
+ror|P=콜라가 있다;Q=사이다가 있다|사이다가 있다면 ‘콜라나 사이다가 있다’도 맞아요.
+case|P=콜라가 있다;Q=사이다가 있다;R=마실 게 있다|콜라나 사이다가 있어요. 콜라면 마실 게 있고, 사이다여도 마실 게 있어요. 어느 쪽이든 마실 게 있어요.
+contra|P=불이 켜져 있다;¬P=불이 켜져 있지 않다;⊥=말이 안 된다|불이 켜져 있으면서 켜져 있지 않다는 건 말이 안 돼요. 빨간 마름모가 그 ‘말이 안 됨’이에요.
+neg|P=민수가 범인이다;⊥=말이 안 된다;¬P=민수는 범인이 아니다|민수가 범인이라면 말이 안 돼요. 그때 민수는 학교에 있었거든요. 그러니 민수는 범인이 아니에요.
+ex|⊥=말이 안 된다;Q=돼지가 하늘을 난다|이미 말이 안 되는 이야기라면, 거기서는 무엇이든 끌어낼 수 있어요. ‘돼지가 하늘을 난다’까지도요.
+dne|P=비가 온다;¬¬P=비가 오지 않는 건 아니다|‘비가 오지 않는다’가 틀렸다면, 비가 오는 거예요.
+iff|P=스위치가 켜져 있다;Q=전등이 켜져 있다|스위치가 켜져 있으면 전등이 켜져 있고, 전등이 켜져 있으면 스위치도 켜져 있어요. 두 말은 늘 같이 맞아요.
+iffl|P=스위치가 켜져 있다;Q=전등이 켜져 있다|스위치와 전등은 늘 같이 켜져요. 그러니 스위치가 켜져 있으면 전등도 켜져 있어요.
+iffr|P=스위치가 켜져 있다;Q=전등이 켜져 있다|스위치와 전등은 늘 같이 켜져요. 그러니 전등이 켜져 있으면 스위치도 켜져 있어요.
+all|∀x(Px)=누구나 숨을 쉰다;a=민수;Pa=민수는 숨을 쉰다|누구나 숨을 쉰다면, 민수도 숨을 쉬어요. 육각형에는 한 사람을 넣어요.
+gen|◌=아무나 한 명;P◌=그 사람은 숨을 쉰다|아무나 한 명을 골라도 숨을 쉰다는 걸 보였다면, 누구나 숨을 쉰다고 할 수 있어요.
+some|a=민수;Pa=민수는 안경을 썼다;∃x(Px)=안경 쓴 사람이 있다|민수가 안경을 썼다면, 안경 쓴 사람이 있는 거예요.
+use|∃x(Px)=생일인 친구가 있다;C=오늘 파티를 한다|생일인 친구가 있어요. 누구든 생일이면 오늘 파티를 해요. 누구인지 몰라도 파티는 해요.
+S1-1|a=민수;A=축구부|a∈A는 ‘민수는 축구부에 든다’는 뜻이에요.
+sub|A=우리 반;B=우리 학교|A⊆B는 ‘누구든 우리 반이면 우리 학교 학생이다’라는 뜻이에요. 펼치면 그 ‘누구든’ 부품이 나와요.
+subi|A=우리 반;B=우리 학교|‘누구든 우리 반이면 우리 학교 학생이다’가 맞으면, 우리 반은 우리 학교 안에 있어요(A⊆B).
+capi|a=민수;A=축구부;B=합창부|민수가 축구부이면서 합창부이면, 두 부가 겹친 곳(A∩B)에 있어요.
+cap|a=민수;A=축구부;B=합창부|두 부가 겹친 곳(A∩B)에 있는 민수는 축구부이기도 하고 합창부이기도 해요.
+cupi|a=민수;A=축구부;B=합창부|민수가 축구부나 합창부 가운데 하나에 있으면, 두 부를 합친 곳(A∪B)에 있어요.
+cup|a=민수;A=축구부;B=합창부|두 부를 합친 곳(A∪B)에 있는 민수는 축구부나 합창부 가운데 한 곳에 있어요.
+eqi|A=짝수;B=2로 나누어떨어지는 수|어떤 수든 짝수인 것과 2로 나누어떨어지는 것이 같아요. 그래서 두 집합은 같아요(A=B).
+eq|A=짝수;B=2로 나누어떨어지는 수|A=B이면, 어떤 수든 짝수인 것과 2로 나누어떨어지는 것이 같아요.
+emp|∅=아무도 없는 모임;a=민수|아무도 없는 모임에 민수가 들어 있다는 건 말이 안 돼요.
+univ|U=전체|무엇을 고르든 전체(U) 안에 있어요. 바깥이 없는 상자예요.
+com|a=민수;A=축구부;Aᶜ=축구부 바깥|민수가 축구부 바깥(Aᶜ)에 있으면, 민수는 축구부가 아니에요.
+comi|a=민수;A=축구부;Aᶜ=축구부 바깥|민수가 축구부가 아니면, 민수는 축구부 바깥(Aᶜ)에 있어요.
+difi|a=민수;A=축구부;B=합창부|민수가 축구부이고 합창부는 아니면, 축구부에서 합창부를 뺀 곳(A∖B)에 있어요.
+dif|a=민수;A=축구부;B=합창부|축구부에서 합창부를 뺀 곳(A∖B)에 있는 민수는 축구부이고, 합창부는 아니에요.`;
+  const setIds=new Set(setRows.map(r=>r[0]));
+  const life=Object.fromEntries(lifeRows.split('\n').map(row=>{
+    const [key,pairs,say]=row.split('|'),w=key[0]==='S'||setIds.has(key)?setText:t=>t;
+    return [key,{say:w(say),keys:pairs.split(';').map(x=>{const i=x.indexOf('=');return [w(x.slice(0,i)),x.slice(i+1)];})}];
+  }));
+  for(const [at,steps] of Object.entries(levelTours))if(at[0]==='S')for(const s of steps)s.text=setText(s.text);
+  const basics=[...basicRows.map(r=>[...r,'logic']),...setRows.map(r=>[...r,'set'])]
+    .map(([id,label,type,lean,at,what,book])=>({id,label,type,lean,at,action:actions.includes(id),what:book==='set'?setText(what):what,book,tour:tours[id]||null,life:life[id]||null}));
   // 화면 번호가 바뀐 판의 저장 기록은 개편 전 번호와 원래 부품·목표로 찾는다.
   const origin={
     '2-2':'2-1',
-    '3-1':'3-2','3-5':'3-6','3-6':'3-5','3-7':'3-8','3-B1':'3-B2',
-    '4-1':'4-2','4-5':'5-4','4-6':'4-7',
+    // 2026-12-22 옛 3-1 ‘첫 포장’과 4-1 ‘두 번째 자리부터’를 빼고 뒤의 판을 한 칸씩 당겼다.
+    '3-1':'3-2','3-2':'3-3','3-3':'3-4','3-4':'3-6','3-6':'3-8','3-B1':'3-B2',
+    '4-1':'4-3','4-3':'4-4','4-4':'5-4','4-5':'4-7',
     '5-2':'5-3','5-3':'6-1','5-4':'5-5','5-5':'5-6','5-6':'5-7',
     '6-4':'6-5','6-6':'6-B1','6-7':'6-6',
     '7-4':'7-5','7-B1':'7-B2',
@@ -2159,6 +2319,32 @@ use|예에서 쓰기|∃x(Fx)→(F◌→C)→C|fun h g => Exists.elim h g|11-2|�
   };
   // 도구를 기본 부품으로 바꾼 판은 시작 부품과 목표가 같다. 도구가 있던 때의 저장 이름을 그대로 쓴다.
   const saveId={
+    // 2026-12-23 다른 길을 넣거나 내용을 바꾼 1~5장 판. 같은 자리의 완료 기록을 잇는다.
+'1-6':'1-6|P,P→Q,Q→R,Q→R→S|S',
+    '1-B1':'1-B1|P,P→Q,Q→Q→R,R→P→S|S',
+    '1-B2':'1-B2|Q,P→R,Q→P,R→Q→S|S',
+    '2-5':'2-5|(P→P)→Q,Q→(R→R)→S→T|S→T',
+    '2-6':'2-6|(P→P)→Q,Q→((R→S)→R→S)→T,T→Q→U|U',
+    '2-B1':'2-B1|(P→P)→Q,(Q→Q)→R,Q→R→S|S',
+    '2-B2':'2-B2|((P→P)→P→P)→Q,(Q→Q)→Q→R,R→S|S',
+    '3-3':'3-4|R,R→Q,(P→Q)→S|S',
+    '3-4':'3-6|(R→P→P)→Q,Q→S|S',
+    '3-5':'3-5|R,(P→Q→R)→S|S',
+    '3-6':'3-8|P→Q,(R→P→Q)→P,Q→(T→Q)→S|S',
+    '3-B1':'3-B2|S,(P→S)→Q,(R→S)→Q→P|P',
+    '3-B2':'3-B2|(R→P→Q→P)→S,(S→S)→S→T|T',
+    '4-3':'4-4|P→R→S,Q,Q→R|P→S',
+    '4-4':'5-4|P→Q,Q→R→S,R|P→S',
+    '4-5':'4-7|P→Q,Q→R→S,T→R,T|P→S',
+    '4-B2':'4-B2|P→Q→R→S|R→Q→P→S',
+    '4-B1':'4-B1|P→Q→R,Q,(S→P→R)→S|S',
+    '5-1':'5-1|R→Q,Q→P|R→P',
+    '5-2':'5-3|P→Q,Q→R,(P→R)→S|S',
+    '5-4':'5-5|P→Q,Q→R,P→R→S|P→S',
+    '5-5':'5-6|R→P,P→P→Q|R→Q',
+    '5-6':'5-7|T→P,P→Q,Q→R,R→P→S|T→S',
+    '5-B1':'5-B1|P→Q,Q→R,R→S→T,S|P→T',
+    '5-B2':'5-B2|P→Q→R→S,P→Q,P→R|P→S',
     '6-1':'6-1|P,Q,P→Q→P∧Q|P∧Q',
     '6-2':'6-2|P∧Q,P∧Q→P|P',
     '6-3':'6-4|P∧Q,P∧Q→Q|Q',
@@ -2169,57 +2355,55 @@ use|예에서 쓰기|∃x(Fx)→(F◌→C)→C|fun h g => Exists.elim h g|11-2|�
     '8-2':'8-2|P→⊥,(P→⊥)→¬P|¬P',
     '8-3':'8-3|P,¬P,⊥→Q|Q',
   };
-  const chapters=`조립의 기초|첫 조립 라인|노란 부품을 옮기고, 기계에서 나온 것을 다음 기계에 넣어요. 쓴 부품은 다시 집을 수 있어요.|첫 판에서는 납품 자리 하나만 비워 둔다. 두 번째 판부터 입력 홈이 있는 기계를 보인다.|이미 만든 부품을 버리거나 새로 만들려고 한다면 원본이 그대로 남아 있는 모습을 확인하게 한다.|같은 출구가 여럿일 때 지금 가진 부품으로 시작할 수 있는 길을 고른다.
+  const logicText=`조립의 기초|첫 조립 라인|노란 부품을 옮기고, 기계에서 나온 것을 다음 기계에 넣어요. 쓴 부품은 다시 집을 수 있어요.|첫 판에서는 납품 자리 하나만 비워 둔다. 두 번째 판부터 입력 홈이 있는 기계를 보인다.|이미 만든 부품을 버리거나 새로 만들려고 한다면 원본이 그대로 남아 있는 모습을 확인하게 한다.|나오는 것이 같아도, 지금 가진 부품으로 시작할 수 있는 길을 골라냈어요.
 +첫 납품|P|P|가진 P를 주문 칸으로 옮긴다.|P와 점선 P의 모양을 비교한다.|fun p => p
 +첫 가공|P;P→Q|Q|P를 받아 Q를 내는 기계가 한 대 있다.|꺼낸 Q를 직접 옮긴다. 기계와 결과는 따로 남는다.|fun p f => f p
 +받아서 한 번 더|P;P→Q;Q→R|R|방금 얻은 것도 다음 기계의 재료로 쓴다.|P를 받는 기계부터 찾는다.|fun p f g => g (f p)
 +기계가 나오는 기계|P;Q;P→Q→R|R|첫 가공에서 작은 기계가 나오면 거기에 다시 넣는다.|첫 기계의 출구에 그려진 작은 기계를 본다.|fun p q f => f p q
 +다시 쓰는 P|P;P→P→Q|Q|P가 한 장뿐인데 두 번 요구된다.|한 번 쓴 뒤 원래 P가 어디에 남아 있는지 본다.|fun p f => f p p
-=두 번 쓰는 결과|P;P→Q;Q→R;Q→R→S|S|처음에는 없는 Q를 두 곳에서 기다려요.|Q를 만든 뒤 같은 Q를 두 기계에 넣어요.|fun p f g h => h (f p) (g (f p))
+=두 번 쓰는 결과|P;P→Q;Q→T→S;Q→R;Q→R→S|S|S를 내는 기계가 두 대예요. 지금 만들 수 있는 부품으로 다 채울 수 있는 쪽을 찾으세요.|Q를 만든 뒤 같은 Q를 두 기계에 넣어요.|fun p f _ g h => h (f p) (g (f p))
 !두 개의 출구|P;P→Q→S;P→R→S;S→Q;P→T;T→P→R|S|S가 나오는 기계가 두 대예요. 어느 쪽을 완성할 수 있을까요?|Q를 만들려면 벌써 S가 있어야 해요. R로 가는 길을 찾아보세요.|fun p _ g _ t h => g p (h (t p) p)
-*두 번 먹는 기계|P;P→Q;Q→Q→R;R→P→S|S|같은 Q를 한 기계에 두 번 넣어요.|만든 Q는 남아 있어요.|fun p f g h => h (g (f p) (f p)) p
-*되돌아온 P|Q;P→R;Q→P;R→Q→S|S|출구를 거꾸로 따라가면 첫 재료가 보여요.|Q를 P로 바꾼 뒤 원래 Q도 다시 써요.|fun q f g h => h (f (g q)) q
+*두 번 먹는 기계|P;P→Q;Q→Q→R;R→T→S;S→T;R→P→S|S|S에서 거꾸로 따라가 보세요. T는 S가 있어야 나와요.|만든 Q는 남아 있어요.|fun p f g _ _ h => h (g (f p) (f p)) p
+*되돌아온 P|Q;P→T;T→S→R;P→R;Q→P;R→Q→S|S|R로 가는 길이 두 개예요. 한쪽은 벌써 S가 있어야 해요.|Q를 P로 바꾼 뒤 원래 Q도 다시 써요.|fun q _ _ f g h => h (f (g q)) q
 
-기본 부품|그대로 기계|같은 빗금은 같은 부품을 뜻해요. 먼저 그대로 기계를 검사대에 놓고, 다음에는 다른 기계에 넣어 봐요.|그대로 기계를 통째로 넣는다.|같은 보라색 기계를 크기가 다른 홈에 쓴다.|부품이 바뀌어도 같은 조립법을 쓸 수 있다.
+기본 부품|그대로 기계|같은 빗금은 같은 부품을 뜻해요. 먼저 그대로 기계를 검사대에 놓고, 다음에는 다른 기계에 넣어 봐요.|그대로 기계를 통째로 넣는다.|같은 보라색 기계를 크기가 다른 홈에 쓴다.|그대로 기계 한 대로 크기가 다른 홈을 모두 채웠어요.
 +첫 기계 납품||P→P|빗금은 어떤 부품이든 될 수 있는 와일드카드예요.|보라색 그대로 기계를 통째로 검사대의 ‘기계 놓기’에 끌어 놓으세요.|ident
 +그대로 통과|(P→P)→Q|Q|P를 받아 그대로 P를 내는 기계가 필요해요. ‘그대로 기계’를 통째로 왼쪽 홈에 넣으세요.|빗금 두 곳이 모두 P에 맞아요.|fun f => f ident
 +두 홈에 한 대|(P→P)→((Q→R)→Q→R)→S|S|같은 보라색 기계를 크기가 다른 두 홈에 넣어 보세요.|빗금에는 기계 한 대도 들어가요.|fun f => f ident ident
 +만든 기계 납품|(P→P)→Q→R|Q→R|만든 기계도 검사대에 놓을 수 있어요.|홈을 하나 채우면 작은 기계가 나와요.|fun f => f ident
-=남은 기계 납품|(P→P)→Q;Q→(R→R)→S→T|S→T|마지막 S는 채우지 않아요.|Q를 만든 다음 그대로 기계를 넣어요.|fun f g => g (f ident) ident
-!거울의 공장|(P→P)→Q;Q→((R→S)→R→S)→T;T→Q→U|U|Q는 처음과 마지막에 모두 필요해요.|큰 홈에도 그대로 기계가 들어가요.|fun f g h => h (g (f ident) ident) (f ident)
-*거울 한 쌍|(P→P)→Q;(Q→Q)→R;Q→R→S|S|같은 기계 한 대로 두 가지 주문을 처리하세요.|그대로 기계는 몇 번이든 쓸 수 있어요.|fun f g h => h (f ident) (g ident)
-*거울 속 기계|((P→P)→P→P)→Q;(Q→Q)→Q→R;R→S|S|두 홈이 기다리는 기계의 크기가 달라요.|하나는 기계를, 하나는 Q를 그대로 돌려줘요.|fun f g h => h (g ident (f ident))
+=남은 기계 납품|(P→P)→Q;(P→Q)→S→T;Q→(R→R)→S→T|S→T|P를 Q로 바꾸는 기계는 만들 수 없어요. 그대로 기계로 채울 수 있는 쪽을 찾으세요.|Q를 만든 다음 그대로 기계를 넣어요.|fun f _ g => g (f ident) ident
+!거울의 공장|(P→P)→Q;Q→((R→S)→R→S)→T;T→(R→S)→U;T→Q→U|U|U를 내는 두 기계의 두 번째 홈을 비교해 보세요. R을 S로 바꾸는 기계는 만들 수 없어요.|큰 홈에도 그대로 기계가 들어가요.|fun f g _ h => h (g (f ident) ident) (f ident)
+*거울 한 쌍|(P→P)→Q;(Q→Q)→R;Q→(Q→R)→S;Q→R→S|S|Q를 R로 바꾸는 기계는 없어요. 대신 R을 직접 만들 수 있어요.|그대로 기계는 몇 번이든 쓸 수 있어요.|fun f g _ h => h (f ident) (g ident)
+*거울 속 기계|((P→P)→P→P)→Q;(P→Q)→S;(Q→Q)→Q→R;R→S|S|두 홈이 기다리는 기계의 크기가 달라요.|하나는 기계를, 하나는 Q를 그대로 돌려줘요.|fun f _ g h => h (g ident (f ident))
 
-포장|포장 작업장|먼저 받은 물건을 보관했다가 다른 부품을 받으면 꺼내 줘요. 기계도 포장할 수 있어요.|포장을 기본 부품으로 받아 Q를 넣어 본다.|포장에 기계를 넣어 본다.|원하는 물건을 나중에 꺼내는 기계를 만든다.
-+첫 포장|Q|P→Q|P를 받으면 보관해 둔 Q를 꺼내는 기계를 납품하세요.|포장에 Q를 넣고 나온 기계를 검사대에 놓으세요.|fun q => a_pack q
-+포장한 기계 쓰기|Q;(P→Q)→R|R|방금 얻은 포장에 Q를 넣으세요. 무엇을 받아도 Q를 주는 기계가 나와요.|새 기계를 P를 기다리는 홈에 통째로 넣어요.|fun q h => h (a_pack q)
+포장|포장 작업장|가진 것은 부품인데 홈은 기계를 기다릴 때가 있어요. 부품을 기계로 감싸는 법을 찾아요.|Q를 기계 홈에 넣어 보고 막힌 뒤에 포장을 기본 부품으로 받는다.|포장에 기계를 넣어 본다.|원본은 남겨 두고, 포장한 것을 기계 홈에 넣었어요.
++맞지 않는 홈|Q;(P→Q)→R|R|홈은 P를 받아 Q를 내는 기계를 기다려요. 가진 건 Q 하나예요.|포장에 Q를 넣으면 무엇을 받아도 Q를 주는 기계가 나와요. 그 기계를 홈에 통째로 넣어요.|fun q h => h (a_pack q)
 +기계까지 포장|P→Q|R→P→Q|P를 받는 기계 앞에 새 홈을 하나 붙이세요.|기계도 포장할 수 있어요.|fun f => a_pack f
-=가공한 뒤 포장|R;R→Q;(P→Q)→S|S|처음 있는 R과 마지막에 필요한 Q를 비교해 보세요.|R을 먼저 Q로 바꾼 뒤 포장하세요.|fun r f h => h (a_pack (f r))
-=그대로 기계 포장|(R→P→P)→Q;Q→S|S|R을 받으면 그대로 기계를 주는 기계가 필요해요.|그대로 기계를 포장해 보세요.|fun f g => g (f (a_pack ident))
-=두 겹의 상자|R;(P→Q→R)→S|S|R이 나오기 전에 두 부품을 받는 기계가 필요해요.|한 번 포장한 기계를 다시 포장하세요.|fun r h => h (a_pack (a_pack r))
-!원본과 포장본|P→Q;(R→P→Q)→P;Q→(T→Q)→S|S|기계를 포장해도 원래 기계는 남아요.|포장한 기계로 P를 얻고 원본에 P를 넣으세요.|fun f g h => h (f (g (a_pack f))) (a_pack (f (g (a_pack f))))
-*같은 내용물|S;(P→S)→Q;(R→S)→Q→P|P|하나의 포장 결과를 두 가지 홈에서 쓰세요.|S를 한 번만 포장해도 돼요.|fun s f g => g (a_pack s) (f (a_pack s))
-*포장 기계 포장|(R→P→Q→P)→S;(S→S)→S→T|T|포장 기계 자체도 포장할 수 있어요.|포장을 포장의 홈에 넣어 보세요.|fun f g => g ident (f (a_pack a_pack))
+=가공한 뒤 포장|R;R→Q;(Q→P)→S;(P→Q)→S|S|포장한 기계는 무엇을 받아도 처음 넣은 것을 내요. P와 Q 가운데 만들 수 있는 것은 무엇인가요?|R을 먼저 Q로 바꾼 뒤 포장하세요.|fun r f _ h => h (a_pack (f r))
+=그대로 기계 포장|(R→P)→Q;(R→P→P)→Q;Q→S|S|R을 받으면 그대로 기계를 주는 기계가 필요해요.|그대로 기계를 포장해 보세요.|fun _ f g => g (f (a_pack ident))
+=두 겹의 상자|R;(P→R→Q)→S;(P→Q→R)→S|S|가진 부품은 R뿐이에요. 마지막에 R이 나오는 홈을 고르세요.|한 번 포장한 기계를 다시 포장하세요.|fun r _ h => h (a_pack (a_pack r))
+!원본과 포장본|P→Q;(R→P→Q)→P;Q→(P→T)→S;Q→(T→Q)→S|S|T를 내는 기계는 만들 수 없어요. T를 받기만 하는 홈은 채울 수 있어요.|포장한 기계로 P를 얻고 원본에 P를 넣으세요.|fun f g _ h => h (f (g (a_pack f))) (a_pack (f (g (a_pack f))))
+*같은 내용물|S;(P→S)→Q;(S→R)→P;(R→S)→Q→P|P|S를 내는 홈은 모두 채울 수 있어요. R을 내는 홈은 채울 수 없어요.|S를 한 번만 포장해도 돼요.|fun s f _ g => g (a_pack s) (f (a_pack s))
+*포장 기계 포장|(R→P→Q)→T;(R→P→Q→P)→S;(S→S)→S→T|T|포장 기계 자체도 포장할 수 있어요. 받았던 P가 마지막에 나오는 홈을 고르세요.|포장을 포장의 홈에 넣어 보세요.|fun _ f g => g ident (f (a_pack a_pack))
 
-입력 순서|순서 조정실|두 번째 홈에 넣을 부품부터 도착했어요. 기계가 받는 순서를 바꿔 보세요.|뒤집기와 이어 붙이기를 기본 부품으로 받아 순서를 바꾸고 기계를 잇는다.|두 기계를 먼저 받고 마지막으로 재료를 받는다.|두 기계를 이어 중간 가공을 한 번에 처리할 수 있다.
-+두 번째 자리부터|P→Q→R;Q|P→R|뒤집기에 기계와 Q를 넣으세요. P의 홈만 남아요.|뒤집기에는 원본 기계를 먼저 넣어요.|fun f q => a_flip f q
-+첫 이어 붙이기|P→Q;Q→R|P→R|P를 받으면 R을 내는 기계를 만드세요. 두 기계를 이어 붙이면 돼요.|이어 붙이기에 P→Q부터 넣고, 남은 홈에 Q→R을 넣어요.|fun f g => a_chain f g
-=나중에 쓸 기계|Q;P→Q→R;(P→R)→S|S|뒤집기로 만든 작은 기계도 재료가 돼요.|Q를 먼저 채운 기계를 마지막 홈에 넣으세요.|fun q f h => h (a_flip f q)
-=두 번째 재료 만들기|P→R→S;Q;Q→R|P→S|첫 홈은 비워 두고 두 번째 재료를 만들어 채우세요.|Q를 R로 바꾼 다음 뒤집기로 R을 먼저 채워요.|fun f q g => a_flip f (g q)
-=한 칸 비워 잇기|P→Q;Q→R→S;R|P→S|두 번째 기계에서 R을 먼저 채우고 이어 보세요.|뒤집기로 R을 먼저 넣어요.|fun f g r => a_chain f (a_flip g r)
-!늦게 오는 재료|P→Q;Q→R→S;T→R;T|P→S|R은 T에서 만들어야 해요.|R을 먼저 채운 기계를 P→Q 뒤에 이어 붙여요.|fun f g h t => a_chain f (a_flip g (h t))
-*거꾸로 포장|P→Q→R;Q;(S→P→R)→S|S|자리를 바꾼 뒤에 한 겹 포장하세요.|Q만 채운 기계를 포장해요.|fun f q h => h (a_pack (a_flip f q))
-*거꾸로 받는 기계|P→Q→R→S|R→Q→P→S|세 홈의 순서를 거꾸로 바꾸세요.|먼저 앞의 두 홈을 바꿔요.|fun f => a_flip (a_chain (a_flip f) a_flip)
+입력 순서|순서 조정실|두 번째 홈에 넣을 부품부터 도착했어요. 기계가 받는 순서를 바꿔 보세요.|막힌 뒤에 뒤집기를 받아 순서를 바꾸고, 두 기계의 끝을 붙여 잇는다.|두 기계를 먼저 받고 마지막으로 재료를 받는다.|받는 순서를 바꾸고 두 기계를 이어 한 대로 만들었어요.
++먼저 도착한 Q|Q;P→Q→R;(P→R)→S|S|마지막 홈은 P를 받아 R을 내는 기계를 기다려요. 그런데 Q가 먼저 도착했어요.|뒤집기에 기계를 넣으면 Q부터 받는 기계가 나와요. Q를 채운 기계를 마지막 홈에 넣어요.|fun q f h => h (a_flip f q)
++두 대를 한 대로|P→Q;Q→R|P→R|P를 받으면 R을 내는 기계 한 대를 납품하세요.|P→Q의 오른쪽 끝에 Q→R의 왼쪽 끝을 붙여요.|fun f g => a_chain f g
+=두 번째 재료 만들기|P→T→S;P→R→S;Q;Q→R|P→S|T는 만들 수 없어요. 첫 홈은 비워 둔 채 두 번째 홈을 채울 방법을 찾으세요.|Q를 R로 바꾼 다음 뒤집기로 R을 먼저 채워요.|fun _ f q g => a_flip f (g q)
+=한 칸 비워 잇기|P→Q;Q→P→S;Q→R→S;R|P→S|P를 두 번 써야 하는 길은 아직 이을 수 없어요. 미리 채울 수 있는 홈을 찾으세요.|뒤집기로 R을 먼저 넣어요.|fun f _ g r => a_chain f (a_flip g r)
+!늦게 오는 재료|P→Q;P→U→S;R→Q→T→S;S→U;T→R;T|P→S|U는 S가 있어야 나와요. 다른 길의 재료는 Q만 빼고 미리 채울 수 있어요.|R과 T를 먼저 채운 기계를 P→Q 뒤에 이어 붙여요.|fun f _ g _ h t => a_chain f (a_flip (g (h t)) t)
+*거꾸로 포장|P→Q→R;Q;(S→R→P)→S;(S→P→R)→S|S|가진 Q로 먼저 채울 수 있는 홈이 있어요. 마지막 홈에는 R이 나오는 기계가 들어가요.|Q만 채운 기계를 포장해요.|fun f q _ h => h (a_pack (a_flip f q))
+*거꾸로 받는 기계|P→Q→R→S;T→R|T→Q→P→S|세 홈의 순서를 거꾸로 바꾸고, R 자리에는 T를 받게 하세요.|먼저 앞의 두 홈을 바꿔요. 뒤집기도 다른 기계의 끝에 붙일 수 있어요.|fun f g => a_chain g (a_flip (a_chain (a_flip f) a_flip))
 
-합성과 합치기|기계 연결동|앞 기계의 출구와 뒤 기계의 입구가 같으면 양끝을 붙일 수 있어요. 같은 재료를 두 곳에서 쓰는 방법도 찾아봐요.|맞물림은 4장에서 이어 붙이기를 받은 뒤부터다.|같은 재료를 쓰는 기계와 차이가 있다.|같은 입력을 두 곳에서 쓰는 합치기를 받는다.
-+첫 맞물림|R→Q;Q→P|R→P|Q를 받는 기계를 첫 기계의 오른쪽 끝에 붙이세요.|출구와 홈이 같은 Q예요.|fun f g => a_chain f g
-+연결한 기계 넣기|P→Q;Q→R;(P→R)→S|S|맞물린 기계를 통째로 마지막 홈에 넣으세요.|P와 R 사이의 Q를 연결하세요.|fun f g h => h (a_chain f g)
+합성과 합치기|기계 연결동|앞 기계의 출구와 뒤 기계의 입구가 같으면 양끝을 붙일 수 있어요. 같은 재료를 두 곳에서 쓰는 방법도 찾아봐요.|이어 붙이기는 4-2에서 배운 동작이다.|같은 재료를 쓰는 기계와 차이가 있다.|처음에 받은 P 하나를 여러 기계에 나눠 썼어요.
++이어서 통째로|P→Q;Q→R;(P→R)→S|S|두 기계의 끝을 붙여 한 대로 만들고, 통째로 마지막 홈에 넣으세요.|Q가 나오는 끝과 Q를 받는 끝을 붙이세요.|fun f g h => h (a_chain f g)
++이어지는 길|P→Q;Q→T;Q→R;R→S|P→S|Q를 받는 기계가 두 대예요. S까지 이어지는 쪽을 고르세요.|S를 내는 기계는 R을 받아요. R로 가는 기계를 먼저 이으세요.|fun f _ g h => a_chain (a_chain f g) h
 +합치기 첫 가동|P→Q→R;P→Q|P→R|P 한 개로 두 기계를 쓸 수 있게 조립하세요.|합치기에 홈이 두 개인 기계를 먼저 넣어요.|fun f g => a_merge f g
-=같은 P를 두 길에|P→Q;Q→R;P→R→S|P→S|P는 R을 만드는 데도, 마지막 기계에도 필요해요.|두 기계를 이은 다음 합치기에 넣어요.|fun f g h => a_merge h (a_chain f g)
-=두 번 먹는 기계|R→P;P→P→Q|R→Q|P를 두 번 먹는 기계를 한 번만 먹게 바꾸세요.|합치기의 두 번째 홈에 그대로 기계를 넣어요.|fun h f => a_chain h (a_merge f ident)
-!고리 끝의 P|T→P;P→Q;Q→R;R→P→S|T→S|맨 끝 기계는 R과 함께 처음의 P를 다시 기다려요.|세 대를 이은 다음 합치기와 그대로 기계를 써요.|fun k f g h => a_chain k (a_merge (a_chain (a_chain f g) h) ident)
-*기계로 끝내기|P→Q;Q→R;R→S→T;S|P→T|네 부품으로 기계 한 대를 만드세요.|S를 먼저 채운 기계를 맨 끝에 이어요.|fun f g h s => a_chain (a_chain f g) (a_flip h s)
-*세 갈래|P→Q→R→S;P→Q;P→R|P→S|세 홈이 모두 P에서 시작해요.|합치기를 두 번 써요.|fun f g h => a_merge (a_merge f g) h
+=같은 P를 두 길에|P→Q;Q→R;P→T→S;S→T;P→R→S|P→S|P는 R을 만드는 데도, 마지막 기계에도 필요해요.|두 기계를 이은 다음 합치기에 넣어요.|fun f g _ _ h => a_merge h (a_chain f g)
+=두 번 먹는 기계|R→P;R→T→Q;P→P→Q|R→Q|P를 두 번 먹는 기계를 한 번만 먹게 바꾸세요.|합치기의 두 번째 홈에 그대로 기계를 넣어요.|fun h _ f => a_chain h (a_merge f ident)
+!고리 끝의 P|T→P;P→Q;Q→U→S;S→U;Q→R;R→P→S|T→S|맨 끝 기계는 R과 함께 처음의 P를 다시 기다려요.|세 대를 이은 다음 합치기와 그대로 기계를 써요.|fun k f _ _ g h => a_chain k (a_merge (a_chain (a_chain f g) h) ident)
+*기계로 끝내기|P→Q;Q→U→T;Q→R;T→U;R→S→T;S|P→T|U는 T가 있어야 나와요. S는 이미 가지고 있어요.|S를 먼저 채운 기계를 맨 끝에 이어요.|fun f _ g _ h s => a_chain (a_chain f g) (a_flip h s)
+*세 갈래|P→Q→T→S;P→Q→R→S;P→Q;P→R|P→S|T는 어디에서도 나오지 않아요. 남은 세 기계는 모두 P를 받아요.|합치기를 두 번 써요.|fun _ f g h => a_merge (a_merge f g) h
 
 묶음|공동 조립실|묶기는 두 부품을 한 묶음으로 만들어요. 꺼내기로 다시 나눌 수 있어요.|묶고 꺼내 본다.|묶음 전체와 그 안의 부품을 구분한다.|묶음을 나누어 바꾼 뒤 다시 묶을 수 있다.
 +같이 납품|P;Q|P∧Q|∧는 두 부품을 함께 가진 묶음이에요. P와 Q를 차례로 넣으세요.|묶기에 P와 Q를 넣으세요.|fun p q => a_pq p q|
@@ -2286,19 +2470,107 @@ use|예에서 쓰기|∃x(Fx)→(F◌→C)→C|fun h g => Exists.elim h g|11-2|�
 =예를 옮기기|∃x(Px);∀x(Px→Qx)|∃x(Qx)|P인 예를 Q인 예로 옮기세요.|점선 대상으로 꺼낸 기계와 점선 대상으로 든 예를 맞물려요.|fun e h => a_use e (a_chain (a_all h dot) (a_some dot))
 !어떤 것도 없다|∀x(¬Px)|¬∃x(Px)|모든 대상이 P가 아니면 P인 대상은 없어요.|P◌에서 모순이 나는 기계를 만든 다음, 예에서 쓰기를 뒤집어 넣어요.|fun h => a_neg (a_flip a_use (a_flip a_contra (a_all h dot)))
 *없으면 모두 아니다|¬∃x(Px)|∀x(¬Px)|P인 대상이 없으면 모든 대상이 P가 아니에요.|점선 대상으로 든 예를 ¬∃x(Px)와 부딪쳐요.|fun n => a_gen (a_neg (a_chain (a_some dot) (a_flip a_contra n)))
-*예의 묶음 뒤집기|∃x(Px∧Qx)|∃x(Qx∧Px)|예의 묶음을 뒤집어 다시 예를 드세요.|묶음 뒤집기 기계를 먼저 만들어요.|fun e => a_use e (a_chain (a_merge (a_chain a_rq a_pq) a_lp) (a_some dot))`.split('\n\n').map((s,i)=>{
+*예의 묶음 뒤집기|∃x(Px∧Qx)|∃x(Qx∧Px)|예의 묶음을 뒤집어 다시 예를 드세요.|묶음 뒤집기 기계를 먼저 만들어요.|fun e => a_use e (a_chain (a_merge (a_chain a_rq a_pq) a_lp) (a_some dot))`;
+  // 집합 편(따로 된 편, 장 번호는 1부터). 논리 편 본편을 모두 마치면 열린다. 판 식별자는 S1-1처럼 적고 화면에는 ‘집합 1-1’로 보인다.
+  // 장 번호(ch)는 논리 편 뒤로 이어 붙여 판정과 저장이 같은 순서를 쓴다. 편 안의 번호는 num이다.
+  const setChapters=`원소와 포함|포함 검사실|a∈A는 육각형 a가 집합 A 안에 있다는 부품이에요. A⊆B는 A에 든 것이 모두 B에도 든다는 뜻이고, 포함 펼치기로 ‘모두’ 부품이 돼요.|원소 부품을 쓰고 포함을 펼치고 접는다.|포함은 원소마다 ‘A에 들면 B에 든다’는 ‘모두’ 부품이다.|A에서 B로, B에서 C로 옮기는 기계를 이어 포함 하나로 접었어요.
++원소 부품|a∈A;a∈A→b∈B|b∈B|a∈A는 육각형 a가 집합 A 안에 있다는 부품이에요. 논리 편의 P처럼 기계에 넣을 수 있어요.|a∈A를 기계의 홈에 넣어요.|fun p f => f p
++포함 펼치기|A⊆B|∀x(x∈A→x∈B)|A⊆B는 A에 든 것이 모두 B에도 든다는 뜻이에요. 펼치면 ‘모두’ 부품이 나와요.|포함 펼치기에 A⊆B를 넣어요.|fun h => a_sub h
++원소 옮기기|A⊆B;a∈A|a∈B|A⊆B를 펼친 다음 a를 넣어 꺼내면 a∈A를 a∈B로 바꾸는 기계가 나와요.|펼친 부품과 육각형 a를 모두에서 꺼내기에 넣고, 나온 기계에 a∈A를 넣어요.|fun h p => a_all (a_sub h) oa p|원소 옮기기
++포함 접기|∀x(x∈A→x∈B)|A⊆B|모든 대상에 대해 ‘A에 들면 B에 든다’면 A⊆B예요.|포함 접기에 ∀x(x∈A→x∈B)를 넣어요.|fun h => a_subi h
++자기 안에||A⊆A|시작 부품이 없어요. 어느 대상이든 A에 들면 A에 들어요.|그대로 기계를 모두로 묶기에 넣은 다음, 나온 부품을 포함 접기에 넣어요.|a_subi (a_gen ident)
+=두 번 옮기기|A⊆B;B⊆C;a∈A|a∈C|a를 A에서 B로, 다시 B에서 C로 옮기세요.|원소 옮기기를 두 번 써요.|fun f g p => tS1_3 g (tS1_3 f p)
+!포함 잇기|A⊆B;B⊆C|A⊆C|A에 든 것은 B에, B에 든 것은 C에 들어요. A⊆C를 만드세요.|원소 옮기기 기계 두 대를 맞물린 다음 모두로 묶고 포함 접기에 넣어요.|fun f g => a_subi (a_gen (a_chain (tS1_3 f) (tS1_3 g)))|포함 잇기
+*세 번 잇기|A⊆B;B⊆C;C⊆D|A⊆D|포함을 세 번 이으세요.|포함 잇기를 두 번 써요.|fun f g h => tS1_7 (tS1_7 f g) h
+*두 갈래 포함|∀x(x∈A→x∈B→x∈C);A⊆B|A⊆C|A에 들고 B에 들면 C에 들어요. 그런데 A에 들면 이미 B에 들어요.|점선 대상으로 꺼낸 기계와 원소 옮기기를 합치기에 넣어요.|fun h f => a_subi (a_gen (a_merge (a_all h dot) (tS1_3 f)))
+
+겹친 곳|겹침 작업대|A∩B는 A와 B에 모두 든 것을 모은 집합이에요. 겹친 곳 접기와 펼치기로 ∧ 묶음과 바꿔요.|겹친 곳 접기와 펼치기를 쓴다.|∩는 원소마다 ∧ 묶음으로 펼쳐진다.|A∩C에서 B와 C로 가는 포함을 따로 만들어 겹친 곳에 넣었어요.
++겹친 곳에 넣기|a∈A;a∈B|a∈A∩B|a가 A에도 B에도 있으면 겹친 곳 A∩B에 있어요.|두 부품을 묶은 다음 겹친 곳 접기에 넣어요.|fun p q => a_capi (a_pq p q)
++겹친 곳에서 꺼내기|a∈A∩B|a∈B|겹친 곳에 있으면 B에도 있어요.|겹친 곳 펼치기로 묶음을 꺼낸 다음 오른쪽을 꺼내요.|fun h => a_rq (a_cap h)
++겹친 곳은 안쪽||A∩B⊆A|겹친 곳에 든 것은 모두 A에도 들어요.|겹친 곳 펼치기와 왼쪽 꺼내기를 맞물린 다음 모두로 묶고 포함 접기에 넣어요.|a_subi (a_gen (a_chain a_cap a_lp))|겹친 곳은 안쪽
+=겹친 곳 뒤집기||A∩B⊆B∩A|A∩B에 든 것은 B∩A에도 들어요.|펼친 묶음을 뒤집어 다시 접는 기계를 만들어요.|a_subi (a_gen (a_chain (a_chain a_cap (a_merge (a_chain a_rq a_pq) a_lp)) a_capi))|겹친 곳 뒤집기
+=양쪽에 들면|C⊆A;C⊆B|C⊆A∩B|C에 든 것은 A에도 B에도 들어요.|원소 옮기기 두 대를 묶기와 합치기로 모은 다음 겹친 곳 접기에 이어요.|fun f g => a_subi (a_gen (a_chain (a_merge (a_chain (tS1_3 f) a_pq) (tS1_3 g)) a_capi))|겹친 곳에 넣기
+!겹친 곳 줄이기|A⊆B|A∩C⊆B∩C|A가 B 안에 있으면 A∩C도 B∩C 안에 있어요.|A∩C⊆B와 A∩C⊆C를 만들어 겹친 곳에 넣기로 모아요.|fun h => tS2_5 (tS1_7 tS2_3 h) (tS1_7 tS2_4 tS2_3)
+*같은 곳과 겹치기||A⊆A∩A|A와 A가 겹친 곳에는 A가 다 들어요.|A⊆A를 두 번 써요.|tS2_5 (a_subi (a_gen ident)) (a_subi (a_gen ident))
+*세 곳이 겹치면||(A∩B)∩C⊆A∩(B∩C)|겹치는 순서를 바꿔도 같은 곳이에요.|겹친 곳은 안쪽과 포함 잇기로 A, B, C 안에 드는 것을 하나씩 보여요.|tS2_5 (tS1_7 tS2_3 tS2_3) (tS2_5 (tS1_7 tS2_3 (tS1_7 tS2_4 tS2_3)) (tS1_7 tS2_4 tS2_3))
+
+합친 곳|합류 작업대|A∪B는 A나 B 중 적어도 한쪽에 든 것을 모은 집합이에요. 합친 곳 접기와 펼치기로 ∨ 봉투와 바꿔요.|합친 곳 접기와 펼치기를 쓴다.|∪는 원소마다 ∨ 봉투로 펼쳐진다.|두 포함을 두 경우에 넣어 하나로 합쳤어요.
++합친 곳에 넣기|a∈A|a∈A∪B|a가 A에 있으면 합친 곳 A∪B에도 있어요.|왼쪽 담기로 봉투를 만든 다음 합친 곳 접기에 넣어요.|fun p => a_cupi (a_lor p)
++합친 곳에서 꺼내기|a∈A∪B;a∈A→a∈C;a∈B→a∈C|a∈C|a가 A∪B에 있으면 A나 B에 있어요. 어느 쪽이든 C에 들어요.|합친 곳 펼치기로 봉투를 꺼내 두 경우에 넣어요.|fun h f g => a_case (a_cup h) f g
++합친 곳은 바깥쪽||A⊆A∪B|A에 든 것은 모두 A∪B에도 들어요.|왼쪽 담기와 합친 곳 접기를 맞물린 다음 모두로 묶고 포함 접기에 넣어요.|a_subi (a_gen (a_chain a_lor a_cupi))|합친 곳은 바깥쪽
+=합친 곳 뒤집기|a∈A∪B|a∈B∪A|봉투의 양쪽을 바꿔 다시 접으세요.|두 경우에 담기 기계를 거꾸로 넣어요.|fun h => a_cupi (a_case (a_cup h) a_ror a_lor)
+=두 곳에서 한 곳으로|A⊆C;B⊆C;a∈A∪B|a∈C|A도 B도 C 안에 있어요.|두 경우에 원소 옮기기 기계 두 대를 넣어요.|fun f g h => a_case (a_cup h) (tS1_3 f) (tS1_3 g)
+!합쳐 넣기|A⊆C;B⊆C|A∪B⊆C|A와 B가 모두 C 안에 있으면 A∪B도 C 안에 있어요.|두 경우를 두 번 뒤집어 원소 옮기기 기계부터 넣고, 합친 곳 펼치기 뒤에 이어요.|fun f g => a_subi (a_gen (a_chain a_cup (a_flip (a_flip a_case (tS1_3 f)) (tS1_3 g))))|합쳐 넣기
+*같은 곳과 합치기||A∪A⊆A|A와 A를 합쳐도 A 안에 있어요.|합쳐 넣기에 A⊆A를 두 번 넣어요.|tS3_6 (a_subi (a_gen ident)) (a_subi (a_gen ident))
+*합친 곳 넓히기|A⊆B|A∪C⊆B∪C|A가 B 안에 있으면 A∪C도 B∪C 안에 있어요.|A⊆B∪C와 C⊆B∪C를 만들어 합쳐 넣기에 넣어요.|fun h => tS3_6 (tS1_7 h tS3_3) (a_subi (a_gen (a_chain a_ror a_cupi)))
+
+같은 집합|대조실|A=B는 어느 대상이든 A에 드는 것과 B에 드는 것이 같다는 뜻이에요. 같음 펼치기로 ‘모두’와 ↔ 부품을 꺼내요.|같음 접기와 펼치기를 쓴다.|=는 원소마다 ↔ 부품으로 펼쳐진다.|같다는 것을 포함 두 개로 바꿔 이은 뒤 다시 모았어요.
++같음 접기|∀x(x∈A↔x∈B)|A=B|어느 대상이든 A에 드는 것과 B에 드는 것이 같으면 A와 B는 같은 집합이에요.|같음 접기에 ∀x(x∈A↔x∈B)를 넣어요.|fun h => a_eqi h
++같음 펼치기|A=B;a∈B|a∈A|A=B를 펼치면 모든 대상의 ↔ 부품이 나와요. a로 꺼내 거꾸로 쓰세요.|같음 펼치기, 모두에서 꺼내기, 뒤로 쓰기 순서로 넣어요.|fun e p => a_iffr (a_all (a_eq e) oa) p
++두 포함이면 같다|A⊆B;B⊆A|A=B|A가 B 안에, B가 A 안에 있으면 둘은 같아요.|원소 옮기기 기계 두 대를 양쪽 묶기에 넣은 다음 모두로 묶고 같음 접기에 넣어요.|fun f g => a_eqi (a_gen (a_iff (tS1_3 f) (tS1_3 g)))|두 포함
+=같으면 포함|A=B|A⊆B|같은 집합이면 한쪽이 다른 쪽 안에 있어요.|점선 대상으로 꺼낸 ↔ 부품을 앞으로 쓰기에 넣어요.|fun e => a_subi (a_gen (a_iffl (a_all (a_eq e) dot)))|같으면 포함
+=거꾸로 같다|A=B|B=A|A와 B가 같으면 B와 A도 같아요.|점선 대상으로 꺼낸 ↔ 부품을 뒤로 쓰기와 앞으로 쓰기에 넣고 양쪽 묶기로 다시 묶어요.|fun e => a_eqi (a_gen (a_iff (a_iffr (a_all (a_eq e) dot)) (a_iffl (a_all (a_eq e) dot))))|거꾸로 같다
+!같음 잇기|A=B;B=C|A=C|A와 B가 같고 B와 C가 같으면 A와 C도 같아요.|A⊆C와 C⊆A를 포함 잇기로 만들어 두 포함에 넣어요.|fun e f => tS4_3 (tS1_7 (tS4_4 e) (tS4_4 f)) (tS1_7 (tS4_4 (tS4_5 f)) (tS4_4 (tS4_5 e)))
+*순서 없는 합친 곳||A∪B=B∪A|합친 곳은 순서를 바꿔도 같아요.|합쳐 넣기로 A∪B⊆B∪A를 만들고 두 포함에 두 번 넣어요.|tS4_3 (tS3_6 (a_subi (a_gen (a_chain a_ror a_cupi))) tS3_3) (tS3_6 (a_subi (a_gen (a_chain a_ror a_cupi))) tS3_3)
+*세 바퀴 포함|A⊆B;B⊆C;C⊆A|A=B|A, B, C가 한 바퀴를 돌아요.|B⊆A는 포함 잇기로 만들어요.|fun f g h => tS4_3 f (tS1_7 g h)
+
+빈 집합과 전체|빈 상자와 큰 상자|∅는 아무것도 들지 않은 집합이고, U는 모든 대상이 든 집합이에요.|빈 집합 펼치기와 전체에 넣기를 쓴다.|빈 집합에 무언가 들었다면 모순이다.|어떤 집합이든 전체 안에 있으니 전체와 합쳐도 전체예요.
++빈 집합의 원소|a∈∅|⊥|빈 집합에는 아무것도 없어요. a가 들어 있다면 모순이에요.|빈 집합 펼치기에 a∈∅를 넣어요.|fun h => a_emp h
++무엇이든 나온다|a∈∅|a∈A|모순에서는 무엇이든 꺼낼 수 있어요.|빨간 마름모를 모순에서 꺼내기에 넣어요.|fun h => a_ex (a_emp h)
++빈 집합은 어디에나||∅⊆A|빈 집합에 든 것은 모두 A에도 들어요. 든 것이 하나도 없으니까요.|빈 집합 펼치기와 모순에서 꺼내기를 맞물린 다음 모두로 묶고 포함 접기에 넣어요.|a_subi (a_gen (a_chain a_emp a_ex))|빈 집합 포함
++전체 집합||a∈U|모든 대상은 전체 U 안에 있어요.|전체에 넣기를 모두에서 꺼내기에 넣고 육각형 a를 넣어요.|a_all a_univ oa
+=모두 전체 안에||A⊆U|어떤 집합이든 전체 안에 있어요.|점선 대상으로 꺼낸 ◌∈U를 포장한 다음 모두로 묶고 포함 접기에 넣어요.|a_subi (a_gen (a_pack (a_all a_univ dot)))|전체 포함
+=빈 곳과 겹치면||A∩∅=∅|빈 곳과 겹친 곳은 비어 있어요.|A∩∅⊆∅와 ∅⊆A∩∅를 두 포함에 넣어요.|tS4_3 (tS1_7 tS2_4 tS2_3) tS5_3
+!전체와 합치면||A∪U=U|전체와 합친 곳은 전체예요.|합쳐 넣기와 전체 포함으로 A∪U⊆U를 만들어요.|tS4_3 (tS3_6 tS5_5 tS5_5) (a_subi (a_gen (a_chain a_ror a_cupi)))
+*빈 곳과 합치면||A∪∅=A|빈 곳과 합쳐도 그대로예요.|A⊆A와 ∅⊆A를 합쳐 넣기에 넣어요.|tS4_3 (tS3_6 (a_subi (a_gen ident)) tS5_3) tS3_3
+*전체와 겹치면||A∩U=A|전체와 겹쳐도 그대로예요.|A⊆A와 A⊆U를 겹친 곳에 넣기에 넣어요.|tS4_3 tS2_3 (tS2_5 (a_subi (a_gen ident)) tS5_5)
+
+바깥|바깥 창고|Aᶜ는 A 바깥, 곧 A에 들지 않은 것을 모은 집합이에요. 바깥 펼치기와 접기로 ¬ 부품과 바꿔요.|바깥 펼치기와 접기를 쓴다.|ᶜ는 원소마다 ¬ 부품으로 펼쳐진다.|포함을 대우로 뒤집으면 바깥끼리의 포함이 거꾸로 돼요.
++바깥에 있으면|a∈Aᶜ;a∈A|⊥|a가 A 바깥에 있으면 A 안에는 없어요. 그런데 A 안에 있다면 모순이에요.|바깥 펼치기로 ¬(a∈A)를 꺼내 마주 대기에 넣어요.|fun n p => a_contra p (a_com n)
++바깥으로 보내기|¬(a∈A)|a∈Aᶜ|A 안에 없으면 A 바깥에 있어요.|바깥 접기에 ¬(a∈A)를 넣어요.|fun n => a_comi n
++바깥의 바깥|a∈A|a∈Aᶜᶜ|A 안에 있으면 A 바깥에는 없어요. 그러니 바깥의 바깥에 있어요.|a∈Aᶜ에서 모순이 나는 기계를 반대 증명에 넣은 다음 바깥 접기에 넣어요.|fun p => a_comi (a_neg (a_chain a_com (a_contra p)))
+=안과 밖은 겹치지 않는다|a∈A∩Aᶜ|⊥|A와 A 바깥이 겹친 곳에는 아무것도 없어요.|겹친 곳을 펼쳐 양쪽을 꺼내 마주 대요.|fun h => a_contra (a_lp (a_cap h)) (a_com (a_rq (a_cap h)))
+=뒤집힌 포함|A⊆B;a∈Bᶜ|a∈Aᶜ|a가 B 바깥에 있으면 A 바깥에도 있어요.|원소 옮기기 기계를 대우에 넣어요.|fun h n => a_comi (t8_6 (tS1_3 h) (a_com n))
+!바깥 뒤집기|A⊆B|Bᶜ⊆Aᶜ|A가 B 안에 있으면 B 바깥은 A 바깥 안에 있어요.|바깥 펼치기, 대우에 넣은 원소 옮기기, 바깥 접기를 차례로 맞물려요.|fun h => a_subi (a_gen (a_chain (a_chain a_com (t8_6 (tS1_3 h))) a_comi))
+*바깥의 바깥은 제자리|a∈Aᶜᶜ|a∈A|바깥의 바깥에 있으면 A 안에 있어요. 이중부정 지우기가 필요해요.|바깥 접기를 대우에 넣어 ¬¬(a∈A)를 만들어요.|fun h => a_dne (t8_6 a_comi (a_com h))
+*빈 곳의 바깥||U⊆∅ᶜ|전체는 빈 집합 바깥에 있어요.|빈 집합 펼치기를 반대 증명에 넣고 바깥으로 보낸 다음 포장해요.|a_subi (a_gen (a_pack (a_comi (a_neg a_emp))))
+
+빼기|덜어 내기 작업대|A∖B는 A에서 B에 든 것을 덜어 낸 집합이에요. 빼기 접기와 펼치기로 ∧와 ¬ 부품과 바꿔요.|빼기 접기와 펼치기를 쓴다.|∖는 원소마다 ‘A에 들고 B에 들지 않음’으로 펼쳐진다.|빼고 남은 곳은 바깥과 겹친 곳 안에 있어요.
++빼고 남은 곳에 넣기|a∈A;¬(a∈B)|a∈A∖B|a가 A에 있고 B에 없으면 A∖B에 있어요.|두 부품을 묶은 다음 빼기 접기에 넣어요.|fun p n => a_difi (a_pq p n)
++빼고 남은 곳에서 꺼내기|a∈A∖B|a∈A|A∖B에 있으면 A에 있어요.|빼기 펼치기로 묶음을 꺼낸 다음 왼쪽을 꺼내요.|fun h => a_lp (a_dif h)
++뺀 것은 안쪽||A∖B⊆A|A에서 덜어 내고 남은 것은 모두 A 안에 있어요.|빼기 펼치기와 왼쪽 꺼내기를 맞물린 다음 모두로 묶고 포함 접기에 넣어요.|a_subi (a_gen (a_chain a_dif a_lp))
+=빼면 바깥에|a∈A∖B|a∈A∩Bᶜ|A∖B에 있으면 A에 있고 B 바깥에 있어요.|꺼낸 ¬(a∈B)를 바깥 접기에 넣고 다시 묶어 겹친 곳 접기에 넣어요.|fun h => a_capi (a_pq (a_lp (a_dif h)) (a_comi (a_rq (a_dif h))))
+=자기를 빼면|a∈A∖A|⊥|A에서 A를 빼면 아무것도 남지 않아요.|빼기 펼치기로 꺼낸 두 부품을 마주 대요.|fun h => a_contra (a_lp (a_dif h)) (a_rq (a_dif h))
+!빼기는 바깥과 겹치기||A∖B⊆A∩Bᶜ|A∖B에 든 것은 모두 A와 B 바깥이 겹친 곳에 들어요.|묶음의 오른쪽만 바깥 접기로 바꾸는 기계를 빼기 펼치기와 겹친 곳 접기 사이에 이어요.|a_subi (a_gen (a_chain (a_chain a_dif (a_merge (a_chain a_lp a_pq) (a_chain a_rq a_comi))) a_capi))
+*다 빼면 빈다|A⊆B|A∖B⊆∅|A가 B 안에 있으면 A에서 B를 빼고 남는 것은 없어요.|A∖B에 든 것에서 모순이 나는 기계를 만들어 모순에서 꺼내기에 이어요.|fun h => a_subi (a_gen (a_chain (a_chain a_dif (a_merge (a_chain (a_chain a_lp (tS1_3 h)) a_contra) a_rq)) a_ex))
+*둘로 나눠 보기|a∈A|a∈(A∖B)∪(A∩B)|a는 B에 들거나 들지 않아요. 배중률이 필요해요.|배중률을 두 경우에 넣고, 경우마다 a∈A와 묶어 접어요.|fun p => a_case t9_7 (a_chain (a_chain (a_pq p) a_capi) (a_chain a_ror a_cupi)) (a_chain (a_chain (a_pq p) a_difi) (a_chain a_lor a_cupi))
+
+연산 법칙|법칙 시험장|∩·∪·ᶜ를 섞으면 순서를 바꾸거나 나눠 쓸 수 있어요. 지금까지의 부품으로 드모르간 법칙과 분배 법칙을 증명해요.|원소마다 펼친 뒤 논리 부품으로 다시 모은다.|원소마다 만든 기계를 모두로 묶으면 포함이 된다.|겹친 곳의 바깥은 두 바깥을 합친 곳 안에 있어요. 배중률로 경우를 나눠 증명했어요.
++한쪽 바깥|a∈(A∪B)ᶜ|a∈Aᶜ|A∪B 바깥에 있으면 A 바깥에도 있어요.|합친 곳에 넣는 기계를 대우에 넣어요.|fun h => a_comi (t8_6 (a_chain a_lor a_cupi) (a_com h))
+=드모르간 한쪽|a∈(A∪B)ᶜ|a∈Aᶜ∩Bᶜ|A∪B 바깥에 있으면 A 바깥에도 B 바깥에도 있어요.|한쪽 바깥을 양쪽에 한 번씩 만들어 겹친 곳에 넣어요.|fun h => a_capi (a_pq (a_comi (t8_6 (a_chain a_lor a_cupi) (a_com h))) (a_comi (t8_6 (a_chain a_ror a_cupi) (a_com h))))|드모르간 한쪽
+=드모르간 반대쪽|a∈Aᶜ∩Bᶜ|a∈(A∪B)ᶜ|A 바깥이고 B 바깥이면 A∪B 바깥이에요.|a∈A∪B에서 모순이 나는 기계를 두 경우로 만들어 반대 증명에 넣어요.|fun h => a_comi (a_neg (a_chain a_cup (a_flip (a_flip a_case (a_flip a_contra (a_com (a_lp (a_cap h))))) (a_flip a_contra (a_com (a_rq (a_cap h)))))))|드모르간 반대쪽
+=겹친 곳 나누기|a∈A∩(B∪C)|a∈(A∩B)∪(A∩C)|A에 있고 B나 C에 있으면, A∩B나 A∩C에 있어요.|봉투를 두 경우에 넣고, 경우마다 a∈A와 묶어 접어요.|fun h => a_case (a_cup (a_rq (a_cap h))) (a_chain (a_chain (a_pq (a_lp (a_cap h))) a_capi) (a_chain a_lor a_cupi)) (a_chain (a_chain (a_pq (a_lp (a_cap h))) a_capi) (a_chain a_ror a_cupi))|겹친 곳 나누기
+=다시 모으기|a∈(A∩B)∪(A∩C)|a∈A∩(B∪C)|A∩B나 A∩C에 있으면 A에 있고 B∪C에 있어요.|경우마다 겹친 곳을 펼쳐 오른쪽만 합친 곳에 담고 다시 접어요.|fun h => a_case (a_cup h) (a_chain (a_chain a_cap (a_merge (a_chain a_lp a_pq) (a_chain a_rq (a_chain a_lor a_cupi)))) a_capi) (a_chain (a_chain a_cap (a_merge (a_chain a_lp a_pq) (a_chain a_rq (a_chain a_ror a_cupi)))) a_capi)|다시 모으기
+!겹친 곳의 바깥|a∈(A∩B)ᶜ|a∈Aᶜ∪Bᶜ|A∩B 바깥에 있으면 A 바깥이나 B 바깥에 있어요. 배중률이 필요해요.|a∈A인 경우와 아닌 경우로 나눠요. a∈A라면 a∈B일 때 모순이에요.|fun h => a_case t9_7 (a_chain (a_chain (a_chain (a_chain a_pq (a_merge (a_pack (a_chain a_capi (a_flip a_contra (a_com h)))))) a_neg) a_comi) (a_chain a_ror a_cupi)) (a_chain a_comi (a_chain a_lor a_cupi))
+*드모르간||(A∪B)ᶜ=Aᶜ∩Bᶜ|합친 곳의 바깥은 두 바깥이 겹친 곳이에요.|드모르간 두 기계를 모두로 묶고 포함 접기에 넣은 다음 두 포함에 넣어요.|tS4_3 (a_subi (a_gen tS8_2)) (a_subi (a_gen tS8_3))
+*분배 법칙||A∩(B∪C)=(A∩B)∪(A∩C)|겹친 곳을 합친 곳에 나눠 쓸 수 있어요.|겹친 곳 나누기와 다시 모으기를 모두로 묶고 포함 접기에 넣어요.|tS4_3 (a_subi (a_gen tS8_4)) (a_subi (a_gen tS8_5))`;
+  const book=(text,id,first)=>text.split('\n\n').map((s,i)=>{
     const [head,...lines]=s.split('\n');
-    const [topic,title,concept,setup,feedback,reward]=head.split('|');
+    const words=id==='set'?setText:t=>t;
+    const [topic,title,concept,setup,feedback,reward]=head.split('|').map(words);
+    const ch=first+i+1,num=i+1,mark=id==='set'?'S':'',named=id==='set'?'집합 ':'';
     let main=0,bonus=0;
     const levels=lines.map(row=>{
       const [name,parts,goal,aim,hint,sample,thm]=row.slice(1).split('|');
       const phase={'+':'학습','=':'응용','!':'보스','*':'보너스'}[row[0]];
-      const at=(i+1)+'-'+(row[0]==='*'?'B'+(++bonus):++main);
+      const short=num+'-'+(row[0]==='*'?'B'+(++bonus):++main),at=mark+short;
       const items=parts?parts.split(';').map(type=>({type})):[];
-      return {name,at,origin:origin[at],saveId:saveId[at],ch:i+1,phase,goal,aim,hint,sample,thm:thm||'',items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
+      return {name:words(name),at,short,label:named+short,book:id,num,origin:origin[at],saveId:saveId[at],ch,phase,goal,aim:words(aim),hint:words(hint),sample,thm:words(thm||''),items,facts:items.map(t=>t.type),bonus:phase==='보너스',boss:phase==='보스'};
     });
-    return {ch:i+1,topic,title,concept,setup,feedback,reward,levels};
+    return {ch,num,book:id,label:named+num+'장',topic,title,concept,setup,feedback,reward,levels};
   });
+  const logic=book(logicText,'logic',0);
+  const chapters=[...logic,...book(setChapters,'set',logic.length)];
   const levels=chapters.flatMap(c=>c.levels);
   const orderOf=at=>levels.findIndex(l=>l.at===at);
   // 2-1부터 기본 부품과 앞서 등록한 정리를 함께 꺼내 쓴다. 1장 보너스도 그 전이다.
@@ -2306,16 +2578,21 @@ use|예에서 쓰기|∃x(Fx)→(F◌→C)→C|fun h g => Exists.elim h g|11-2|�
   for(const [order,l] of levels.entries()){
     l.order=order;
     l.reuseOpen=reuseFrom>=0&&order>=reuseFrom;
+    // basics에는 동작으로만 쓰는 chain도 든다. 화면에 두는 부품은 action이 아닌 것이다.
     l.basics=basics.filter(a=>orderOf(a.at)<=order);
-    l.intro=basics.filter(a=>a.at===l.at);
-    l.join=l.intro.some(a=>a.id==='chain');
-    l.sources=[...new Set(Array.from(l.sample.matchAll(/\bt(\d+)_([B]?\d+)\b/g),m=>m[1]+'-'+m[2]))];
+    l.intro=basics.filter(a=>a.at===l.at&&!a.action);
+    // 판을 처음 열 때 보이는 안내와 생활 예시. 시스템 설명 판은 판 번호로, 기본 부품을 주는 판은 그 부품으로 찾는다.
+    l.tour=levelTours[l.at]||l.intro.find(a=>a.tour)?.tour||null;
+    l.life=life[l.at]||l.intro.find(a=>a.life)?.life||null;
+    l.join=basics.some(a=>a.id==='chain'&&a.at===l.at);
+    l.sources=[...new Set(Array.from(l.sample.matchAll(/\bt(S?\d+)_(B?\d+)\b/g),m=>m[1]+'-'+m[2]))];
     l.premises=l.items.filter(x=>!x.op).map(x=>x.type);
     // ↔는 →보다 약하게 묶이므로 ↔가 든 전제와 목표는 괄호로 감싼다.
     l.law=l.premises.map(x=>/[→↔]/.test(x)?'('+x+')':x).concat(l.goal.includes('↔')?'('+l.goal+')':l.goal).join('→');
-    // 10장부터 쓰는 대상. 판에 나오는 a, b…를 이번 판에만 주고, 하나도 없으면 a를 준다.
-    const found=[...new Set((l.facts.join(';')+';'+l.goal).match(/(?<=[P-W])[a-e]/g)||[])].sort();
-    l.objects=l.basics.some(a=>a.id==='all')?(found.length?found:['a']):[];
+    // 10장부터 쓰는 대상. 판에 나오는 a, b…(Pa의 a, a∈A의 a)를 이번 판에만 주고, 하나도 없으면 a를 준다.
+    // 집합 편은 대상이 없는 판에 a를 주지 않는다. 포함을 다루는 판은 점선 대상만 쓴다.
+    const found=[...new Set((l.facts.join(';')+';'+l.goal).match(/(?<=[P-W])[a-e]|[a-e](?=∈)/g)||[])].sort();
+    l.objects=l.basics.some(a=>a.id==='all')?(found.length?found:l.book==='set'?[]:['a']):[];
   }
   return {chapters,basics,levels};
 })();
@@ -2325,7 +2602,43 @@ if(typeof module!=='undefined')module.exports=curriculum;
 // 브릭의 반복 무늬와 판정은 모두 기존 H의 치환과 합성 규칙을 쓴다.
 function natural(H){
   const arrow=(a,b)=>({k:'i',a,b});
+  // 처음 여는 괄호가 맨 끝에서 닫히는가.
+  const wrapped=s=>{
+    if(s[0]!=='('||!s.endsWith(')'))return false;
+    let depth=0;
+    for(let i=0;i<s.length;i++){if(s[i]==='(')depth++;if(s[i]===')')depth--;if(!depth)return i===s.length-1;}
+    return false;
+  };
+  const topAt=(s,op)=>{
+    let depth=0;
+    for(let i=0;i<s.length;i++){
+      if(s[i]==='(')depth++;
+      if(s[i]===')')depth--;
+      if(depth<0)throw Error('괄호 불일치 '+s);
+      if(!depth&&s[i]===op)return i;
+    }
+    return -1;
+  };
+  const term=(t,env,s)=>{
+    if(!/^[a-ex-z]$/.test(t))throw Error('대상 이름 '+s);
+    const at=env.lastIndexOf(t);
+    if(t>='x'&&at<0)throw Error('묶이지 않은 대상 '+s);
+    return t<'x'?{k:'o',n:t}:{k:'b',i:env.length-1-at};
+  };
+  // 집합 편: 집합은 A~D, 빈 집합 ∅, 전체 U와 ∩·∪·∖(가운데), ᶜ(뒤)로 적는다. 섞어 쓸 때는 괄호로 감싼다.
+  function readSet(s){
+    for(const op of ['∪','∩','∖']){
+      const i=topAt(s,op);
+      if(i>=0)return H.group(op,readSet(s.slice(0,i)),readSet(s.slice(i+1)));
+    }
+    if(s.endsWith('ᶜ'))return H.group('ᶜ',readSet(s.slice(0,-1)));
+    if(wrapped(s))return readSet(s.slice(1,-1));
+    if(s==='∅'||s==='U')return H.group(s);
+    if(/^[A-D]$/.test(s))return {k:'a',n:s};
+    throw Error('잘못된 집합 '+s);
+  }
   // 술어 P~W 뒤에 대상 a~e나 묶인 대상 x~z가 붙으면 그 대상에 대한 식(Pa)이다. ∀x(…)·∃x(…)는 몸통을 괄호로 감싼다.
+  // 집합 편의 a∈A(대상이 집합 안에), A⊆B, A=B는 ∧·∨보다 단단히 묶인다. ¬(a∈A)처럼 괄호로 감싸 부정한다.
   function read(raw,env=[]){
     const s=raw.replace(/\s/g,'');
     for(const op of ['↔','→','∨','∧']){
@@ -2341,13 +2654,19 @@ function natural(H){
       }
       if(depth)throw Error('괄호 불일치 '+s);
     }
-    if(s[0]==='('&&s.endsWith(')'))return read(s.slice(1,-1),env);
+    if(wrapped(s))return read(s.slice(1,-1),env);
     if(s[0]==='¬')return H.group('¬',read(s.slice(1),env));
     if(s[0]==='∀'||s[0]==='∃'){
       if(!/^[x-z]$/.test(s[1]))throw Error('묶을 대상 이름 '+s);
       return H.group(s[0],read(s.slice(2),[...env,s[1]]));
     }
     if(s==='⊥')return H.F;
+    for(const op of ['∈','⊆','=']){
+      const i=topAt(s,op);
+      if(i<0)continue;
+      const rhs=readSet(s.slice(i+1));
+      return H.group(op,op==='∈'?term(s.slice(0,i),env,s):readSet(s.slice(0,i)),rhs);
+    }
     const app=s.match(/^([P-W])([a-ex-z])$/);
     if(app){
       const t=app[2],at=env.lastIndexOf(t);
@@ -2372,7 +2691,7 @@ function natural(H){
   // 전제를 모두 받고 결론을 낸다. 전제와 결론의 치환표는 반드시 공유한다.
   const theorem=l=>H.generalize([read(l.law)])[0];
   const name=at=>'t'+at.replace('-','_');
-  function rules(level,earned,allowJoin=false){
+  function rules(level,earned){
     const facts=level.items.map(t=>read(t.type)),goal=read(level.goal);
     const laws=new Map();
     if(level.reuseOpen){
@@ -2386,9 +2705,9 @@ function natural(H){
     // 10·11장의 대상 a, b…와 점선 대상. 점선 대상은 모두로 묶기를 받은 판부터 쓴다.
     const objects=level.objects||[],dot=basics.has('gen');
     const nodes=new WeakMap();
-    // 맞물림의 기준은 기본 부품 이어 붙이기다. 4장에서 받고 5장부터 쓴다.
+    // 두 기계의 끝을 붙이는 동작. 판정은 이어 붙이기 식(chain)에 두 기계를 차례로 넣은 것과 같고, 4-2부터 쓴다.
     const pivot=basics.get('chain');
-    const composition=allowJoin&&level.ch>4&&pivot?{id:'join',ins:[pivot.a,pivot.b.a],out:pivot.b.b}:null;
+    const composition=pivot?{id:'join',ins:[pivot.a,pivot.b.a],out:pivot.b.b}:null;
     function check(term){
       if(!term||typeof term!=='object')return null;
       if(nodes.has(term))return nodes.get(term);
@@ -2433,6 +2752,7 @@ function natural(H){
       expect('=>');
     }
     const steps=[];
+    const chainOf=t=>t.op==='app'&&t.a.op==='axiom'&&t.a.i==='chain'?t.b:null;
     function parse(){
       let body=null;
       while(tokens.length&&tokens[0]!==')'){
@@ -2443,7 +2763,10 @@ function natural(H){
         if(!part)throw Error(level.at+' 사용할 수 없는 재료 '+t);
         if(!body)body=part;
         else{
-          body=apply(body,part);
+          // 참고 풀이의 a_chain f g는 화면에서 쓰는 동작 그대로 ‘두 끝을 붙이기’ 한 수로 읽는다.
+          if(chainOf(body))body=join(chainOf(body),part);
+          else if(body.op==='axiom'&&body.i==='chain'){body=apply(body,part);continue;}
+          else body=apply(body,part);
           if(!check(body))throw Error(level.at+' 조립 불일치 '+level.sample);
           steps.push(body);
         }
@@ -2569,7 +2892,7 @@ new MutationObserver(()=>{
     .replace(/(?:파란|둥근) P를/g,'노란 P를')
     .replace('노란 P를 P → Q의 점선 P에 겹쳐요.','노란 P를 기계 왼쪽의 P 홈에 끌어 넣어요.')
     .replace('화살표 왼쪽의 점선 P에 놓아요.','기계 왼쪽의 P 홈에 끌어 넣어요.')
-    .replace('부품을 끌어 놓거나 두 부품을 차례로 눌러요.',joinOpen()?'홈에 넣으면 입력, 양끝을 맞물리면 합성이에요.':'부품을 끌어 기계의 홈에 넣어 보세요.')
+    .replace('부품을 끌어 놓거나 두 부품을 차례로 눌러요.',joinOpen()?'홈에 넣으면 입력, 끝과 끝을 붙이면 이어 붙이기예요.':'부품을 끌어 기계의 홈에 넣어 보세요.')
     .replace('화살표가 있는 두 법칙을 겹쳐 봐요.','두 기계의 양끝을 맞물려요.')
     .replace('두 법칙을 겹쳐도 돼요.','기계의 양끝을 맞물려요.')
     .replace('두 법칙을 겹쳐 보세요.','두 기계의 양끝을 맞물려요.')
@@ -2611,7 +2934,20 @@ let hintTimer, announcement = '', lastResult = null;
 // 9~11장: 묶인 대상은 깊이 순서로 x, y, z라고 부른다. 계산 마디(inst·hide·gen·own)는 화면용 모양으로 바꿔 읽는다.
 const BOUND='xyz',EVAL_OPS={inst:1,hide:1,gen:1,own:1};
 // 대상 식(Pa)과 ∀·∃는 괄호 없이 붙고, 나머지 묶음은 1~8장처럼 괄호로 감싼다.
-const tight=x=>x.k==='c'&&(x.op==='@'||x.op==='∀'||x.op==='∃'||EVAL_OPS[x.op]);
+const tight=x=>x.k==='c'&&(x.op==='@'||x.op==='∀'||x.op==='∃'||EVAL_OPS[x.op]||SET_REL[x.op]);
+// 집합 편: a∈A, A⊆B, A=B는 ∧·∨ 사이에서 괄호 없이 쓰고, ¬ 뒤에서만 괄호로 감싼다.
+// 집합 사이의 ∩·∪·∖는 서로 섞일 때 괄호를 친다. ᶜ는 뒤에 붙는다. 집합 글자는 빈칸 글자(A~H)와 헷갈리지 않게 기울인 글자로 쓴다.
+const SET_REL={'∈':1,'⊆':1,'=':1},SET_BIN={'∩':1,'∪':1,'∖':1};
+const isSetAtom=f=>f.k==='a'&&f.n<'P';
+const setText=n=>String.fromCodePoint(0x1D434+n.charCodeAt(0)-65);
+function setFormula(f,F){
+  const piece=x=>x.k==='c'&&SET_BIN[x.op]?'('+F(x)+')':F(x);
+  if(f.op==='ᶜ')return piece(f.parts[0])+'ᶜ';
+  if(!f.parts.length)return f.op;
+  if(SET_REL[f.op])return F(f.parts[0])+f.op+F(f.parts[1]);
+  return f.parts.map(piece).join(f.op);
+}
+const isSetOp=f=>f.k==='c'&&(SET_REL[f.op]||SET_BIN[f.op]||f.op==='ᶜ'||f.op==='∅'||f.op==='U');
 function formula(f, nested = false, bound = []) {
   if (f.k === 'm') return formula(f.t, nested, bound);
   if (f.k === 'f') return '⊥';
@@ -2627,9 +2963,11 @@ function formula(f, nested = false, bound = []) {
     }
     if(f.op==='@')return F(f.parts[0])+F(f.parts[1]);
     if(f.op==='∀'||f.op==='∃'){const n=BOUND[bound.length]||'x'+bound.length;return f.op+n+'('+formula(f.parts[0],false,[...bound,n])+')';}
+    if(isSetOp(f))return setFormula(f,F);
     const pieces=f.parts.map(x=>!tight(x)&&(x.k==='c'||x.k==='i')?'('+F(x)+')':F(x));
-    return f.op==='¬'?'¬'+pieces[0]:pieces.join(f.op);
+    return f.op==='¬'?(isSetOp(f.parts[0])?'¬('+pieces[0]+')':'¬'+pieces[0]):pieces.join(f.op);
   }
+  if (isSetAtom(f)) return setText(f.n);
   if (f.k !== 'i') return f.n;
   const text = formula(f.a, true, bound) + ' → ' + formula(f.b, false, bound);
   return nested ? '(' + text + ')' : text;
@@ -2650,7 +2988,7 @@ function formulaHtml(f,nested=false,bound=[]){
   if(f.k==='b')return '<i class="bv">'+(bound[bound.length-1-f.i]||'?')+'</i>';
   // 몸통 빈칸(∀x 안의 빈칸)은 뒤에 묶인 대상 이름을 붙여 ‘x에 대한 무언가’로 읽게 한다.
   if(f.k==='v')return '<span class="blankIcon" data-blank="'+f.n+'"></span>'+(f.d&&bound.length?'<i class="bv">'+bound.slice(-f.d).join('')+'</i>':'');
-  if(f.k==='a')return f.n;
+  if(f.k==='a')return isSetAtom(f)?'<i class="set">'+f.n+'</i>':f.n;
   if(f.k==='i'){const t=formulaHtml(f.a,true,bound)+' → '+F(f.b);return nested?'('+t+')':t;}
   if(EVAL_OPS[f.op]){
     const p=H.preview(f);
@@ -2659,8 +2997,9 @@ function formulaHtml(f,nested=false,bound=[]){
   }
   if(f.op==='@')return F(f.parts[0])+F(f.parts[1]);
   if(f.op==='∀'||f.op==='∃'){const n=BOUND[bound.length]||'x'+bound.length;return f.op+'<i class="bv">'+n+'</i>('+formulaHtml(f.parts[0],false,[...bound,n])+')';}
+  if(isSetOp(f))return setFormula(f,F);
   const pieces=f.parts.map(x=>!tight(x)&&(x.k==='c'||x.k==='i')?'('+F(x)+')':F(x));
-  return f.op==='¬'?'¬'+pieces[0]:pieces.join(f.op);
+  return f.op==='¬'?(isSetOp(f.parts[0])?'¬('+pieces[0]+')':'¬'+pieces[0]):pieces.join(f.op);
 }
 function instruction() {
   if(newCourse)return ndInstruction();
@@ -2687,7 +3026,7 @@ function instruction() {
   if(l.at==='1-17')return '이번엔 시작 부품 없이 만들어 보세요.';
   if(l.note)return NOTES[l.note].tip;
   if(l.axiom==='X')return '빨간 마름모를 쓸 수 있는 홈을 찾아보세요.';
-  return joinOpen()?'홈에 넣으면 입력, 양끝을 맞물리면 합성이에요.':'부품을 끌어 기계의 홈에 넣어 보세요.';
+  return joinOpen()?'홈에 넣으면 입력, 끝과 끝을 붙이면 이어 붙이기예요.':'부품을 끌어 기계의 홈에 넣어 보세요.';
 }
 function say(text = '', state = '') {
   announcement = text;
@@ -3103,7 +3442,7 @@ function render() {
   measure();
   $('canvas').style.height = Math.max($('wrap').clientHeight, ...blocks.map(b => b.y + b.h + 90)) + 'px';
   renderInv();
-  $('lvl').innerHTML = `<span class="ic">☰</span><b>${l.at}</b><span>${l.name}</span>`;
+  $('lvl').innerHTML = `<span class="ic">☰</span><b>${l.label||l.at}</b><span>${l.name}</span>`;
   if(newCourse)ndHeader(l);
   else $('score').innerHTML = `<span class="now">${madeCount()}<small>수</small></span>${best||L===0?'<span class="par">★ '+best+'수</span>':''}`;
   renderOpts();fitShelf();
@@ -3591,8 +3930,9 @@ function spot(w, h, near) {
 /**
  * 블록 모양을 한 자리에서 다른 자리로 옮긴다. 가운데끼리 맞추고, 크기는 가로세로 같은 비율로만 바꿔 글자가 늘어나지 않게 한다.
  * into: 칸이나 보일 것 속으로 들어가듯 작아지며 흐려진다.
+ * seat: 홈에 넣을 때. 이미 그려 둔 자리의 부품(seat)에 크기를 맞춰 내려앉고, 그 부품을 드러낸 다음 사라진다.
  */
-async function fly(fromRect, toRect, html, ms = 240, into = false) {
+async function fly(fromRect, toRect, html, ms = 240, into = false, seat = null) {
   if (simplifyMotion.matches) return;
   const g = document.createElement('div');
   g.className = 'flyer'; g.innerHTML = html;
@@ -3605,26 +3945,23 @@ async function fly(fromRect, toRect, html, ms = 240, into = false) {
     : '#canvas>.run:not(.joinCarrier)>.row>.outp.lit');
   if(port?.firstElementChild)fromRect=port.firstElementChild.getBoundingClientRect();
   if(port?.firstElementChild?.matches('.lawSample')&&inner.matches('.blk.mach'))g.classList.add('lawFlight');
-  return carry(g,fromRect,toRect,ms,into,port);
+  return carry(g,fromRect,toRect,ms,into,port,seat);
 }
-async function carry(g,fromRect,toRect,ms,into,port){
+async function carry(g,fromRect,toRect,ms,into,port,seat){
   document.body.appendChild(g);
   drawBlocks(g);
   const r = g.getBoundingClientRect();
   const cx = fromRect.left + fromRect.width/2, cy = fromRect.top + fromRect.height/2;
-  // 반납이나 검사 연출이 아닌 입력만 펼쳐진 홈의 실제 크기를 따른다.
-  const socket=into&&document.querySelector('#canvas .hole.taking>.slotShape');
-  if(socket)toRect=socket.getBoundingClientRect();
   const dx = toRect.left + toRect.width/2 - cx, dy = toRect.top + toRect.height/2 - cy;
   Object.assign(g.style, { left: cx-r.width/2+'px', top: cy-r.height/2+'px', transformOrigin:'center' });
   const start = Math.min(1.08,fromRect.width/r.width,fromRect.height/r.height);
-  const scale = Math.max(into&&!socket ? .42 : .1,Math.min(1,toRect.width/r.width,toRect.height/r.height));
+  const scale = Math.max(into&&!seat ? .42 : .1,Math.min(1,toRect.width/r.width,toRect.height/r.height));
   if(port)port.classList.add('ejected');
   try{
     const distance=Math.hypot(dx,dy);
     const travel=Math.round(Math.min(ms*2.4,ms*1.14+Math.sqrt(distance)*12));
     const pose=(x,y,z)=>`translate3d(${x}px,${y}px,0) scale(${z})`;
-    const frames=[{transform:pose(0,0,start),opacity:1,easing:port?'cubic-bezier(.2,.7,.35,1)':travelEase}];
+    const frames=[{transform:pose(0,0,start),opacity:1,easing:port?'cubic-bezier(.2,.7,.35,1)':seat?'cubic-bezier(.25,.6,.2,1)':travelEase}];
     if(port){
       const lift=Math.min(cy-fromRect.height/2-4,Math.min(32,fromRect.height*.54));
       const sx=dx*.12,sy=dy*.1-Math.max(0,lift);
@@ -3633,14 +3970,57 @@ async function carry(g,fromRect,toRect,ms,into,port){
         opacity:1,easing:'cubic-bezier(.36,.05,.25,1)'});
     }
     const destination={transform:pose(dx,dy,scale)};
-    if(into)frames.push({...destination,opacity:1,offset:.88});
-    frames.push({...destination,opacity:into?0:1,offset:1});
-    const duration=travel+(port?180:0);
+    if(into&&!seat)frames.push({...destination,opacity:1,offset:.88});
+    frames.push({...destination,opacity:into&&!seat?0:1,offset:1});
+    const duration=travel+(port?180:0); if(seat)g.style.transform=destination.transform;
     await movePart(g,frames,duration);
+    if(seat){
+      seat.style.opacity='';
+      await movePart(g,[{...destination,opacity:1},{...destination,opacity:0}],120);
+    }
   }finally{
     port?.classList.remove('ejected');
     g.remove();
   }
+}
+
+/** 기계 한 대의 홈과 출구의 지금 크기(화면 px). */
+const rowParts=el=>[...el.querySelectorAll(':scope>.row>.ins>.hole,:scope>.row>.outp')];
+function rowSizes(el){
+  const z=Number(el.style.zoom)||1;
+  return rowParts(el).map(e=>({w:e.offsetWidth*z,h:e.offsetHeight*z}));
+}
+/** 홈에 든 것이 바뀌어 기계의 크기가 달라질 때, 이전 크기(before)에서 지금 크기까지 몸체를 이어서 늘이거나 줄인다. */
+function morphRow(el,before,ms=260){
+  if(simplifyMotion.matches||!el)return Promise.resolve();
+  const z=Number(el.style.zoom)||1,parts=rowParts(el).map((e,i)=>({e,child:e.firstElementChild,
+    w0:(before[i]?.w||0)/z,h0:(before[i]?.h||0)/z,w1:e.offsetWidth,h1:e.offsetHeight}))
+    .filter(p=>p.w0&&(Math.abs(p.w0-p.w1)>1||Math.abs(p.h0-p.h1)>1));
+  if(!parts.length)return Promise.resolve();
+  const start=performance.now();
+  return new Promise(done=>{
+    function draw(now){
+      const t=el.isConnected?Math.min(1,Math.max(0,now-start)/ms):1,k=1-(1-t)**3;
+      for(const {e,child,w0,h0,w1,h1} of parts){
+        const w=w0+(w1-w0)*k,h=h0+(h1-h0)*k,end=t===1;
+        Object.assign(e.style,end?{width:'',height:'',minWidth:'',minHeight:'',boxSizing:''}:
+          {width:w+'px',height:h+'px',minWidth:'0',minHeight:'0',boxSizing:'border-box'});
+        if(child)child.style.transform=end?'':'scale('+Math.min(1,w/w1,h/h1)+')';
+      }
+      if(el.isConnected)drawBlocks(el);
+      if(t<1)requestAnimationFrame(draw);else done();
+    }
+    draw(start);
+  });
+}
+/** 넣은 것이 이미 그려진 기계(el)의 홈(hole)으로 옮겨 온다. 홈은 먼저 제 크기로 열리고, 부품은 그 자리에 꼭 맞게 앉는다. */
+async function seatPart(el,hole,before,fromRect,html,ms=230){
+  const seat=hole?.firstElementChild;
+  if(!seat||simplifyMotion.matches)return;
+  const to=seat.getBoundingClientRect();
+  seat.style.opacity='.16';
+  await Promise.all([morphRow(el,before),fly(fromRect,to,html,ms,true,seat)]);
+  seat.style.opacity='';
 }
 
 // ===== 수 두기 =====
@@ -3710,11 +4090,16 @@ async function drop(src, spec, at) {
     return;
   }
   // 블록이 칸 속으로 들어가고, 칸에는 넣은 것이 찍힌다. 판 위의 블록은 원래 자리로 돌아온다(몇 번이든 쓸 수 있다).
-  await fly(from, (tEl.querySelector('.tok, .chip') || tEl).getBoundingClientRect(), html, 300, true);
-  if (t !== tok) return;
+  // 채운 모습을 먼저 그려 자리를 정한다. 판 위의 블록은 넣는 동안 흐리게 남았다가 다시 또렷해진다.
+  const before=rowSizes(elOf(mid));
   r.mb.fill = r.fl;
   if (at && src[0] === 'b') { b.x = b.pick.x; b.y = b.pick.y; }
-  render(); if (src[0] === 'b') elOf(b.bid)?.classList.add('back');
+  render();
+  const kept=src[0]==='b'?elOf(b.bid):null;
+  if(kept)kept.style.opacity='.25';
+  await seatPart(elOf(mid),holeEl(mid,j),before,from,html);
+  if (t !== tok) return;
+  if(kept){kept.style.opacity='';if(!simplifyMotion.matches)kept.animate([{opacity:.25},{opacity:1}],{duration:260,easing:'ease-out'});}
   if (!r.done) { busy=false; say('남은 점선 홈에 맞는 부품을 넣어요.');guide();return; }
   await produce(r.mb, t);
 }
@@ -3783,7 +4168,9 @@ async function produce(mb,t,joining=null) {
   mb.fill=m.ins.map(()=>null);
   if(joining) blocks=blocks.filter(b=>b!==mb);
   if(!same){blocks.push(nb);history.push(nb.bid);}
+  const filled=rowSizes(me);
   busy=false;lastResult=f;sel=null;render();
+  if(!joining)morphRow(elOf(mb.bid),filled,220);
   const node=elOf(nb.bid);
   if(same)flash(node);else node?.classList.add('land');
   if(newCourse){ndResult(nb,same);return;}
@@ -3813,26 +4200,34 @@ function benchMach(a,b,full,source){
 async function benchRun(f, from, html, t) {
   const { feeds, want } = benchOf(goalF());
   const bay = $('goal').querySelector('.bay');
-  await fly(from, bay.getBoundingClientRect(), html, 320, true);
-  if (t !== tok) return false;
   const submitted=document.createElement('template');
   submitted.innerHTML=html;
   let c = H.strip(f);
+  // 검사대에 놓일 크기를 먼저 정하고, 놓은 기계가 그 자리에 그대로 앉게 한다.
+  bay.replaceChildren(benchMach(c.a,c.b,false,submitted.content.firstElementChild));fitGoal();
+  const seat=bay.firstElementChild;
+  seat.style.opacity='0';
+  await fly(from, seat.getBoundingClientRect(), html, 260, true, seat);
+  seat.style.opacity='';
+  if (t !== tok) return false;
   for (let i = 0; i < feeds.length && c.k !== 'v'; i++) {
     const source=i===0?submitted.content.firstElementChild:null;
     if (c.k !== 'i') { bay.innerHTML = slot(c, 'solid'); $('goal').classList.add('bad'); shake(bay); await pause(pace.incorrect); $('goal').classList.remove('bad'); return false; }
     bay.replaceChildren(benchMach(c.a,c.b,false,source));fitGoal();
     await showBenchStep(bay,i); if (t !== tok) return false;
     const fe = $('goal').querySelector(`.feed[data-i="${i}"]`), hole = bay.querySelector('.hole');
-    await fly(fe.getBoundingClientRect(), hole.firstElementChild.getBoundingClientRect(), slot(feeds[i], 'solid'), 320, true);
+    const s = H.unify(c.a, feeds[i], {}), sent=fe.getBoundingClientRect();
+    if(!s)await fly(sent, hole.firstElementChild.getBoundingClientRect(), slot(feeds[i], 'solid'), 320, true);
     if (t !== tok) return false;
     fe.classList.add('used');
-    const s = H.unify(c.a, feeds[i], {});
     if (!s) { hole.classList.add('bad'); shake(hole); await pause(pace.incorrect); return false; }
     // 들어간 자리에 넣은 것이 찍히고(바뀐 글자는 노랗게), 기계가 돈다.
+    const empty=rowSizes(bay.querySelector('.bm'));
     bay.replaceChildren(benchMach(H.subst(c.a,s,true),H.subst(c.b,s,true),true,source));
     fitGoal();
     const m = bay.querySelector('.bm');
+    await seatPart(m,m.querySelector('.hole'),empty,sent,slot(feeds[i],'solid'),260);
+    if (t !== tok) return false;
     await pause(pace.input); if (t!==tok) return false;
     m.classList.add('run');
     await pause(pace.signal); if (t!==tok) return false;
@@ -3860,9 +4255,9 @@ $('opts').onclick=e=>{
 };
 $('joinBadge').onclick=()=>{
   if(busy||!joinRule()||$('veil'))return;
-  const v=veil('<h3>법칙 합성</h3><div class="show">'+showBlock(joinRule())+'</div>'+
-    '<p>P → Q와 Q → R처럼 끝과 시작이 같으면 두 법칙을 겹쳐 보세요.</p>'+
-    '<p>새 법칙 P → R이 나와요. 여기에 P를 넣으면 R을 만들 수 있어요.</p>'+
+  const v=veil('<h3>이어 붙이기</h3><div class="show">'+showBlock(joinRule())+'</div>'+
+    '<p>P → Q와 Q → R처럼 앞 기계에서 나오는 것과 뒤 기계가 받는 것이 같으면, 두 기계의 끝을 붙여 보세요.</p>'+
+    '<p>한 대로 이어진 P → R이 나와요. 여기에 P를 넣으면 R을 만들 수 있어요.</p>'+
     '<button class="btn" id="go">계속하기</button>');
   v.querySelector('#go').onclick=()=>v.remove();
 };
@@ -3913,9 +4308,43 @@ async function combineLaws(action,origin) {
   clearPorts();
   const originals=parts.filter(b=>b.bid).map(b=>elOf(b.bid)).filter(Boolean);
   originals.forEach(el=>{el.style.visibility='hidden';});
-  say(formula(parts[0].f)+'  +  '+formula(parts[1].f)+'  ·  합성 중');
+  say(formula(parts[0].f)+'  +  '+formula(parts[1].f)+'  ·  이어 붙이는 중');
+  const {stage,joined}=await mergeStage(parts,nb,plan);
+  if(t!==tok){stage.remove();return;}
+  // 4. 남은 P → R은 맞물린 자리에 그대로 놓인다. 재료는 다시 나타나지 않는다.
+  const start=joined.getBoundingClientRect(),popHtml=blockHtml(nb,'show'),c=$('canvas').getBoundingClientRect();
+  if(!same){
+    const g=document.createElement('div');
+    g.className='flyer';g.style.visibility='hidden';g.innerHTML=popHtml;
+    g.firstElementChild.style.position='relative';document.body.appendChild(g);
+    const W=$('canvas').clientWidth;
+    fitInside(g.firstElementChild,Math.max(110,W-22));
+    const gr=g.getBoundingClientRect();g.remove();
+    const p={x:Math.round(Math.max(8,Math.min(start.left-c.left,W-gr.width-8))),
+      y:Math.round(Math.max(8,start.top-c.top+(start.height-gr.height)/2))};
+    Object.assign(nb,p,{w:gr.width,h:gr.height,home:{...p},used});
+    const canvas=$('canvas');
+    canvas.style.height=Math.max(canvas.offsetHeight,p.y+gr.height+48)+'px';
+  }
+  const dest=same?elOf(same.bid).getBoundingClientRect():{left:c.left+nb.x,top:c.top+nb.y,width:nb.w,height:nb.h};
+  stage.remove();
+  await fly(start,dest,popHtml,same?300:160);
+  if(t!==tok)return;
+  blocks=blocks.filter(b=>!used.includes(b));
+  if(!same){blocks.push(nb);history.push(nb.bid);}
+  else if(used.length)history.push({used});
+  busy=false;lastResult=f;sel=null;render();
+  const node=elOf(nb.bid);
+  if(same)flash(node);else node?.classList.add('land');
+  if(newCourse){ndResult(nb,same);return;}
+  say((same?'이미 만든 부품이에요.':'새 법칙  '+formula(f))+(H.fits(f,goalF())?'  ·  목표에 놓아요.':
+    LEVELS[L].at==='2-2'?'  ·  이제 P를 넣어요.':''),'ok');
+  guide();
+}
+/** 두 기계가 맞물린 자리에서 한 대로 합쳐지는 연출. 4-2의 시연(natural-ui.js tourJoin)도 같은 것을 쓴다. */
+async function mergeStage(parts,nb,plan,mark=''){
   const stage=document.createElement('div');
-  stage.className='mergeFlight';stage.setAttribute('aria-hidden','true');
+  stage.className='mergeFlight '+mark;stage.setAttribute('aria-hidden','true');
   stage.innerHTML=blockHtml(parts[0],'show')+blockHtml(parts[1],'show')+blockHtml(nb,'show')+'<i class="mergeSeam"></i>';
   $('canvas').appendChild(stage);
   const [left,right,joined]=stage.querySelectorAll(':scope>.blk'),seam=stage.querySelector('.mergeSeam');
@@ -3955,37 +4384,8 @@ async function combineLaws(action,origin) {
     for(const el of [left,right])play(el,[{opacity:1,offset:0},{opacity:1,offset:.6},{opacity:0,offset:.8},{opacity:0,offset:1}]);
     play(joined,[{opacity:0,offset:0},{opacity:0,offset:.58},{opacity:1,offset:.78},{opacity:1,offset:1}]);
     await Promise.allSettled(runs.map(a=>a.finished));
-    if(t!==tok){stage.remove();return;}
   }
-  // 4. 남은 P → R은 맞물린 자리에 그대로 놓인다. 재료는 다시 나타나지 않는다.
-  const start=joined.getBoundingClientRect(),popHtml=blockHtml(nb,'show'),c=$('canvas').getBoundingClientRect();
-  if(!same){
-    const g=document.createElement('div');
-    g.className='flyer';g.style.visibility='hidden';g.innerHTML=popHtml;
-    g.firstElementChild.style.position='relative';document.body.appendChild(g);
-    const W=$('canvas').clientWidth;
-    fitInside(g.firstElementChild,Math.max(110,W-22));
-    const gr=g.getBoundingClientRect();g.remove();
-    const p={x:Math.round(Math.max(8,Math.min(start.left-c.left,W-gr.width-8))),
-      y:Math.round(Math.max(8,start.top-c.top+(start.height-gr.height)/2))};
-    Object.assign(nb,p,{w:gr.width,h:gr.height,home:{...p},used});
-    const canvas=$('canvas');
-    canvas.style.height=Math.max(canvas.offsetHeight,p.y+gr.height+48)+'px';
-  }
-  const dest=same?elOf(same.bid).getBoundingClientRect():{left:c.left+nb.x,top:c.top+nb.y,width:nb.w,height:nb.h};
-  stage.remove();
-  await fly(start,dest,popHtml,same?300:160);
-  if(t!==tok)return;
-  blocks=blocks.filter(b=>!used.includes(b));
-  if(!same){blocks.push(nb);history.push(nb.bid);}
-  else if(used.length)history.push({used});
-  busy=false;lastResult=f;sel=null;render();
-  const node=elOf(nb.bid);
-  if(same)flash(node);else node?.classList.add('land');
-  if(newCourse){ndResult(nb,same);return;}
-  say((same?'이미 만든 부품이에요.':'새 법칙  '+formula(f))+(H.fits(f,goalF())?'  ·  목표에 놓아요.':
-    LEVELS[L].at==='2-2'?'  ·  이제 P를 넣어요.':''),'ok');
-  guide();
+  return {stage,joined};
 }
 function perform(choice,origin) {
   if(choice.type==='join')return combineLaws(choice,origin);
@@ -3994,14 +4394,6 @@ function perform(choice,origin) {
   const at=origin?.key===src?origin.rect:srcEl(src).getBoundingClientRect();
   const b=admit(receiver);
   ensureVisible(b);
-  // 새로 꺼낸 기계도 같은 홈을 펼쳐 두고, drop이 채워진 칸을 그릴 때까지 유지한다.
-  if(srcOf(src).f?.k==='i'){
-    const hole=holeEl(b.bid,j);
-    if(hole.querySelector(':scope>.tok.any')){
-      hole.classList.add('taking');
-      reshapeSlot(hole,true);
-    }
-  }
   if(src[0]==='b')srcOf(src).pick={x:srcOf(src).x,y:srcOf(src).y};
   return drop(src,'hole:'+b.bid+':'+j,at);
 }
@@ -4039,7 +4431,7 @@ function targetAt(x,y,src) {
 }
 function dragHelp(src){
   if(newCourse&&learning&&opt.bench)return '검사대의 ‘기계 놓기’로 끌어가면 빗금에 어떤 글자가 들어갈지 보여요.';
-  return srcOf(src)?.f?.k==='i'&&joinOpen()?'홈에 넣으면 입력, 양끝을 맞물리면 합성이에요.':'부품을 끌어서 기계의 홈이나 목표에 놓아요.';
+  return srcOf(src)?.f?.k==='i'&&joinOpen()?'홈에 넣으면 입력, 끝과 끝을 붙이면 이어 붙이기예요.':'부품을 끌어서 기계의 홈이나 목표에 놓아요.';
 }
 // 9~11장: 홈 모양은 맞는데 계산이 막히는 경우. 기계 출력의 계산 마디로 어느 부품인지 안다.
 function evalMiss(src,spec){
@@ -4061,8 +4453,8 @@ function mismatch(src,dst){
   }
   if(srcOf(src)?.f?.k==='i'&&srcOf(dst.key)?.f?.k==='i'){
     if(dst.el.classList.contains('could'))return dragHelp(src);
-    if(!joinOpen())return newCourse?'입력은 왼쪽 홈에 놓아요. 양끝 맞물림은 4장 보스 뒤에 열려요.':'법칙 합성은 1-10을 푼 뒤 열려요.';
-    if(dst.key[0]==='i')return '합성하려면 기계 하나를 먼저 판에 꺼내요.';
+    if(!joinOpen())return newCourse?'입력은 왼쪽 홈에 놓아요. 기계끼리 끝을 붙이는 방법은 4-2에서 배워요.':'법칙 합성은 1-10을 푼 뒤 열려요.';
+    if(dst.key[0]==='i')return '이어 붙이려면 기계 하나를 먼저 판에 꺼내요.';
     return dst.el.classList.contains('gold')?'노란 끝에 다른 기계의 끝을 맞춰요.':'두 기계의 끝이 서로 맞지 않아요.';
   }
   return '부품을 기계 왼쪽의 홈으로 끌어 놓아요.';
@@ -4135,7 +4527,7 @@ function preview(dst){
     dst.spec==='goal'?(dst.valid?'목표에 놓으면 완성해요.':newCourse&&learning?'P를 넣으면 P가 나오는 기계가 필요해요.':'목표와 글자가 달라요.'):
     dst.spec==='inv'?(dst.valid?'부품함으로 돌려놓아요.':'만든 부품은 판에 남아요.'):
     !dst.valid?mismatch(drag.src,dst):
-    dst.port?'합성 · 두 기계를 이어서 새 기계를 만들어요.':
+    dst.port?'이어 붙이기 · 두 기계를 이어서 한 대로 만들어요.':
     newCourse&&dst.hole&&drag.float?.querySelector('.identity [data-fit]')?'빗금 두 곳이 같은 글자로 바뀌었어요. 이제 놓아 보세요.':
     srcOf(drag.src).f.k==='i'?'입력 · 기계를 통째로 홈에 넣어요.':'입력 · 이 홈에 부품을 넣어요.';
   if(text!==announcement)say(text,dst.valid?'ok':dst.hole?'bad':'');
@@ -4344,7 +4736,7 @@ function veil(html) {
   const v = document.createElement('div'); v.className = 'veil'; v.id = 'veil';
   v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');
   v.innerHTML = `<div class="box">${html}</div>`;
-  if(v.querySelector('h3')?.textContent==='법칙 합성'){
+  if(v.querySelector('h3')?.textContent==='이어 붙이기'){
     v.querySelector('.show').innerHTML=jointLesson();
     v.querySelector('p').textContent='한 대를 판에 꺼내세요. 다른 기계를 끌어서 오른쪽 돌기와 왼쪽 홈을 맞춰요.';
     v.querySelector('p+p').textContent='안쪽 홈에 놓으면 끌고 온 기계가 통째로 들어가요.';
@@ -4377,10 +4769,19 @@ const ndLevel=()=>LEVELS[L];
 const ndChapter=()=>curriculum.chapters[ndLevel().ch-1];
 const ndMain=()=>LEVELS.filter(l=>!l.bonus);
 const ndDone=l=>solved.has(l.order);
+// 집합 편 판은 S1-1로 저장하고 화면에는 ‘집합 1-1’로 적는다. 장 아이콘도 편마다 따로 둔다.
+const ndLabel=l=>l.label||l.at;
+const ndIcon=c=>mapIcon(c.book==='set'?'s'+c.num:c.ch);
+const ndBookName=b=>b==='set'?'집합 편':'논리 편';
 // 본편은 순서대로 열린다. 보너스는 해당 장의 보스까지만 요구한다.
 const ndBlocker=i=>LEVELS.find(l=>l.order<i&&!l.bonus&&!ndDone(l));
 const ndUnlocked=i=>!!LEVELS[i]&&!ndBlocker(i);
 let learning=false,coachFrame=0,coachTarget=null;
+// 안내를 마친 뒤에 줄 기본 부품(아직 부품함에 없음)과, 이번 접속에서 이미 안내한 판.
+let introHeld=[];
+const introSeen=new Set();
+// 튜토리얼에서 이미 깬 판을 다시 배우면 안내를 다시 보인다(front.js lessonBook). 메인 화면이 덮고 있으면 닫힌 뒤에 시작한다.
+let lessonReplay=false,tourWait=-1;
 // 안내문은 그 순간 실제로 잡을 부품과 놓을 홈의 위치를 따라간다.
 function scheduleCoach(){
   cancelAnimationFrame(coachFrame);
@@ -4424,9 +4825,12 @@ function showCoach(pick,drop,anchor,text){
 }
 function updateCoach(){
   clearCoach();
-  if(!newCourse||!nd||$('front')||busy||drag||won||bookChapter||$('veil'))return;
+  if(!newCourse||!nd||$('front')||busy||drag||won||bookChapter||$('veil')||tourOn)return;
+  if(tourWait===L){tourWait=-1;ndTour(ndLevel());return;}
   const l=ndLevel();
   if(!lessonLevel(l)||(ndDone(l)&&!reviewing))return;
+  // 5-2는 이을 기계를 고르는 판이라 먼저 답을 짚지 않는다. 힌트 단추로는 볼 수 있다.
+  if(l.at==='5-2')return;
   const action=lessonAction();
   if(!action)return;
   const {pick,drop,anchor,text}=lessonCue(action);
@@ -4450,30 +4854,151 @@ function ndBegin(i,review=false){
   clearCoach();
   $('inv').scrollTop=0;
   learning=level.at==='2-1';
-  bookChapter=0;
+  bookChapter=0;hintStage=0;
   document.documentElement.classList.toggle('learning',learning);
   const earlier=LEVELS.slice(0,i).filter(ndDone);
-  nd=ND.rules(level,earlier,level.ch>4);
-  // 새 기본 부품은 처음 여는 판에서 소개 창으로 보여 준다. 다시 하기와 복습에서는 띄우지 않는다.
-  if(!review&&!ndDone(level)&&level.intro.length)setTimeout(()=>{if(L===i&&!won&&!$('veil'))ndIntro(level);},0);
+  nd=ND.rules(level,earlier);
+  // 새 기본 부품은 처음 여는 판에서 소개 창으로 보여 준다. 다시 하기와 복습에서는 띄우지 않는다(튜토리얼의 다시 배우기는 보인다).
+  // “시행착오로 생기게 하지 말고 온보딩 형식으로 하나하나 알려줘” 안내(course.js tour)가 있는 판은 판을 열면 ndTour가 한 단계씩 보인다.
+  // 안내가 있는 기본 부품은 부품함에서 빼 두었다가 part 단계에서 더한다. 이번 접속에서 본 판은 다시 보이지 않는다.
+  const replay=lessonReplay,fresh=!review&&!ndDone(level);
+  lessonReplay=false;
+  const guided=!!level.tour&&(replay||fresh&&!introSeen.has(level.at));
+  introHeld=guided?level.intro.filter(a=>a.tour).map(a=>'a:'+a.id):[];
+  tourWait=guided?i:-1;
+  if((fresh||replay)&&level.intro.length&&!level.tour)setTimeout(()=>{if(L===i&&!won&&!$('veil'))ndIntro(level);},0);
+}
+// 생활 예시 칸. 글자마다 일상 문장을 붙이고 한 줄로 읽는다(course.js life).
+function lifeHtml(x){
+  return x?'<div class="life"><div class="lifeHead">생활 속 예</div><ul>'+
+    x.keys.map(([k,v])=>'<li><b'+(k==='⊥'?' class="bot"':'')+'>'+k+'</b><span>'+v+'</span></li>').join('')+'</ul><p>'+x.say+'</p></div>':'';
 }
 function ndIntro(level){
   clearCoach();
   const a=level.intro[0],f=nd.basics.get(a.id);
   const v=veil('<h3>새 기본 부품</h3><div class="show">'+showBlock({f,area:'identity',tag:a.label})+'</div>'+
-    '<p><b>'+a.label+'</b>　'+a.what+'</p><p class="small">지금 부품을 아무리 조립해도 이 기계는 만들 수 없어요. 그래서 기본 부품으로 더해요.</p>'+
+    '<p><b>'+a.label+'</b>　'+a.what+'</p>'+lifeHtml(level.life)+'<p class="small">지금 부품을 아무리 조립해도 이 기계는 만들 수 없어요. 그래서 기본 부품으로 더해요.</p>'+
     '<div class="ndButtons"><button class="btn" id="introOk">확인</button></div>');
   const close=()=>{v.remove();scheduleCoach();};
   v.querySelector('#introOk').onclick=close;
   v.onkeydown=e=>{if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();close();}};
   v.querySelector('#introOk').focus({preventScroll:true});
 }
+// 판 안내. 가리킨 곳만 밝히고 나머지는 어둡게 덮은 채, ‘다음’을 누를 때마다 한 단계씩 넘긴다.
+// 기본 부품은 막힌 장면(홈이 기다리는 것, 가진 것이 맞지 않는 까닭)을 먼저 보이고, part 단계에서 부품함에 더한다.
+let tourOn=false,tourStep=0;
+async function ndTour(level){
+  const a=level.intro.find(x=>x.tour),steps=level.tour,i=L;
+  tourOn=true;clearCoach();clearHint();
+  const shade=document.createElement('div'),spot=document.createElement('div'),note=document.createElement('div');
+  shade.id='tourShade';spot.id='tourSpot';note.id='tour';
+  note.setAttribute('role','dialog');note.setAttribute('aria-live','polite');
+  document.body.append(shade);
+  // 판의 부품이 자리를 잡은 뒤에 위치를 잰다.
+  await pause(120);
+  document.body.append(spot,note);
+  let el=null,wide=0;
+  const place=()=>{
+    const q=el?.isConnected&&el.getBoundingClientRect();
+    const r=q&&{left:q.left,top:q.top,bottom:q.bottom,height:q.height,width:q.width+wide};
+    const w=note.offsetWidth,h=note.offsetHeight;
+    if(!r||!r.width){
+      spot.hidden=true;note.classList.add('alone');
+      note.style.left=(innerWidth-w)/2+'px';note.style.top=(innerHeight-h)/2+'px';return;
+    }
+    const pad=6,gap=16,x=r.left+r.width/2,x0=Math.max(9,Math.min(x-w/2,innerWidth-w-9));
+    spot.hidden=false;note.classList.remove('alone');
+    Object.assign(spot.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
+    const below=r.top-pad-gap-h<8;
+    const y=Math.max(8,Math.min(below?r.bottom+pad+gap:r.top-pad-gap-h,innerHeight-h-8));
+    note.style.left=x0+'px';note.style.top=y+'px';
+    note.style.setProperty('--arrowX',Math.max(16,Math.min(w-16,x-x0))+'px');
+    note.classList.toggle('below',below);
+  };
+  addEventListener('resize',place);
+  for(const [k,s] of steps.entries()){
+    if(L!==i)break;
+    if(s.at==='part'&&introHeld.length){introHeld=[];inv=library(L);render();fitShelf();trayButtons();}
+    el=tourTarget(s.at,a);clearJoinDemo();
+    // 붙이는 시연은 이어질 기계의 자리까지 밝힌다.
+    wide=s.join&&el&&invEl(s.join)?invEl(s.join).getBoundingClientRect().width:0;
+    if(el?.closest('#inv'))showInStock(el);
+    note.classList.toggle('withLife',!!(s.life&&level.life));
+    note.innerHTML='<p>'+s.text+'</p>'+(s.life?lifeHtml(level.life):'')+'<div class="tourFoot"><span>'+(k+1)+' / '+steps.length+'</span>'+
+      '<button class="btn" type="button">'+(k===steps.length-1?'해 보기':'다음')+'</button></div>';
+    place();
+    const btn=note.querySelector('button'),next=new Promise(go=>{btn.onclick=go;});
+    btn.focus({preventScroll:true});
+    tourStep++;
+    if(s.show)tourBounce(s.show,el,tourStep);
+    if(s.join)tourJoin(s.at,s.join,tourStep);
+    await next;
+  }
+  removeEventListener('resize',place);
+  shade.remove();spot.remove();note.remove();clearJoinDemo();
+  tourOn=false;introSeen.add(level.at);
+  if(L===i&&a)revealHint(invEl('a:'+a.id));
+  scheduleCoach();
+}
+// at: hole:시작 부품:홈 번호, block:시작 부품, inv:시작 부품, group:시작 부품, goal, part
+function tourTarget(at,a){
+  const [kind,...rest]=at.split(':'),src=rest.slice(0,2).join(':');
+  if(kind==='part')return a&&invEl('a:'+a.id);
+  if(kind==='block'){const b=blocks.find(x=>x.src===src);return b?elOf(b.bid):invEl(src);}
+  if(kind==='goal')return $('goal').querySelector('.bay,.gpanel')||$('goal');
+  if(kind==='inv')return invEl(src);
+  if(kind==='group')return invEl(src)?.closest('.grpbox');
+  if(kind==='hole'){const b=blocks.find(x=>x.src===src);return b?holeEl(b.bid,+rest[2]):invEl(src);}
+  return null;
+}
+// 시작 부품을 가리킨 홈까지 날려 보내고, 홈이 흔들린 뒤 제자리로 돌려보낸다. 그 단계에 있는 동안 되풀이한다. 판의 부품은 바꾸지 않는다.
+async function tourBounce(src,el,step){
+  const from=invEl(src),item=invOf(src),now=()=>tourOn&&tourStep===step&&el.isConnected;
+  if(!from||!el||!item)return;
+  await pause(450);
+  while(now()){
+    const b=el.getBoundingClientRect();
+    await fly(from.getBoundingClientRect(),b,blockHtml(item,'show'),420);
+    if(!now())break;
+    shake(el);
+    await pause(420);
+    await fly(b,from.getBoundingClientRect(),blockHtml(item,'show'),340);
+    await pause(1300);
+    if(simplifyMotion.matches)break;
+  }
+}
+// 붙이기 시연. 뒤 기계를 앞 기계의 오른쪽 끝에 붙여 한 대가 되는 실제 연출을 보이고 되돌린다. 판의 부품은 바꾸지 않는다.
+function clearJoinDemo(){
+  document.querySelectorAll('#canvas>.mergeFlight.demo').forEach(e=>e.remove());
+  document.querySelectorAll('#canvas>.blk.demoHidden').forEach(e=>{e.classList.remove('demoHidden');e.style.visibility='';});
+}
+async function tourJoin(at,src,step){
+  const first=blocks.find(b=>b.src===at.split(':').slice(1).join(':')),item=invOf(src),now=()=>tourOn&&tourStep===step;
+  if(!first||!item||!joinRule())return;
+  const f=H.useRule(joinRule(),[first.f,item.f])?.f;
+  if(!f)return;
+  await pause(500);
+  while(now()){
+    const el=elOf(first.bid),from=invEl(src);
+    if(!el||!from)return;
+    const plan=jointPlan(el,from,first),c=$('canvas').getBoundingClientRect(),size=lawSize(from);
+    await fly(from.getBoundingClientRect(),{left:c.left+plan.right.x,top:c.top+plan.right.y,width:size.w*plan.z,height:from.offsetHeight*plan.z},blockHtml(item,'show'),520);
+    if(!now())return;
+    el.classList.add('demoHidden');el.style.visibility='hidden';
+    await mergeStage([first,item],newBlock({f,area:'made',combined:true}),plan,'demo');
+    await wait(1100);
+    if(!now())return;
+    if(simplifyMotion.matches)return;
+    clearJoinDemo();
+    await pause(900);
+  }
+}
 function ndLibrary(i){
   const l=LEVELS[i];
   const pieces=l.items.map((t,j)=>({f:nd.facts[j],id:'p:'+j,area:'facts',proof:nd.fact(j)}));
   if(nd.ident)pieces.push({id:'a:I',f:ND.identity,tag:'그대로 기계',area:'identity',proof:nd.ident});
   // 기본 부품은 그대로 기계 옆에 처음 준 차례대로 둔다.
-  for(const a of l.basics)pieces.push({id:'a:'+a.id,f:nd.basics.get(a.id),tag:a.label,area:'identity',proof:nd.axiom(a.id)});
+  for(const a of l.basics)if(!a.action&&!introHeld.includes('a:'+a.id))pieces.push({id:'a:'+a.id,f:nd.basics.get(a.id),tag:a.label,area:'identity',proof:nd.axiom(a.id)});
   // 10·11장: 판에 나오는 대상은 이번 판에만, 점선 대상은 모두로 묶기와 함께 계속 쓴다.
   for(const o of nd.objects)pieces.push({id:'o:'+o,f:{k:'o',n:o},tag:'대상 '+o,area:'objects',proof:nd.obj(o)});
   if(nd.dot)pieces.push({id:'o:*',f:{k:'o',n:'*'},tag:'점선 대상',area:'dots',proof:nd.obj('*')});
@@ -4483,16 +5008,20 @@ function ndLibrary(i){
     // 정리 이름은 등록하는 판(course.js 일곱째 칸)에 적는다.
     const title=source.thm||source.name;
     pieces.push({id:'t:'+source.at,f,area:'thms',proof:nd.law(source.at),source:source.at,
-      ch:source.ch,tag:source.at+' '+title});
+      ch:source.ch,tag:ndLabel(source)+' '+title});
   }
   return pieces;
 }
 function ndFirst(){
   if(learning)return 'a:I';
   return ({'1-2':'p:1','1-4':'p:2','1-5':'p:1','2-2':'p:0','2-3':'p:0','2-4':'p:0',
-    '3-1':'a:pack','3-3':'a:pack','4-1':'a:flip','4-2':'a:chain','5-1':'p:0','5-3':'a:merge',
+    // 막힌 뒤에 부품을 주는 판(3-1, 4-1)은 막히는 기계를, 4-2는 이을 앞 기계를 먼저 꺼내 둔다.
+    '3-1':'p:1','3-2':'a:pack','4-1':'p:1','4-2':'p:0','5-1':'p:0','5-3':'a:merge',
     '6-1':'a:pq','6-2':'a:lp','6-3':'a:rq','7-1':'a:lor','7-2':'a:ror','7-3':'a:case','8-1':'a:contra','8-2':'a:neg','8-3':'a:contra',
-    '9-1':'a:dne','9-2':'a:iff','9-3':'a:iffl','9-4':'a:iffr','10-1':'a:all','10-2':'a:all','10-3':'a:all','11-1':'a:some','11-2':'a:use','11-3':'a:some'})[ndLevel().at]||null;
+    '9-1':'a:dne','9-2':'a:iff','9-3':'a:iffl','9-4':'a:iffr','10-1':'a:all','10-2':'a:all','10-3':'a:all','11-1':'a:some','11-2':'a:use','11-3':'a:some',
+    'S1-1':'p:1','S1-2':'a:sub','S1-3':'a:sub','S1-4':'a:subi','S1-5':'a:gen','S2-1':'a:pq','S2-2':'a:cap','S2-3':'a:cap',
+    'S3-1':'a:lor','S3-2':'a:cup','S3-3':'a:lor','S4-1':'a:eqi','S4-2':'a:eq','S4-3':'t:S1-3','S5-1':'a:emp','S5-2':'a:emp','S5-3':'a:emp','S5-4':'a:all',
+    'S6-1':'a:contra','S6-2':'a:comi','S6-3':'a:contra','S7-1':'a:pq','S7-2':'a:dif','S7-3':'a:dif','S8-1':'a:lor'})[ndLevel().at]||null;
 }
 function ndHeader(l){
   scheduleCoach();
@@ -4500,8 +5029,8 @@ function ndHeader(l){
     $('goal').querySelector('.taskText').innerHTML='<strong>검사대</strong>에서 P를 넣어 P가 나오는지 확인해요.';
   }
   $('score').innerHTML='<span class="ndPhase '+(l.boss?'boss':'')+'">'+(reviewing?'복습':l.phase)+'</span><span class="now">'+madeCount()+'<small>수</small></span>';
-  $('lvl').title=l.at+' '+l.name+' · 공장 지도';
-  $('lvl').setAttribute('aria-label','공장 지도 열기 · '+l.at+' '+l.name);
+  $('lvl').title=ndLabel(l)+' '+l.name+' · 공장 지도';
+  $('lvl').setAttribute('aria-label','공장 지도 열기 · '+ndLabel(l)+' '+l.name);
 }
 function ndSame(b,proof){
   return !newCourse||nd.check(b.proof)?.signature===nd.check(proof)?.signature;
@@ -4514,7 +5043,7 @@ function ndShelf(){
   bar.hidden=!owned.length;
   const button=(ch,title,active)=>'<button data-book="'+ch+'" aria-pressed="'+active+'">'+title+'</button>';
   bar.innerHTML=!owned.length?'':button(0,'이번 판',!bookChapter)+button(bookChapter||chapters.at(-1),'내 정리 '+owned.length,!!bookChapter)+
-    (bookChapter?'<select id="lawChapter" aria-label="정리 챕터">'+chapters.map(ch=>'<option value="'+ch+'" '+(ch===bookChapter?'selected':'')+'>'+ch+'장</option>').join('')+'</select>':'');
+    (bookChapter?'<select id="lawChapter" aria-label="정리 챕터">'+chapters.map(ch=>'<option value="'+ch+'" '+(ch===bookChapter?'selected':'')+'>'+curriculum.chapters[ch-1].label+'</option>').join('')+'</select>':'');
   // “부품함에는 모든 부품을 다 둬.” 풀이와 상관없이 쓸 수 있는 정리를 장 순서대로 모두 둔다.
   // “계속 쓸 수 있는 부품과 아닌 부품을 구분.” 이번 판에만 쓰는 것과 다음 판에도 남는 것을 두 칸으로 나눈다.
   const filled=list=>list.filter(([,items])=>items.length);
@@ -4522,7 +5051,7 @@ function ndShelf(){
     items.map(b=>blockHtml(b,'inv')).join('')+'</div></div>';
   const part=(kind,title,list)=>'<section class="stockPart '+kind+'"><h3 class="stockTitle">'+title+'</h3>'+list.map(box).join('')+'</section>';
   const now=filled([['시작 부품',inv.filter(b=>b.area==='facts')],['대상',inv.filter(b=>b.area==='objects')]]);
-  const keep=filled([['기본 부품',inv.filter(b=>b.area==='identity')],['점선 대상',inv.filter(b=>b.area==='dots')],...chapters.map(ch=>[ch+'장 정리',owned.filter(t=>t.ch===ch)])]);
+  const keep=filled([['기본 부품',inv.filter(b=>b.area==='identity')],['점선 대상',inv.filter(b=>b.area==='dots')],...chapters.map(ch=>[curriculum.chapters[ch-1].label+' 정리',owned.filter(t=>t.ch===ch)])]);
   const html=bookChapter?filled([['증명한 정리',owned.filter(t=>t.ch===bookChapter)]]).map(box).join(''):
     now.length&&keep.length?part('now','이번 판에만',now)+part('keep','계속 쓰는 부품',keep):[...now,...keep].map(box).join('');
   // 정리가 많아지면 다시 그리는 데 시간이 든다. 내용이 같으면 그대로 둔다.
@@ -4537,6 +5066,20 @@ function ndEmpty(){
   if(ndLevel().at==='1-1')return '';
   return '<b>'+ndLevel().name+'</b>';
 }
+// 1~5장 응용·보스·보너스는 안내 줄에서 풀이를 말하지 않고, 힌트를 누를 때 방향 → 쓸 부품 → 다음 한 수로 나눠 보인다.
+let hintStage=0;
+const stagedHint=l=>l.ch<=5&&!lessonLevel(l);
+function ndUsed(){
+  const used=new Set();
+  (function walk(t){
+    if(!t)return;
+    if(t.op==='fact')used.add('p:'+t.i);
+    if(t.op==='ident')used.add('a:I');
+    if(t.op==='axiom')used.add('a:'+t.i);
+    walk(t.a);walk(t.b);
+  })(nd.example);
+  return used;
+}
 function ndInstruction(){
   if(won)return '증명을 완성했어요!';
   const l=ndLevel();
@@ -4549,8 +5092,9 @@ function ndInstruction(){
     '1-5':'쓴 부품도 다시 집을 수 있어요.',
     '2-2':'이번엔 보라색 기계 한 대를 통째로 끌어 보세요.',
     '2-3':'그대로 기계 한 대로 두 종류의 홈을 채워 보세요.',
-    '5-1':'두 기계의 양끝을 맞물려 보세요. 홈 안에 놓으면 입력이 돼요.'
-  })[l.at]||l.aim;
+    '4-2':'두 기계의 끝을 붙여 한 대로 만들어 보세요.',
+    '5-1':'두 기계의 끝을 붙인 다음, 이은 기계를 통째로 홈에 넣어 보세요.'
+  })[l.at]||(stagedHint(l)&&l.premises.some((_,i)=>!ndUsed().has('p:'+i))?'시작 부품을 다 쓰지 않아도 돼요.':l.aim);
 }
 function ndResult(b,same){
   const r=nd.check(b.proof);
@@ -4561,7 +5105,7 @@ function ndResult(b,same){
     else say(prefix+(b.f.k==='i'&&opt.bench?'완성한 기계를 검사대에 놓으세요.':'목표의 점선에 놓으세요.'),'ok');
     if(ndLevel().ch<=2){glow($('goal'));glow(elOf(b.bid));}
   }else if(ndLevel().at==='2-3'&&ND.eq(b.f,ND.read('((Q→R)→Q→R)→S')))say('이번엔 Q→R 기계를 그대로 돌려주는 기계가 필요해요. 보라색 기계를 다시 써 보세요.','ok');
-  else if(ndLevel().at==='3-2'&&ND.eq(b.f,H.parse('A>Q')))say('무엇을 받아도 Q가 나오는 기계예요. 이 기계를 남은 홈에 넣어 보세요.','ok');
+  else if(ndLevel().at==='3-1'&&ND.eq(b.f,H.parse('A>Q')))say('무엇을 받아도 Q가 나오는 기계예요. 이 기계를 남은 홈에 넣어 보세요.','ok');
   else say(prefix+(b.f.k==='i'?'새 기계의 왼쪽 홈을 확인하세요.':'나온 부품도 다시 쓸 수 있어요.'),'ok');
 }
 function ndGuide(){
@@ -4569,9 +5113,18 @@ function ndGuide(){
   scheduleCoach();
 }
 function ndHint(){
-  if(busy||won||drag||$('veil')||$('front'))return;
+  if(busy||won||drag||$('veil')||$('front')||tourOn)return;
   if(bookChapter)ndPage(0);
   clearTimeout(hintTimer);clearHint();
+  const staged=stagedHint(ndLevel());
+  if(staged&&hintStage<2){
+    clearCoach();
+    if(!hintStage++){say('힌트 1/3　'+ndLevel().aim);return;}
+    const used=ndUsed(),parts=inv.filter(b=>used.has(b.id)).map(b=>invEl(b.id)).filter(Boolean);
+    parts.reverse().forEach(revealHint);
+    say('힌트 2/3　밝힌 부품으로 만들 수 있어요. 다른 방법도 괜찮아요.');
+    return;
+  }
   const action=lessonAction();
   if(!action){say(ndLevel().hint);return;}
   const {pick,drop,anchor,text}=lessonCue(action);
@@ -4580,7 +5133,7 @@ function ndHint(){
   if(action.kind==='deliver')glow($('goal'));
   else if(drop)revealHint(drop);
   showCoach(pick,drop,anchor,text);
-  say(lessonLevel(ndLevel())?text:ndLevel().hint);
+  say(staged?'힌트 3/3　'+text:lessonLevel(ndLevel())?text:ndLevel().hint);
 }
 // 장마다 조립 라인을 한 줄씩 따라간다. 보너스 구간은 본편과 달리 점선으로 잇는다.
 function mapIcon(name){
@@ -4605,7 +5158,15 @@ function mapIcon(name){
     8:'M12 2 22 12 12 22 2 12zM12 7v6m0 3v.1',
     9:'M3 8h18M17 4l4 4-4 4M21 16H3M7 12l-4 4 4 4',
     10:'M4 3l8 18 8-18M7.5 11h9',
-    11:'M5 4h14v16H5M8 12h11'
+    11:'M5 4h14v16H5M8 12h11',
+    s1:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+    s2:'M2 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M10 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0',
+    s3:'M5 4v8a7 7 0 0 0 14 0V4',
+    s4:'M4 9h16M4 15h16',
+    s5:'M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0M5 20 19 4',
+    s6:'M2 4h20v16H2zM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
+    s7:'M2 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M16 12h6',
+    s8:'M3 9a5 5 0 1 0 10 0a5 5 0 1 0-10 0M11 9a5 5 0 1 0 10 0a5 5 0 1 0-10 0M7 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0'
   };
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(name==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
 }
@@ -4622,27 +5183,40 @@ function mapRails(main){
 function ndMap(){
   if(busy||drag||$('veil'))return;
   clearCoach();
-  const all=ndMain(),bonus=LEVELS.filter(l=>l.bonus);
-  const next=all.find(l=>!ndDone(l)),count=all.filter(ndDone).length;
+  const all=ndMain();
+  const next=all.find(l=>!ndDone(l));
   const app=frontScreen();
   const current=$('front')?journeyTarget():L;
-  const chapters=curriculum.chapters.map(ch=>{
-    const main=ch.levels.filter(l=>!l.bonus),done=main.filter(ndDone).length;
-    return '<button class="ndTab" data-ch="'+ch.ch+'" aria-label="'+ch.ch+'장 '+ch.title+' 본편 '+done+' / '+main.length+'">'+
-      mapIcon(ch.ch)+'<b>'+ch.ch+'</b><span>'+ch.title+'</span><small>'+(done===main.length?mapIcon('check'):done+'/'+main.length)+'</small></button>';
-  }).join('');
+  // 논리 편과 집합 편은 장 목록을 따로 보여 준다. 처음에는 지금 판이 속한 편을 연다.
+  const books=[...new Set(curriculum.chapters.map(c=>c.book))];
   const v=veil('<header class="mapBar"><h3 id="mapHeading">'+mapIcon('plant')+'공장 지도</h3>'+
-    '<div class="mapCounts"><span>본편 <b>'+count+' / '+all.length+'</b></span><span>'+mapIcon('bonus')+' 보너스 <b>'+bonus.filter(ndDone).length+' / '+bonus.length+'</b></span></div>'+
+    '<div class="mapCounts"></div>'+
     '<button id="close" aria-label="지도 닫기">'+mapIcon('close')+'</button></header>'+
-    '<div class="ndMap"><nav class="ndTabs" aria-label="장 선택">'+chapters+'</nav>'+
+    '<div class="ndMap"><nav class="ndTabs" aria-label="장 선택"></nav>'+
     '<section id="ndList" aria-label="판 선택"></section></div>'+
     '<footer class="mapFooter"><span>'+mapIcon('lock')+' 잠긴 판을 누르면 주문과 해금 조건이 보여요.</span>'+
-    (next?'<button class="mapNext" data-go="'+LEVELS.indexOf(next)+'">'+mapIcon('play')+next.at+' 이어하기</button>':'<strong>'+mapIcon('check')+' 본편 완료</strong>')+'</footer>');
+    (next?'<button class="mapNext" data-go="'+LEVELS.indexOf(next)+'">'+mapIcon('play')+ndLabel(next)+' 이어하기</button>':'<strong>'+mapIcon('check')+' 본편 완료</strong>')+'</footer>');
   v.querySelector('.box').classList.add('ndBook');
   v.setAttribute('aria-labelledby','mapHeading');
   app.inert=true;
+  function shelf(book){
+    const list=curriculum.chapters.filter(c=>c.book===book),levels=list.flatMap(c=>c.levels);
+    const main=levels.filter(l=>!l.bonus),bonus=levels.filter(l=>l.bonus);
+    const tabs=list.map(ch=>{
+      const main=ch.levels.filter(l=>!l.bonus),done=main.filter(ndDone).length;
+      return '<button class="ndTab" data-ch="'+ch.ch+'" aria-label="'+ch.label+' '+ch.title+' 본편 '+done+' / '+main.length+'">'+
+        ndIcon(ch)+'<b>'+ch.num+'</b><span>'+ch.title+'</span><small>'+(done===main.length?mapIcon('check'):done+'/'+main.length)+'</small></button>';
+    }).join('');
+    const nav=v.querySelector('.ndTabs');
+    nav.style.setProperty('--tabs',list.length);
+    nav.innerHTML=(books.length>1?'<div class="ndBooks" role="group" aria-label="편 선택">'+books.map(b=>
+      '<button data-part="'+b+'" aria-pressed="'+(b===book)+'">'+ndBookName(b)+'</button>').join('')+'</div>':'')+tabs;
+    v.querySelector('.mapCounts').innerHTML='<span>'+ndBookName(book)+' 본편 <b>'+main.filter(ndDone).length+' / '+main.length+'</b></span><span>'+
+      mapIcon('bonus')+' 보너스 <b>'+bonus.filter(ndDone).length+' / '+bonus.length+'</b></span>';
+  }
   function show(n){
     const ch=curriculum.chapters[n-1],main=ch.levels.filter(l=>!l.bonus);
+    if(!v.querySelector('.ndTab[data-ch="'+n+'"]'))shelf(ch.book);
     for(const el of v.querySelectorAll('[data-ch]'))el.setAttribute('aria-pressed',String(+el.dataset.ch===n));
     const tile=(l,j)=>{
       const i=LEVELS.indexOf(l),done=ndDone(l),open=ndUnlocked(i);
@@ -4651,13 +5225,13 @@ function ndMap(){
       const extra=(l.boss?mapIcon('boss'):l.bonus?mapIcon('bonus'):'')+l.phase;
       return '<button data-go="'+i+'" class="ndTile '+(!open?'locked':done?'done':'open')+(i===current?' now':'')+(l.boss?' boss':l.bonus?' bonus':'')+'"'+
         ' style="grid-column:'+(cell%3+1)+';grid-row:'+(Math.floor(cell/3)+1)+'"'+(i===current?' aria-current="step"':'')+
-        ' aria-label="'+l.at+' '+l.name+' '+l.phase+' '+state+'" title="'+l.at+' '+l.name+' · '+state+'">'+
+        ' aria-label="'+ndLabel(l)+' '+l.name+' '+l.phase+' '+state+'" title="'+ndLabel(l)+' '+l.name+' · '+state+'">'+
         '<span class="stationKind">'+(i===current?'<i>현재</i>':'')+extra+'</span>'+
-        '<span class="stationFace">'+mapIcon(!open?'lock':done?'check':'play')+'<b>'+l.at+'</b></span>'+
+        '<span class="stationFace">'+mapIcon(!open?'lock':done?'check':'play')+'<b>'+(l.short||l.at)+'</b></span>'+
         '<span class="stationTitle">'+l.name+'</span></button>';
     };
     const bay=main.length===6?'<span class="sideTrack" aria-hidden="true">'+mapIcon('bonus')+' 보너스</span>':'';
-    $('ndList').innerHTML='<div class="sectorHead" aria-live="polite" aria-atomic="true"><span class="sectorMark">'+mapIcon(n)+'</span><div><h4><small>'+n+'장</small> '+ch.title+
+    $('ndList').innerHTML='<div class="sectorHead" aria-live="polite" aria-atomic="true"><span class="sectorMark">'+ndIcon(ch)+'</span><div><h4><small>'+ch.label+'</small> '+ch.title+
       '</h4><p>'+ch.concept+'</p></div></div>'+
       '<div class="ndLine">'+mapRails(main)+bay+ch.levels.map(tile).join('')+'</div>';
   }
@@ -4672,6 +5246,14 @@ function ndMap(){
     const btn=e.target.closest('button');
     if(e.target===v||btn?.id==='close'){close();return;}
     if(btn?.dataset.ch){show(+btn.dataset.ch);return;}
+    if(btn?.dataset.part){
+      // 편을 바꾸면 그 편에서 이어 할 장을 연다. 모두 마쳤으면 첫 장을 연다.
+      const list=curriculum.chapters.filter(c=>c.book===btn.dataset.part);
+      const open=list.find(c=>c.levels.some(l=>!l.bonus&&!ndDone(l)))||list[0];
+      shelf(btn.dataset.part);show(open.ch);
+      v.querySelector('[data-part="'+btn.dataset.part+'"]').focus({preventScroll:true});
+      return;
+    }
     if(btn?.dataset.go!==undefined){
       const i=+btn.dataset.go;
       if(!ndUnlocked(i)){
@@ -4681,8 +5263,8 @@ function ndMap(){
         v.querySelector('.ndTile.preview')?.classList.remove('preview');
         btn.classList.add('preview');
         head.querySelector('.sectorMark').innerHTML=mapIcon('lock');
-        head.querySelector('h4').textContent=l.at+'　'+l.name;
-        head.querySelector('p').textContent='납품할 것　'+formula(ND.read(l.goal))+'　·　먼저 '+needed.at+'부터 완료하세요.';
+        head.querySelector('h4').textContent=ndLabel(l)+'　'+l.name;
+        head.querySelector('p').textContent='납품할 것　'+formula(ND.read(l.goal))+'　·　먼저 '+ndLabel(needed)+'부터 완료하세요.';
         head.scrollIntoView({block:'nearest'});
         return;
       }
@@ -4694,7 +5276,7 @@ function ndMap(){
   v.querySelector('.ndTab[aria-pressed=true]').focus({preventScroll:true});
 }
 function ndWin(){
-  const l=ndLevel(),c=ndChapter(),complete=ndMain().every(ndDone);
+  const l=ndLevel(),c=ndChapter(),complete=ndMain().filter(x=>x.book===l.book).every(ndDone);
   const ahead=LEVELS.findIndex((x,i)=>i>L&&!x.bonus);
   const next=ahead>=0&&ndUnlocked(ahead)?ahead:LEVELS.findIndex((x,i)=>!x.bonus&&ndUnlocked(i)&&!ndDone(x));
   const extra=c.levels.find(x=>x.bonus&&!ndDone(x)&&x!==l);
@@ -4706,26 +5288,31 @@ function ndWin(){
     '2-1':'P를 넣으면 P가, Q를 넣으면 Q가 나와요. 다음에는 이 기계를 다른 기계에 넣어 볼 거예요.',
     '2-2':'보라색 기계가 P를 받아 P를 주는 자리에 꼭 맞았어요.',
     '3-1':'먼저 넣은 Q를 담아 뒀다가 P를 받으면 꺼내 주는 기계예요.',
-    '4-1':'뒤집기로 Q부터 채웠어요. 이제 P만 넣으면 R이 나와요.',
-    '4-2':'5장부터는 두 기계의 끝을 맞물려 바로 한 대로 이을 수 있어요.',
+    '4-1':'뒤집기로 Q부터 채웠더니, P를 받아 R을 내는 기계가 홈에 꼭 맞았어요.',
+    '4-2':'끝과 끝을 붙였더니 두 기계가 한 대가 됐어요. 앞으로 모든 판에서 이렇게 이을 수 있어요.',
     '5-3':'P 한 개를 두 기계에 함께 쓰는 기계가 됐어요.',
     '8-6':'P라면 Q가 되는데 Q가 불가능하니 P도 불가능해요. 대우를 증명했어요.',
     '9-1':'‘P가 아니다’가 아니면 P예요. 지금까지의 부품으로는 만들 수 없었던 기계예요.',
     '9-2':'두 방향 기계를 묶은 ↔ 부품이에요. 앞으로도 뒤로도 쓸 수 있어요.',
     '10-2':'점선 대상에 대해 만든 것은 모든 대상에 대해 맞아요.',
-    '11-2':'예가 누구인지 몰라도, 점선 대상으로 불러 Q를 꺼냈어요.'
+    '11-2':'예가 누구인지 몰라도, 점선 대상으로 불러 Q를 꺼냈어요.',
+    'S1-3':'포함을 펼쳐 a를 넣으면, A에 든 a를 B로 옮기는 기계가 나와요.',
+    'S1-5':'그대로 기계를 모두로 묶으면 ‘어느 대상이든 A에 들면 A에 든다’가 돼요.',
+    'S2-3':'겹친 곳에 든 것을 A로 보내는 기계를 모든 대상에 대해 만들었어요.',
+    'S4-3':'두 포함을 원소마다 ↔로 묶으면 같은 집합이 돼요.',
+    'S5-3':'빈 집합에 든 것은 없으니, 어디에 든다고 해도 틀리지 않아요.'
   })[l.at]|| (l.boss?c.reward:'');
   // 정리는 등록하는 판에서만 얻는다.
-  const gain=!reviewing&&l.thm?'<div class="lawGain"><strong>내 정리　'+l.at+' '+l.thm+'</strong><div class="show">'+showBlock({f:ND.theorem(l),area:'thms'})+'</div></div>':'';
+  const gain=!reviewing&&l.thm?'<div class="lawGain"><strong>내 정리　'+ndLabel(l)+' '+l.thm+'</strong><div class="show">'+showBlock({f:ND.theorem(l),area:'thms'})+'</div></div>':'';
   const jump=(i,name,id,light)=>'<button class="btn '+(light?'light':'')+'" id="'+id+'" data-jump="'+i+'">'+name+'</button>';
-  const v=veil('<h3 class="qed">'+(reviewing?'복습 완료':complete&&l.boss?'논리 편 완성':l.ch===1?'납품 완료':'Q.E.D.')+'</h3><p class="ndWon">'+(l.at+'　'+l.name+(madeCount()?'　·　조립 '+madeCount()+'회':''))+'</p>'+
+  const v=veil('<h3 class="qed">'+(reviewing?'복습 완료':complete&&l.boss?ndBookName(l.book)+' 완성':l.ch===1?'납품 완료':'Q.E.D.')+'</h3><p class="ndWon">'+(ndLabel(l)+'　'+l.name+(madeCount()?'　·　조립 '+madeCount()+'회':''))+'</p>'+
     gain+(message?'<div class="receipt">'+message+'</div>':'')+
     '<p class="small">본편 '+total+' / '+ndMain().length+'　·　보너스 '+LEVELS.filter(t=>t.bonus&&ndDone(t)).length+' / '+LEVELS.filter(t=>t.bonus).length+'</p><div class="ndButtons">'+
     '<button class="btn light" id="homeAfter">메인</button>'+jump(L,'다시','again',true)+
     (reviewing?'<button class="btn light" id="moreLessons">튜토리얼</button>'+jump(journeyTarget(),'본편으로','next',false):
       '<button class="btn light" id="map">공장 지도</button>'+
       (extra&&(l.bonus||l.boss)?jump(LEVELS.indexOf(extra),'보너스','extra',true):'')+
-      (next>=0?jump(next,next!==ahead?LEVELS[next].at+' 이어서 ▶':l.boss||l.bonus?'다음 장 ▶':'다음 판 ▶','next',false):''))+'</div>');
+      (next>=0?jump(next,next!==ahead?ndLabel(LEVELS[next])+' 이어서 ▶':l.boss||l.bonus?'다음 장 ▶':'다음 판 ▶','next',false):''))+'</div>');
   (v.querySelector('#next')||v.querySelector('#map')).focus({preventScroll:true});
   v.onclick=e=>{
     const btn=e.target.closest('button');if(!btn)return;
@@ -4896,7 +5483,7 @@ function frontHome(){
       ${factorySign()}
       <p class="frontPitch">부품을 조립해 수학의 법칙을 증명하세요</p>
       <nav class="frontActions" aria-label="시작 메뉴">
-        <button id="frontPlay">${mapIcon('play')}<span>${title}</span>${fresh?'':'<small>'+level.at+'　'+level.name+'</small>'}</button>
+        <button id="frontPlay">${mapIcon('play')}<span>${title}</span>${fresh?'':'<small>'+ndLabel(level)+'　'+level.name+'</small>'}</button>
         <button id="frontMap" aria-haspopup="dialog">${mapIcon('map')}공장 지도</button>
         <button id="frontLessons" aria-haspopup="dialog">${mapIcon('book')}튜토리얼</button>
       </nav>
@@ -4936,10 +5523,10 @@ function lessonBook(){
     const lessons=ch.levels.filter(lessonLevel),finished=lessons.filter(ndDone).length;
     const rows=lessons.map(l=>{
       const ready=ndUnlocked(l.order),done=ndDone(l);
-      return '<button data-lesson="'+l.order+'" '+(ready?'':'disabled')+'><b>'+l.at+'</b><span>'+l.name+'</span><small>'+
+      return '<button data-lesson="'+l.order+'" '+(ready?'':'disabled')+'><b>'+ndLabel(l)+'</b><span>'+l.name+'</span><small>'+
         (ready?(done?'다시 배우기':'시작'):'잠김')+'</small>'+mapIcon(ready?(done?'check':'play'):'lock')+'</button>';
     }).join('');
-    return '<details '+(ch.ch===focus?'open':'')+'><summary>'+mapIcon(ch.ch)+'<strong>'+ch.ch+'장　'+ch.title+'</strong><small>'+finished+' / '+lessons.length+'</small></summary>'+rows+'</details>';
+    return '<details '+(ch.ch===focus?'open':'')+'><summary>'+ndIcon(ch)+'<strong>'+ch.label+'　'+ch.title+'</strong><small>'+finished+' / '+lessons.length+'</small></summary>'+rows+'</details>';
   }).join('');
   const v=veil('<div class="lessonHead"><h3 id="lessonTitle">튜토리얼</h3><button class="btn light" id="lessonsClose">닫기</button></div>'+
     '<p>앞 판을 깨면 다음 안내가 열려요. 이미 납품한 판은 이어하기 위치를 바꾸지 않고 복습할 수 있어요.</p>'+
@@ -4956,7 +5543,9 @@ function lessonBook(){
     if(!button)return;
     const i=+button.dataset.lesson;
     if(!ndUnlocked(i))return;
-    close();enterOrder(i,solved.has(i));
+    // 이미 깬 판을 다시 배우면 판을 새로 열고 안내와 생활 예시를 다시 보인다.
+    const done=solved.has(i);
+    close();lessonReplay=done;enterOrder(i,done,done);
   };
   v.onkeydown=e=>{if(e.key==='Escape')close();};
   $('lessonsClose').focus({preventScroll:true});
@@ -4976,11 +5565,11 @@ const lessonNotes={
   '2-2':['P를 받아 P를 내는 기계가 들어갈 홈이에요.'],
   '2-3':['보라색 기계를 첫 홈에 넣어요.','이번엔 Q→R 기계가 필요해요. 같은 보라색 기계를 다시 써 보세요.'],
   '2-4':['보라색 기계를 첫 홈에 넣어요.'],
-  '3-1':['Q를 넣어 두면 나중에 꺼내 주는 기계가 나와요.'],
-  '3-2':['Q를 포장하세요.','방금 만든 기계를 통째로 이 홈에 넣어요.'],
-  '3-3':['기계를 통째로 포장에 넣어요.'],
-  '4-1':['두 개를 받는 기계를 뒤집기에 넣으세요.','이제 두 번째 재료인 Q부터 넣을 수 있어요.'],
-  '4-2':['P→Q 기계를 이어 붙이기의 첫 홈에 넣어요.','Q→R 기계를 남은 홈에 넣어요.'],
+  '3-1':['Q를 포장하세요.','방금 만든 기계를 통째로 이 홈에 넣어요.'],
+  '3-2':['기계를 통째로 포장에 넣어요.'],
+  '4-1':['두 개를 받는 기계를 뒤집기에 넣으세요.','이제 먼저 온 Q부터 넣을 수 있어요.','Q를 채운 기계를 통째로 이 홈에 넣어요.'],
+  '4-2':['Q를 받는 기계를 끌어, Q가 나오는 이 끝에 붙여요.'],
+  '5-1':['Q가 나오는 끝에 Q를 받는 기계를 붙여요.','이은 기계를 통째로 이 홈에 넣어요.'],
   '5-3':['두 개를 받는 기계를 합치기에 먼저 넣어요.','다른 기계를 여기 넣으면 두 기계가 P를 함께 써요.'],
   '6-1':['먼저 묶을 P를 넣어요.','Q를 넣어 한 묶음으로 만들어요.'],
   '6-2':['묶음을 통째로 넣으면 왼쪽 P만 나와요.'],
@@ -4997,34 +5586,58 @@ const lessonNotes={
   '9-4':['↔ 부품을 뒤로 쓰기에 넣어요.','이제 Q를 넣으면 P가 나와요.'],
   '10-1':['∀x(Px)를 모두에서 꺼내기에 넣어요.','육각형 a를 넣어 Pa를 꺼내요.'],
   '10-2':['∀x(Px∧Qx)를 모두에서 꺼내기에 넣어요.','점선 육각형을 넣어요. 아무 대상이라는 뜻이에요.','나온 부품을 왼쪽 꺼내기에 넣어요.','P◌를 모두로 묶기에 넣으면 ∀x(Px)가 나와요.'],
-  '10-3':['∀x(Q→Px)를 모두에서 꺼내기에 넣어요.','점선 육각형을 넣어 Q→P◌ 기계를 꺼내요.','Q→P◌ 기계를 이어 붙이기에 넣어요.','남은 홈에 모두로 묶기를 통째로 넣어요.'],
+  '10-3':['∀x(Q→Px)를 모두에서 꺼내기에 넣어요.','점선 육각형을 넣어 Q→P◌ 기계를 꺼내요.','Q→P◌ 기계의 오른쪽 끝에 모두로 묶기를 붙여요.'],
   '11-1':['육각형 a를 예로 들기에 넣어요.','Pa를 넣으면 ∃x(Px)가 나와요.'],
   '11-2':['∃x(Px∧Q)를 예에서 쓰기에 넣어요.','오른쪽 꺼내기를 통째로 넣어요. 점선 예에서 Q를 꺼내요.'],
   '11-3':['육각형 a를 예로 들기에 넣어요.','∀x(Px)를 모두에서 꺼내기에 넣어요.','여기에도 a를 넣어 Pa를 꺼내요.','Pa를 예로 들기에 넣어요.']
 };
+// 집합 편 학습 판. 집합 글자 A~D는 빈칸 이름과 겹치지 않게 기울인 수학 글자로 바꿔 쓴다.
+Object.assign(lessonNotes,Object.fromEntries(Object.entries({
+  'S1-1':['a∈A를 기계 왼쪽 홈에 넣어요.'],
+  'S1-2':['A⊆B를 포함 펼치기에 넣어요.'],
+  'S1-3':['A⊆B를 포함 펼치기에 넣어요.','펼친 부품을 모두에서 꺼내기에 넣어요.','육각형 a를 넣어요.','이제 a∈A를 넣으면 a∈B가 나와요.'],
+  'S1-4':['∀x(x∈A→x∈B)를 포함 접기에 넣어요.'],
+  'S1-5':['그대로 기계를 모두로 묶기에 넣어요.','나온 부품을 포함 접기에 넣어요.'],
+  'S2-1':['a∈A를 묶기에 넣어요.','a∈B도 넣어 한 묶음으로 만들어요.','묶음을 겹친 곳 접기에 넣어요.'],
+  'S2-2':['a∈A∩B를 겹친 곳 펼치기에 넣어요.','나온 묶음에서 오른쪽을 꺼내요.'],
+  'S2-3':['겹친 곳 펼치기의 오른쪽 끝에 왼쪽 꺼내기를 붙여요.','이은 기계를 모두로 묶기에 넣어요.','나온 부품을 포함 접기에 넣어요.'],
+  'S3-1':['a∈A를 왼쪽 담기에 넣어요.','봉투를 합친 곳 접기에 넣어요.'],
+  'S3-2':['a∈A∪B를 합친 곳 펼치기에 넣어요.','나온 봉투를 두 경우에 넣어요.','A에 들었을 때 쓸 기계를 넣어요.','B에 들었을 때 쓸 기계를 넣어요.'],
+  'S3-3':['왼쪽 담기의 오른쪽 끝에 합친 곳 접기를 붙여요.','이은 기계를 모두로 묶기에 넣어요.','나온 부품을 포함 접기에 넣어요.'],
+  'S4-1':['∀x(x∈A↔x∈B)를 같음 접기에 넣어요.'],
+  'S4-2':['A=B를 같음 펼치기에 넣어요.','펼친 부품을 모두에서 꺼내기에 넣어요.','육각형 a를 넣어요.','↔ 부품을 뒤로 쓰기에 넣어요.','이제 a∈B를 넣으면 a∈A가 나와요.'],
+  'S4-3':['A⊆B를 원소 옮기기에 넣어요.','A에서 B로 옮기는 기계를 양쪽 묶기에 넣어요.','B⊆A도 원소 옮기기에 넣어요.','B에서 A로 옮기는 기계를 넣어요.','↔ 부품을 모두로 묶기에 넣어요.','나온 부품을 같음 접기에 넣어요.'],
+  'S5-1':['a∈∅를 빈 집합 펼치기에 넣어요.'],
+  'S5-2':['a∈∅를 빈 집합 펼치기에 넣어요.','빨간 마름모를 모순에서 꺼내기에 넣어요.'],
+  'S5-3':['빈 집합 펼치기의 오른쪽 끝에 모순에서 꺼내기를 붙여요.','이은 기계를 모두로 묶기에 넣어요.','나온 부품을 포함 접기에 넣어요.'],
+  'S5-4':['전체에 넣기를 모두에서 꺼내기에 넣어요.','육각형 a를 넣어요.'],
+  'S6-1':['a∈A를 마주 대기에 넣어요.','a∈Aᶜ를 바깥 펼치기에 넣어요.','나온 ¬(a∈A)를 넣어 빨간 마름모를 만들어요.'],
+  'S6-2':['¬(a∈A)를 바깥 접기에 넣어요.'],
+  'S6-3':['a∈A를 마주 대기에 넣어요.','바깥 펼치기의 오른쪽 끝과 이 기계의 왼쪽 끝을 붙여요.','이은 기계를 반대 증명에 넣어요.','¬(a∈Aᶜ)를 바깥 접기에 넣어요.'],
+  'S7-1':['a∈A를 묶기에 넣어요.','¬(a∈B)도 넣어 한 묶음으로 만들어요.','묶음을 빼기 접기에 넣어요.'],
+  'S7-2':['a∈A∖B를 빼기 펼치기에 넣어요.','나온 묶음에서 왼쪽을 꺼내요.'],
+  'S7-3':['빼기 펼치기의 오른쪽 끝에 왼쪽 꺼내기를 붙여요.','이은 기계를 모두로 묶기에 넣어요.','나온 부품을 포함 접기에 넣어요.'],
+  'S8-1':['왼쪽 담기의 오른쪽 끝에 합친 곳 접기를 붙여요.','이은 기계를 대우에 넣어요.','a∈(A∪B)ᶜ를 바깥 펼치기에 넣어요.','¬(a∈A∪B)를 넣어요.','¬(a∈A)를 바깥 접기에 넣어요.']
+}).map(([at,list])=>[at,list.map(t=>t.replace(/\b[A-D]\b/g,c=>String.fromCodePoint(0x1D434+c.charCodeAt(0)-65)))])));
 function lessonAction(){
   const available=[...blocks,...inv.filter(b=>invEl(b.id))];
   const locate=term=>available.find(b=>ndSame(b,term));
   const ready=available.find(b=>nd.accepts(b.proof));
   if(ready)return {kind:'deliver',item:ready};
-  const at=ndLevel().at;
-  let completedSteps=0;
-  if((at==='5-1'||at==='5-2')&&joinOpen()){
-    const left=locate(nd.fact(0)),right=locate(nd.fact(1));
-    if(left&&right){
-      const link=blocks.find(b=>ndSame(b,nd.steps[1]));
-      if(!link)return left.bid?{kind:'join',item:right,receiver:left}:{kind:'place',item:left};
-      completedSteps=2;
+  // 붙인 재료는 판에서 빠지므로, 아직 없는 결과에 필요한 단계만 안쪽부터 찾는다.
+  function next(step){
+    if(!step.a||locate(step))return null;
+    const inner=next(step.a)||next(step.b);
+    if(inner)return inner;
+    const stepNo=nd.steps.indexOf(step),a=locate(step.a),b=locate(step.b);
+    if(!a||!b)return null;
+    if(step.op==='join'){
+      if(a.bid)return {kind:'join',receiver:a,item:b,side:'right',stepNo};
+      return b.bid?{kind:'join',receiver:b,item:a,side:'left',stepNo}:{kind:'place',item:a,stepNo};
     }
+    return a.bid?{kind:'feed',receiver:a,item:b,stepNo}:{kind:'place',item:a,stepNo};
   }
-  for(const [stepNo,step] of nd.steps.entries()){
-    if(stepNo<completedSteps||locate(step))continue;
-    const receiver=locate(step.a),item=locate(step.b);
-    if(!receiver||!item)continue;
-    if(!receiver.bid)return {kind:'place',item:receiver,stepNo};
-    return {kind:'feed',receiver,item,stepNo};
-  }
-  return null;
+  return next(nd.example);
 }
 function lessonCue(action){
   const {kind,item,receiver,stepNo}=action;
@@ -5043,7 +5656,7 @@ function lessonCue(action){
     return {pick,drop:null,anchor:pick,text};
   }
   const machine=elOf(receiver.bid);
-  if(kind==='join')return {pick,drop:machine,anchor:machine,text:'두 기계의 Q를 이어요. 다른 기계의 왼쪽 끝을 이 기계의 오른쪽 끝에 붙이세요.'};
+  if(kind==='join')return {pick,drop:machine,anchor:machine,text:notes?.[stepNo]||'같은 부품끼리 이어요. 밝힌 기계를 이 기계의 '+(action.side==='left'?'왼쪽':'오른쪽')+' 끝에 붙이세요.'};
   const drop=holeEl(receiver.bid,0);
   return {pick,drop,anchor:drop,text:notes?.[stepNo]||'강조된 부품을 이 홈에 넣어 보세요.'};
 }
